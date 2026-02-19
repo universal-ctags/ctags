@@ -41,6 +41,7 @@
 #include "rexprcode_p.h"
 #include "routines.h"
 #include "routines_p.h"
+#include "stackguard_p.h"
 #include "stats_p.h"
 #include "subparser.h"
 #include "subparser_p.h"
@@ -4376,11 +4377,26 @@ extern bool processFielddefOption (const char *const option, const char *const p
 *   File parsing
 */
 
+static void condPrepareStackGuard (parserDefinition *const lang,
+								   const volatile void *base)
+{
+	if (lang->discardInput)
+		stackGuardPrepare (lang->discardInput, base);
+}
+
+static void condReleaseStackGuard (parserDefinition *const lang)
+{
+	if (lang->discardInput)
+		stackGuardRelease ();
+}
+
 static rescanReason createTagsForFile (const langType language,
 					   const unsigned int passCount)
 {
 	parserDefinition *const lang = LanguageTable [language].def;
 	rescanReason rescan = RESCAN_NONE;
+	/* Keep the stack reference in the frame that encloses the parser call. */
+	volatile unsigned char stackBase;
 
 	resetInputFile (language, passCount > 1 && !isAreaStacked ());
 
@@ -4388,10 +4404,14 @@ static rescanReason createTagsForFile (const langType language,
 
 	notifyInputStart ();
 
+	condPrepareStackGuard (lang, &stackBase);
+
 	if (lang->parser != NULL)
 		lang->parser ();
 	else if (lang->parser2 != NULL)
 		rescan = lang->parser2 (passCount);
+
+	condReleaseStackGuard (lang);
 
 	notifyInputEnd ();
 
@@ -5413,7 +5433,14 @@ static const char *const stackGuardStatusNames [] = {
 extern const char *getLanguageStackGuardStatusName (const langType language)
 {
 	Assert (0 <= language && language < (int) LanguageCount);
-	size_t status = (size_t) LanguageTable [language].def->stackGuard;
+	const parserDefinition *def = LanguageTable [language].def;
+	size_t status = (size_t) def->stackGuard;
+	if (status == STACK_GUARD_IN_USE && !def->discardInput)
+	{
+		Assert (def->discardInput);
+		status = STACK_GUARD_UNKNOWN;
+	}
+
 	if (status < ARRAY_SIZE (stackGuardStatusNames) && stackGuardStatusNames [status])
 		return stackGuardStatusNames [status];
 
