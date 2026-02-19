@@ -470,13 +470,19 @@ static parserState *newParserState ()
 	return st;
 }
 
+static void clearTokenReplays (parserState *st)
+{
+	while (st->numReplays > 0)
+	{
+		st->numReplays--;
+		deleteToken (st->replays[st->numReplays].token);
+		vStringDelete (st->replays[st->numReplays].capture);
+	}
+}
+
 static void deleteParserState (parserState *st)
 {
-	for (int i = 0; i < st->numReplays; i++)
-	{
-		deleteToken (st->replays[i].token);
-		vStringDelete (st->replays[i].capture);
-	}
+	clearTokenReplays (st);
 	eFree (st);
 }
 
@@ -2341,6 +2347,9 @@ static void parseAlias (tokenInfo *const token, vString *const access, int scope
 static void parseExprList (tokenInfo *const token, int scope,
 						   vString *const access, bool hasInDecl)
 {
+	if (!stackGuardCheck(token))
+		return;
+
 	PARSER_PROLOGUE ("list");
 
 	// attempt to consume multi-var declaration (special case of list)
@@ -3031,6 +3040,17 @@ static void parseFile (tokenInfo *const token)
 	PARSER_EPILOGUE ();
 }
 
+static void discardInput (void *data)
+{
+	tokenInfo *token = data;
+
+	clearTokenReplays (PS);
+	/* Skip lexing while the stack usage is already over the limit. */
+	while (getcFromInputFile () != EOF)
+		;
+	readToken (token);
+}
+
 // _____________________________________________________________________________
 //
 
@@ -3082,7 +3102,7 @@ extern parserDefinition *VParser (void)
 	def->kindCount = ARRAY_SIZE (VKinds);
 	def->extensions = extensions;
 	def->parser = findVTags;
-	def->stackGuard = STACK_GUARD_RECURSIVE_UNGUARDED;
+	def->stackGuard = STACK_GUARD_IN_USE;
 	def->initialize = initialize;
 	def->finalize = finalize;
 	def->selectLanguage  = selectors;
@@ -3092,5 +3112,8 @@ extern parserDefinition *VParser (void)
 	def->requestAutomaticFQTag = true;
 	def->dependencies = dependencies;
 	def->dependencyCount = ARRAY_SIZE (dependencies);
+
+	def->discardInput = discardInput;
+
 	return def;
 }
