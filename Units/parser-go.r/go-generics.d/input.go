@@ -30,3 +30,7 @@ func F0[L ~[]M, M comparable, _, G any](s L, v M) int {
 func F1[N ~[]O, O comparable, _ any](s N, v O) int {
     return -1
 }
+
+func F2[T interface{ Foo(x int) error }](x T) {}
+func F3[T chan int](x T) {}
+func F4[T interface{ ~struct{ X int } }](x T) {}
