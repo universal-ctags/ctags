@@ -183,6 +183,9 @@ Go:
     * Include type terms in the ``inherits`` field of ``interface`` kind tags.
       The terms of a union are separated by ``|``: an interface with
       ``~float32 | ~float64`` has ``inherits:~float32|~float64``.
+    * Start supporting generics:
+      + Add ``tparam`` kind to extract type parameters, and
+      + Add ``tparams`` field to ``func`` kind tags.
 
 Rust:
 
