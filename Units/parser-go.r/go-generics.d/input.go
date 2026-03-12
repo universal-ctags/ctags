@@ -35,6 +35,17 @@ func F2[T interface{ Foo(x int) error }](x T) {}
 func F3[T chan int](x T) {}
 func F4[T interface{ ~struct{ X int } }](x T) {}
 
+// podman/vendor/github.com/containers/image/v5/internal/set/set.go
+type Set[E comparable] struct {
+	m map[E]struct{}
+}
+
+func New[E comparable]() *Set[E] {
+	return &Set[E]{
+		m: map[E]struct{}{},
+	}
+}
+
 // Taken from https://go.dev/ref/spec#Type_definitions
 type List[T any] struct {
 	next  *List[T]

@@ -19,9 +19,14 @@ T	input.go	/^func F3[T chan int](x T) {}$/;"	Z	func:x.F3	typeref:constraint:chan
 F3	input.go	/^func F3[T chan int](x T) {}$/;"	f	package:x	signature:(x T)	tparams:[T chan int]
 T	input.go	/^func F4[T interface{ ~struct{ X int } }](x T) {}$/;"	Z	func:x.F4	typeref:constraint:interface{~struct{X int}}	nth:0
 F4	input.go	/^func F4[T interface{ ~struct{ X int } }](x T) {}$/;"	f	package:x	signature:(x T)	tparams:[T interface{ ~struct{ X int } }]
+E	input.go	/^type Set[E comparable] struct {$/;"	Z	struct:x.Set	typeref:constraint:comparable	nth:0
+Set	input.go	/^type Set[E comparable] struct {$/;"	s	package:x	tparams:[E comparable]
+m	input.go	/^	m map[E]struct{}$/;"	m	struct:x.Set	typeref:typename:map[E]struct{}
+E	input.go	/^func New[E comparable]() *Set[E] {$/;"	Z	func:x.New	typeref:constraint:comparable	nth:0
+New	input.go	/^func New[E comparable]() *Set[E] {$/;"	f	package:x	typeref:typename:*Set[E]	signature:()	tparams:[E comparable]
 T	input.go	/^type List[T any] struct {$/;"	Z	struct:x.List	typeref:constraint:any	nth:0
 List	input.go	/^type List[T any] struct {$/;"	s	package:x	tparams:[T any]
-next	input.go	/^	next  *List[T]$/;"	m	struct:x.List	typeref:typename:*List
+next	input.go	/^	next  *List[T]$/;"	m	struct:x.List	typeref:typename:*List[T]
 value	input.go	/^	value T$/;"	m	struct:x.List	typeref:typename:T
 X	input.go	/^type List2[X any] = []X$/;"	Z	talias:x.List2	typeref:constraint:any	nth:0
 List2	input.go	/^type List2[X any] = []X$/;"	a	package:x	typeref:typename:[]X	tparams:[X any]

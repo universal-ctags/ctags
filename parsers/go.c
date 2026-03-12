@@ -619,7 +619,7 @@ static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
 
 static bool skipType (tokenInfo *const token, collector *collector)
 {
-	// Type      = TypeName | TypeLit | "(" Type ")" .
+	// Type      = TypeName [ TypeArgs ] | TypeLit | "(" Type ")" .
 	// Skips also function multiple return values "(" Type {"," Type} ")"
 	if (isType (token, TOKEN_OPEN_PAREN))
 	{
@@ -639,6 +639,8 @@ static bool skipType (tokenInfo *const token, collector *collector)
 			if (isType (token, TOKEN_IDENTIFIER))
 				readTokenFull (token, collector);
 		}
+		if (isType (token, TOKEN_OPEN_SQUARE))
+			skipToMatched (token, collector);
 		return true;
 	}
 
@@ -1187,7 +1189,6 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 					vStringDelete (rbuf);
 				vStringDelete (pbuf);
 
-				// skipType() stops before the type arguments of a result.
 				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 			}
 			else

@@ -5,6 +5,6 @@ Close	input.go	/^type Closer interface{ Close() error }$/;"	kind:methodSpec	scop
 Mixed	input.go	/^type Mixed interface {$/;"	kind:interface	scope:package:constraints	inherits:Closer,time.Duration|*io.PipeWriter,io.Writer	end:19
 CloseWithError	input.go	/^	CloseWithError(error) error$/;"	kind:methodSpec	scope:interface:constraints.Mixed	typeref:typename:error	signature:(error)
 Record	input.go	/^type Record interface {$/;"	kind:interface	scope:package:constraints	inherits:~struct { Code string; }	end:27
-Times	input.go	/^	Times() iter.Seq[time.Duration]$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:iter.Seq	signature:()
+Times	input.go	/^	Times() iter.Seq[time.Duration]$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:iter.Seq[time.Duration]	signature:()
 Name	input.go	/^	Name() string$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:string	signature:()
 Composite	input.go	/^type Composite interface {$/;"	kind:interface	scope:package:constraints	inherits:iter.Seq2[string, error]|[]byte|map[string]int|chan<- int|func(int) string,interface{ Close() error },comparable	end:33
