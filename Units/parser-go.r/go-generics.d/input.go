@@ -34,3 +34,24 @@ func F1[N ~[]O, O comparable, _ any](s N, v O) int {
 func F2[T interface{ Foo(x int) error }](x T) {}
 func F3[T chan int](x T) {}
 func F4[T interface{ ~struct{ X int } }](x T) {}
+
+// Taken from https://go.dev/ref/spec#Type_definitions
+type List[T any] struct {
+	next  *List[T]
+	value T
+}
+
+// Aliases
+type List2[X any] = []X
+type Assoc[K comparable, V any] = map[K]V
+
+// Taken from podman/vendor/github.com/digitalocean/go-libvirt/remote_protocol.gen.go
+const (
+	UUIDBuflen = 256
+	k          = 3
+)
+type UUID [UUIDBuflen]byte
+type A [UUIDBuflen+1]byte
+type B [1<<k]byte
+type C [UUIDBuflen*2]int
+type D[T <-chan int] struct{}

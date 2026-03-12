@@ -185,7 +185,8 @@ Go:
       ``~float32 | ~float64`` has ``inherits:~float32|~float64``.
     * Start supporting generics:
       + Add ``tparam`` kind to extract type parameters, and
-      + Add ``tparams`` field to ``func`` kind tags.
+      + Add ``tparams`` field to ``func``, ``struct``, ``interface``, ``type``,
+        and ``talias`` kind tags.
 
 Rust:
 

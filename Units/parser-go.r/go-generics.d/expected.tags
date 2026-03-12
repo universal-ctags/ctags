@@ -19,3 +19,20 @@ T	input.go	/^func F3[T chan int](x T) {}$/;"	Z	func:x.F3	typeref:constraint:chan
 F3	input.go	/^func F3[T chan int](x T) {}$/;"	f	package:x	signature:(x T)	tparams:[T chan int]
 T	input.go	/^func F4[T interface{ ~struct{ X int } }](x T) {}$/;"	Z	func:x.F4	typeref:constraint:interface{~struct{X int}}	nth:0
 F4	input.go	/^func F4[T interface{ ~struct{ X int } }](x T) {}$/;"	f	package:x	signature:(x T)	tparams:[T interface{ ~struct{ X int } }]
+T	input.go	/^type List[T any] struct {$/;"	Z	struct:x.List	typeref:constraint:any	nth:0
+List	input.go	/^type List[T any] struct {$/;"	s	package:x	tparams:[T any]
+next	input.go	/^	next  *List[T]$/;"	m	struct:x.List	typeref:typename:*List
+value	input.go	/^	value T$/;"	m	struct:x.List	typeref:typename:T
+X	input.go	/^type List2[X any] = []X$/;"	Z	talias:x.List2	typeref:constraint:any	nth:0
+List2	input.go	/^type List2[X any] = []X$/;"	a	package:x	typeref:typename:[]X	tparams:[X any]
+K	input.go	/^type Assoc[K comparable, V any] = map[K]V$/;"	Z	talias:x.Assoc	typeref:constraint:comparable	nth:0
+V	input.go	/^type Assoc[K comparable, V any] = map[K]V$/;"	Z	talias:x.Assoc	typeref:constraint:any	nth:1
+Assoc	input.go	/^type Assoc[K comparable, V any] = map[K]V$/;"	a	package:x	typeref:typename:map[K]V	tparams:[K comparable, V any]
+UUIDBuflen	input.go	/^	UUIDBuflen = 256$/;"	c	package:x
+k	input.go	/^	k          = 3$/;"	c	package:x
+UUID	input.go	/^type UUID [UUIDBuflen]byte$/;"	t	package:x	typeref:typename:[UUIDBuflen]byte
+A	input.go	/^type A [UUIDBuflen+1]byte$/;"	t	package:x	typeref:typename:[UUIDBuflen+1]byte
+B	input.go	/^type B [1<<k]byte$/;"	t	package:x	typeref:typename:[1<<k]byte
+C	input.go	/^type C [UUIDBuflen*2]int$/;"	t	package:x	typeref:typename:[UUIDBuflen*2]int
+T	input.go	/^type D[T <-chan int] struct{}$/;"	Z	struct:x.D	typeref:constraint:<-chan int	nth:0
+D	input.go	/^type D[T <-chan int] struct{}$/;"	s	package:x	tparams:[T <-chan int]
