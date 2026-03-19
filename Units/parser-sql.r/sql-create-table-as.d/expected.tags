@@ -1,19 +1,19 @@
-foo	input.sql	/^CREATE TABLE foo($/;"	t
+foo	input.sql	/^CREATE TABLE foo($/;"	t	end:6
 col1	input.sql	/^    col1 text$/;"	E	table:foo
-bar	input.sql	/^CREATE TABLE bar AS$/;"	t
+bar	input.sql	/^CREATE TABLE bar AS$/;"	t	end:9
 col2	input.sql	/^SELECT 1 AS col2;$/;"	E	table:bar
-table_with_subselect	input.sql	/^CREATE TABLE table_with_subselect AS$/;"	t
+table_with_subselect	input.sql	/^CREATE TABLE table_with_subselect AS$/;"	t	end:22
 foo	input.sql	/^SELECT foo,$/;"	E	table:table_with_subselect
 bar	input.sql	/^    2 AS bar$/;"	E	table:table_with_subselect
-table_with_join	input.sql	/^CREATE TABLE table_with_join AS$/;"	t
+table_with_join	input.sql	/^CREATE TABLE table_with_join AS$/;"	t	end:30
 foo	input.sql	/^SELECT foo,$/;"	E	table:table_with_join
 bar	input.sql	/^    a.bar,$/;"	E	table:table_with_join
 b_bar	input.sql	/^    b.bar AS b_bar$/;"	E	table:table_with_join
-table_with_weird_expressions	input.sql	/^CREATE TABLE table_with_weird_expressions AS$/;"	t
+table_with_weird_expressions	input.sql	/^CREATE TABLE table_with_weird_expressions AS$/;"	t	end:39
 col1	input.sql	/^SELECT 'string AS not_a_colname' AS col1,$/;"	E	table:table_with_weird_expressions
 col3	input.sql	/^    'two lines' AS col3,$/;"	E	table:table_with_weird_expressions
 col4	input.sql	/^    1 + (SELECT 1 AS inner_colname) AS col4$/;"	E	table:table_with_weird_expressions
-table_with_subselect2	input.sql	/^CREATE TABLE table_with_subselect2 AS$/;"	t
+table_with_subselect2	input.sql	/^CREATE TABLE table_with_subselect2 AS$/;"	t	end:47
 foo	input.sql	/^SELECT foo,$/;"	E	table:table_with_subselect2
 bar	input.sql	/^    2 AS bar$/;"	E	table:table_with_subselect2
-tmp_table0	input.sql	/^CREATE TABLE tmp_table0 AS$/;"	t
+tmp_table0	input.sql	/^CREATE TABLE tmp_table0 AS$/;"	t	end:51

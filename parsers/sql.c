@@ -2614,6 +2614,7 @@ static bool parseIdAfterIfNotExists (tokenInfo *const name,
 
 static void parseTable (tokenInfo *const token)
 {
+	int index = CORK_NIL;
 	tokenInfo *const name = newToken ();
 	bool emitted = false;
 
@@ -2681,7 +2682,7 @@ static void parseTable (tokenInfo *const token)
 			(isType (name, TOKEN_KEYWORD)
 			 && (!isReservedWord (name))))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 			emitted = true;
 
 			vStringCopy(token->scope, name->string);
@@ -2698,7 +2699,7 @@ static void parseTable (tokenInfo *const token)
 	{
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 		}
 	}
 
@@ -2709,7 +2710,7 @@ static void parseTable (tokenInfo *const token)
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
 			if (!emitted)
-				makeSqlTag (name, SQLTAG_TABLE);
+				index = makeSqlTag (name, SQLTAG_TABLE);
 
 			if (isKeyword (token, KEYWORD_is))
 				readToken (token);
@@ -2722,7 +2723,11 @@ static void parseTable (tokenInfo *const token)
 			}
 		}
 	}
+
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
+
 	deleteToken (name);
 }
 
