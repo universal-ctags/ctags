@@ -28,6 +28,8 @@
 
 #if HAVE_SYS_RESOURCE_H
 #include <sys/resource.h>
+#elif HAVE_GETCURRENTTHREADSTACKLIMITS && !NEED_PROTO_GETCURRENTTHREADSTACKLIMITS
+#include <windows.h>
 #endif
 
 /*
@@ -65,27 +67,37 @@ static vString *peakStackUsageInput;
 */
 CTAGS_INLINE size_t getDefaultLimit (void)
 {
+	size_t cur_size = 0;
+	bool haveStackSize = false;
+
 #if HAVE_SYS_RESOURCE_H
 	struct rlimit rlim;
 	if (getrlimit (RLIMIT_STACK, &rlim) == 0 && rlim.rlim_cur != RLIM_INFINITY)
 	{
 		uintmax_t bytes = (uintmax_t) rlim.rlim_cur;
-		size_t cur_size = bytes > SIZE_MAX ? SIZE_MAX : (size_t) bytes;
+		cur_size = bytes > SIZE_MAX ? SIZE_MAX : (size_t) bytes;
+		haveStackSize = true;
+	}
+#elif HAVE_GETCURRENTTHREADSTACKLIMITS && !NEED_PROTO_GETCURRENTTHREADSTACKLIMITS
+	ULONG_PTR low, high;
+	GetCurrentThreadStackLimits (&low, &high);
+	if (high > low)
+	{
+		cur_size = (size_t) (high - low);
+		haveStackSize = true;
+	}
+#endif
+
+	raw_limit_ = cur_size;
+	if (haveStackSize)
+	{
 		/* Reserve at most half the available stack on small stacks. */
 		size_t margin = cur_size / 2;
 		if (margin > MARGIN)
 			margin = MARGIN;
-		raw_limit_ = cur_size;
 		return cur_size - margin;
 	}
-#else
-	/* TODO
-	 * On windows, you can extract the assumed stack size from the program itself.
-	 * https://github.com/cygwin/cygwin/blob/main/winsup/cygwin/resource.cc
-	 */
-#endif
 
-	raw_limit_ = 0;
 	return DEFAULT_LIMIT;
 }
 
