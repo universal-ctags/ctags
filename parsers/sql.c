@@ -3085,14 +3085,17 @@ static void parseView (tokenInfo *const token)
 		readToken (token);
 	}
 
+	int index = CORK_NIL;
 	if (isKeyword (token, KEYWORD_is) &&
 		(isType (name, TOKEN_IDENTIFIER) ||
 		 isType (name, TOKEN_STRING)))
 	{
-		makeSqlTag (name, SQLTAG_VIEW);
+		index = makeSqlTag (name, SQLTAG_VIEW);
 	}
 
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
 
 	deleteToken (name);
 }

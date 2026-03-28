@@ -19,3 +19,6 @@ CREATE VIEW IF NOT EXISTS messages_data AS
     message_data AS msg_data ON message.message_data_hash = msg_data.hash,
     host                     ON host.id                   = data_source.host_id
 ;
+
+-- extra
+-- lines
