@@ -1610,13 +1610,14 @@ static void parseSubProgram (tokenInfo *const token)
 		if (isKeyword (token, KEYWORD_is) ||
 			isKeyword (token, KEYWORD_begin))
 		{
+			int r = CORK_NIL;
+			int fq = CORK_NIL;
 			addToScope(token, name->string, kind);
 			if (isType (name, TOKEN_IDENTIFIER) ||
 				isType (name, TOKEN_STRING) ||
 				isType (name, TOKEN_KEYWORD))
 			{
-				int fq = CORK_NIL;
-				int r = makeSqlTagFull (name, kind, &fq);
+				r = makeSqlTagFull (name, kind, &fq);
 
 				tagEntryInfo *e;
 				e = getEntryInCorkQueue (r);
@@ -1628,6 +1629,13 @@ static void parseSubProgram (tokenInfo *const token)
 			}
 
 			parseBlockFull (token, true, lang);
+			if (isCmdTerm (token))
+			{
+				if (r != CORK_NIL)
+					setTagEndLineToCorkEntry (r, token->lineNumber);
+				if (fq != CORK_NIL)
+					setTagEndLineToCorkEntry (fq, token->lineNumber);
+			}
 			vStringClear (token->scope);
 			token->scopeKind = SQLTAG_COUNT;
 		}
