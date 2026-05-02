@@ -1006,3 +1006,94 @@ Ghost kind in regex parser (TBW)
 	automatically assigned to an empty name pattern.
 
 	Normally you don't need to know this.
+
+Limiting stack usage in recursive parsers
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Parsers that use recursion to process nested structures can use the stack
+guard declared in ``main/parse.h``. The guard estimates stack usage from
+the start of the outermost guarded parser invocation. It checks that
+estimate against the current ``--stack-limit=<bytes>`` value.
+
+Call ``stackGuardCheck()`` before descending into recursive parsing
+paths that can handle nested input. If the check returns ``false``, stop
+that parsing path and let the caller unwind with its normal cleanup.
+Review how EOF propagates through the callers so that they stop parsing
+cleanly. The guard covers the paths where a parser checks it, and other
+recursive paths still need review.
+
+The parser must provide a ``discardInput`` callback. When the limit is
+exceeded, ``stackGuardCheck()`` calls that callback with the argument it
+received, then returns ``false``. The callback should consume the
+remainder of the input and leave the parser's input state at EOF.
+
+Keep stack usage bounded in the callback and in any helpers it calls.
+The callback runs after the guard limit has been exceeded, before the
+parser has unwound. Unbounded recursion there can exhaust the remaining
+stack before the callback returns. Prefer an iterative loop to discard
+the remaining input.
+
+For example, a parser that reads through a ``tokenInfo`` can pass its
+current token to the guard. An EOF-aware callback can discard the
+remaining tokens.
+
+.. code-block:: c
+
+   static void discardInput (void *data)
+   {
+       tokenInfo *token = data;
+
+       while (!isToken (token, TOKEN_EOF))
+           readToken (token);
+   }
+
+In a recursive function returning ``void``, check the guard before
+doing more parsing work.
+
+.. code-block:: c
+
+   if (!stackGuardCheck (token))
+       return;
+
+When the parser uses the guard, register the callback and set its status
+to ``STACK_GUARD_IN_USE`` in its parser definition.
+
+.. code-block:: c
+
+   def->discardInput = discardInput;
+   def->stackGuard = STACK_GUARD_IN_USE;
+
+The parser definition's ``stackGuard`` field takes one of these values.
+If the parser leaves the field unset, it is initialized to zero
+(``STACK_GUARD_UNKNOWN``).
+
+* ``STACK_GUARD_UNKNOWN`` means the parser's status has not been classified.
+* ``STACK_GUARD_IN_USE`` means the parser uses the guard. It may still
+  have recursive paths that do not use it.
+* ``STACK_GUARD_RECURSIVE_UNGUARDED`` means the parser is known to use
+  recursion and has no stack guard.
+* ``STACK_GUARD_NO_RECURSION`` means the parser is known to use no recursion.
+
+``--describe-language=<language>`` reports this status in its ``stack guard:`` line.
+Use ``--totals`` to see the highest stack usage observed by the guard.
+
+Reviewing a parser change
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+* Trace the parser's entry points and the calls that consume nested input
+  before changing its status. Consider recursion through helpers, including
+  functions that call each other. Keep ``STACK_GUARD_UNKNOWN`` if the review
+  is inconclusive.
+* Call ``stackGuardCheck()`` only during a parser invocation that has
+  registered a ``discardInput`` callback. Check before more input
+  processing or stack growth. If the check follows work that requires
+  cleanup, preserve that cleanup when returning early.
+* Use an ordinary parser test case to check that its tags are unchanged at
+  the default limit. To exercise the guard, lower ``--stack-limit`` with
+  a small, valid input. Check that ctags reports the limit and exits
+  cleanly. Use an explicit limit in the test instead of assuming that a
+  shell's stack limit applies to every child process. Exact measurements
+  can vary with the platform, compiler, and build.
+* In the pull request, name the recursive paths reviewed, show where the
+  checks are placed, and list the tests run. Mention any paths left for
+  future review, even if the parser now reports ``in-use``.
