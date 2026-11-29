@@ -44,6 +44,7 @@ enum {
 	KEYWORD_as = 0,
 	KEYWORD_async,
 	KEYWORD_cdef,
+	KEYWORD_cimport,
 	KEYWORD_class,
 	KEYWORD_cpdef,
 	KEYWORD_def,
@@ -153,7 +154,7 @@ static const keywordTable PythonKeywordTable[] = {
 	{ "as",				KEYWORD_as				},
 	{ "async",			KEYWORD_async			},
 	{ "cdef",			KEYWORD_cdef			},
-	{ "cimport",		KEYWORD_import			},
+	{ "cimport",		KEYWORD_cimport			},
 	{ "class",			KEYWORD_class			},
 	{ "cpdef",			KEYWORD_cpdef			},
 	{ "def",			KEYWORD_def				},
@@ -1261,7 +1262,8 @@ static bool parseImport (tokenInfo *const token)
 		}
 	}
 
-	if (token->keyword == KEYWORD_import)
+	if (token->keyword == KEYWORD_import ||
+	    token->keyword == KEYWORD_cimport)
 	{
 		bool parenthesized = false;
 		int moduleIndex;
@@ -1831,7 +1833,8 @@ static void findPythonTags (void)
 			readNext = parseClassOrDef (token, decorators, PYTHON_FUNCTION_KIND, true);
 		}
 		else if (token->keyword == KEYWORD_from ||
-		         token->keyword == KEYWORD_import)
+		         token->keyword == KEYWORD_import ||
+		         token->keyword == KEYWORD_cimport)
 		{
 			readNext = parseImport (token);
 		}
