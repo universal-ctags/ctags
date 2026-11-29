@@ -488,7 +488,13 @@ static void readTokenFull (tokenInfo *const token, bool inclWhitespaces)
 	/* if we've got a token held back, emit it */
 	if (NextToken)
 	{
+		/* Only TOKEN_INDENT updates the current indentation.  A token read by
+		 * peekToken() starts with indent 0, so preserve the caller's indent
+		 * when replaying any other token. */
+		int indent = token->indent;
 		copyToken (token, NextToken);
+		if (token->type != TOKEN_INDENT)
+			token->indent = indent;
 		deleteToken (NextToken);
 		NextToken = NULL;
 		return;
@@ -701,6 +707,17 @@ static void readToken (tokenInfo *const token)
 	readTokenFull (token, false);
 }
 
+static const tokenInfo *peekToken (void)
+{
+	if (NextToken == NULL)
+	{
+		tokenInfo *t = newToken ();
+		readToken (t);
+		NextToken = t;
+	}
+	return NextToken;
+}
+
 /*================================= parsing =================================*/
 
 
@@ -834,8 +851,6 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 	{
 		/* skip the optional type declaration -- everything on the same line
 		 * until an identifier followed by "(". */
-		tokenInfo *candidate = newToken ();
-
 		while (token->type != TOKEN_EOF &&
 		       token->type != TOKEN_INDENT &&
 		       token->type != '=' &&
@@ -852,23 +867,15 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 				if (skipOverPair (token, '(', ')', NULL, false))
 					readToken (token);
 			}
-			else if (token->type == TOKEN_IDENTIFIER)
-			{
-				copyToken (candidate, token);
-				readToken (token);
-				if (token->type == '(')
-				{ /* okay, we really found a function, use this */
-					*kind = PYTHON_FUNCTION_KIND;
-					ungetToken (token);
-					copyToken (token, candidate);
-					break;
-				}
+			else if (token->type == TOKEN_IDENTIFIER &&
+			         peekToken ()->type == '(')
+			{ /* okay, we really found a function, use this */
+				*kind = PYTHON_FUNCTION_KIND;
+				break;
 			}
 			else
 				readToken (token);
 		}
-
-		deleteToken (candidate);
 	}
 
 	return token->type == TOKEN_IDENTIFIER;
@@ -878,13 +885,12 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 										  vString *arglist)
 {
 	TRACE_ENTER();
-	readToken (token);
-	if (token->type != ':')
+	if (peekToken ()->type != ':')
 	{
-		ungetToken (token);
 		TRACE_LEAVE_TEXT("type != :");
 		return NULL;
 	}
+	readToken (token);
 
 	reprCat (arglist, token);
 	int depth = 0;
@@ -927,12 +933,9 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 
 static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 {
-	readToken (token);
-	if (token->type != TOKEN_ARROW)
-	{
-		ungetToken (token);
+	if (peekToken ()->type != TOKEN_ARROW)
 		return NULL;
-	}
+	readToken (token);
 
 	int depth = 0;
 	vString *t = vStringNew ();
@@ -1455,18 +1458,9 @@ static bool isAtSimpleNamespace (tokenInfo *const token)
 	if (token->type == TOKEN_IDENTIFIER
 		&& vStringEqC (token->string, "SimpleNamespace"))
 	{
-		tokenInfo *backup = newToken();
-
-		copyToken (backup, token);
-		readToken (token);
-		if (token->type != '(')
-		{
-			ungetToken (token);
-			copyToken (token, backup);
-			deleteToken (backup);
+		if (peekToken ()->type != '(')
 			return false;
-		}
-		deleteToken (backup);
+		readToken (token);
 		return true;
 	}
 
@@ -1477,19 +1471,9 @@ static bool isAtSimpleNamespace (tokenInfo *const token)
 		if (token->type == TOKEN_IDENTIFIER
 			&& vStringEqC (token->string, ".SimpleNamespace"))
 		{
-			tokenInfo *backup = newToken();
-
-			copyToken (backup, token);
-			readToken (token);
-
-			if (token->type != '(')
-			{
-				ungetToken (token);
-				copyToken (token, backup);
-				deleteToken (backup);
+			if (peekToken ()->type != '(')
 				return false;
-			}
-			deleteToken (backup);
+			readToken (token);
 			return true;
 		}
 	}
@@ -1852,26 +1836,13 @@ static void findPythonTags (void)
 			if (lvEntry && lvEntry->kindIndex != PYTHON_CLASS_KIND)
 				kind = PYTHON_LOCAL_VARIABLE_KIND;
 
-			if (token->keyword == SOFT_KEYWORD_type)
+			if (token->keyword == SOFT_KEYWORD_type &&
+			    peekToken ()->type == TOKEN_IDENTIFIER)
 			{
-				/* Is a type statement? */
-				tokenInfo *const type = newToken ();
-
-				copyToken (type, token);
+				/* Yes. this is a type statement. */
 				readToken (token);
-				if (token->type == TOKEN_IDENTIFIER)
-				{
-					/* Yes. this is a type statement. */
-					isTypeStatement = true;
-					readNext = parseType (token, kind);
-				}
-				else
-				{
-					/* No. */
-					ungetToken (token);
-					copyToken (token, type);
-				}
-				deleteToken (type);
+				isTypeStatement = true;
+				readNext = parseType (token, kind);
 			}
 
 			if (!isTypeStatement)
