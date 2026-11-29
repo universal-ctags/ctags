@@ -788,10 +788,13 @@ static void readQualifiedName (tokenInfo *const nameToken)
 	{
 		vString *qualifiedName = vStringNew ();
 		tokenInfo *token = newToken ();
+		bool expectDot = false;
 
-		while (nameToken->type == TOKEN_IDENTIFIER ||
-		       nameToken->type == '.')
+		while ((expectDot && nameToken->type == '.') ||
+		       (! expectDot && (nameToken->type == TOKEN_IDENTIFIER ||
+		                        nameToken->type == '.')))
 		{
+			expectDot = (nameToken->type == TOKEN_IDENTIFIER);
 			vStringCat (qualifiedName, nameToken->string);
 			copyToken (token, nameToken);
 
