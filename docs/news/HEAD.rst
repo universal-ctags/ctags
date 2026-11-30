@@ -67,6 +67,9 @@ Meson:
 Python:
 
     * Support type statements.
+    * Treat Cython-specific keywords (``cdef``, ``cimport``, ``cpdef``,
+      ``extern``, and ``inline``) as soft keywords so that ordinary Python
+      symbols with those names are extracted as tags.
 
 Clojure:
 

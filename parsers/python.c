@@ -39,19 +39,19 @@
  */
 #define isSoftKeyword(K) (K < 0 && K != KEYWORD_NONE)
 enum {
-	SOFT_KEYWORD_type = -2,
+	SOFT_KEYWORD_cdef = -7,
+	SOFT_KEYWORD_cimport,
+	SOFT_KEYWORD_cpdef,
+	SOFT_KEYWORD_extern,
+	SOFT_KEYWORD_inline,
+	SOFT_KEYWORD_type, /* -2 */
 	/* KEYWORD_NONE occupies -1. */
 	KEYWORD_as = 0,
 	KEYWORD_async,
-	KEYWORD_cdef,
-	KEYWORD_cimport,
 	KEYWORD_class,
-	KEYWORD_cpdef,
 	KEYWORD_def,
-	KEYWORD_extern,
 	KEYWORD_from,
 	KEYWORD_import,
-	KEYWORD_inline,
 	KEYWORD_lambda,
 	KEYWORD_pass,
 	KEYWORD_return,
@@ -153,15 +153,15 @@ static const keywordTable PythonKeywordTable[] = {
 	/* keyword			keyword ID */
 	{ "as",				KEYWORD_as				},
 	{ "async",			KEYWORD_async			},
-	{ "cdef",			KEYWORD_cdef			},
-	{ "cimport",		KEYWORD_cimport			},
+	{ "cdef",			SOFT_KEYWORD_cdef		},
+	{ "cimport",		SOFT_KEYWORD_cimport	},
 	{ "class",			KEYWORD_class			},
-	{ "cpdef",			KEYWORD_cpdef			},
+	{ "cpdef",			SOFT_KEYWORD_cpdef		},
 	{ "def",			KEYWORD_def				},
-	{ "extern",			KEYWORD_extern			},
+	{ "extern",			SOFT_KEYWORD_extern		},
 	{ "from",			KEYWORD_from			},
 	{ "import",			KEYWORD_import			},
-	{ "inline",			KEYWORD_inline			},
+	{ "inline",			SOFT_KEYWORD_inline		},
 	{ "lambda",			KEYWORD_lambda			},
 	{ "pass",			KEYWORD_pass			},
 	{ "return",			KEYWORD_return			},
@@ -830,11 +830,19 @@ static void readQualifiedName (tokenInfo *const nameToken)
 	}
 }
 
+static bool isExpectedAfterCDef (const tokenInfo *const next)
+{
+	return (next->type == TOKEN_IDENTIFIER ||
+	        next->keyword == KEYWORD_class ||
+	        next->keyword == KEYWORD_import ||
+	        next->type == '(');
+}
+
 static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 {
 	readToken (token);
 
-	if (token->keyword == KEYWORD_extern ||
+	if (token->keyword == SOFT_KEYWORD_extern ||
 	    token->keyword == KEYWORD_import)
 	{
 		readToken (token);
@@ -868,6 +876,7 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 					readToken (token);
 			}
 			else if (token->type == TOKEN_IDENTIFIER &&
+			         token->keyword != SOFT_KEYWORD_inline &&
 			         peekToken ()->type == '(')
 			{ /* okay, we really found a function, use this */
 				*kind = PYTHON_FUNCTION_KIND;
@@ -1249,6 +1258,26 @@ static bool parseClassOrDef (tokenInfo *const token,
 	return true;
 }
 
+static bool isDotsFollowedByCImport (const tokenInfo *const token, size_t *dotCount)
+{
+	if (token->keyword != SOFT_KEYWORD_cimport)
+		return false;
+
+	const char *s = vStringValue (token->string);
+	size_t i = 0;
+
+	while (s[i] == '.')
+		i++;
+
+	if (i > 0 && strcmp (s + i, "cimport") == 0)
+	{
+		if (dotCount)
+			*dotCount = i;
+		return true;
+	}
+	return false;
+}
+
 static bool parseImport (tokenInfo *const token)
 {
 	TRACE_ENTER();
@@ -1262,11 +1291,30 @@ static bool parseImport (tokenInfo *const token)
 			fromModule = newToken ();
 			copyToken (fromModule, token);
 			readToken (token);
+
+			/* Because readToken() skips whitespace, readQualifiedName()
+			 * produces the same token "..cimport" for both valid Python
+			 * "from ..cimport import baz" (a relative module named
+			 * "cimport") and valid Cython "from .. cimport rel_sym"
+			 * (a relative cimport from "..").  Since "cimport" is a
+			 * reserved word in Cython, checking whether the next token
+			 * is "import" distinguishes the two. */
+			size_t dotCount;
+			if (token->keyword != KEYWORD_import &&
+			    isDotsFollowedByCImport (fromModule, &dotCount))
+			{
+				ungetToken (token);
+				vStringTruncate (fromModule->string, dotCount);
+				fromModule->keyword = KEYWORD_NONE;
+				token->type = TOKEN_IDENTIFIER;
+				token->keyword = SOFT_KEYWORD_cimport;
+				vStringCopyS (token->string, "cimport");
+			}
 		}
 	}
 
 	if (token->keyword == KEYWORD_import ||
-	    token->keyword == KEYWORD_cimport)
+	    token->keyword == SOFT_KEYWORD_cimport)
 	{
 		bool parenthesized = false;
 		int moduleIndex;
@@ -1811,14 +1859,18 @@ static void findPythonTags (void)
 
 			readNext = parseClassOrDef (token, decorators, kind, false);
 		}
-		else if (token->keyword == KEYWORD_cdef ||
-		         token->keyword == KEYWORD_cpdef)
+		else if ((token->keyword == SOFT_KEYWORD_cdef ||
+		          token->keyword == SOFT_KEYWORD_cpdef) &&
+		         atStatementStart &&
+		         isExpectedAfterCDef (peekToken ()))
 		{
 			readNext = parseClassOrDef (token, decorators, PYTHON_FUNCTION_KIND, true);
 		}
 		else if (token->keyword == KEYWORD_from ||
 		         token->keyword == KEYWORD_import ||
-		         token->keyword == KEYWORD_cimport)
+		         (token->keyword == SOFT_KEYWORD_cimport &&
+		          atStatementStart &&
+		          peekToken ()->type == TOKEN_IDENTIFIER))
 		{
 			readNext = parseImport (token);
 		}
