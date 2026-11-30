@@ -1831,7 +1831,6 @@ static void findPythonTags (void)
 			NestingLevel *lv = nestingLevelsGetCurrent (PythonNestingLevels);
 			tagEntryInfo *lvEntry = getEntryOfNestingLevel (lv);
 			pythonKind kind = PYTHON_VARIABLE_KIND;
-			bool isTypeStatement = false;
 
 			if (lvEntry && lvEntry->kindIndex != PYTHON_CLASS_KIND)
 				kind = PYTHON_LOCAL_VARIABLE_KIND;
@@ -1841,11 +1840,9 @@ static void findPythonTags (void)
 			{
 				/* Yes. this is a type statement. */
 				readToken (token);
-				isTypeStatement = true;
 				readNext = parseType (token, kind);
 			}
-
-			if (!isTypeStatement)
+			else
 				readNext = parseVariable (token, kind);
 		}
 		else if (token->type == '@' && atStatementStart &&
