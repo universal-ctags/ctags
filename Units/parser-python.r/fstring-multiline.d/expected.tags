@@ -1,0 +1,10 @@
+width	input.py	/^width = 10$/;"	v
+after_comment	input.py	/^def after_comment():$/;"	f	signature:()
+build	input.py	/^def build(a, b):$/;"	f	signature:(a, b)
+after_call	input.py	/^def after_call():$/;"	f	signature:()
+Report	input.py	/^class Report:$/;"	c
+render	input.py	/^    def render(self):$/;"	m	class:Report	signature:(self)
+title	input.py	/^    def title(self):$/;"	m	class:Report	signature:(self)
+pad	input.py	/^    def pad(self, text, sep=f"{width +$/;"	m	class:Report	signature:(self, text, sep=f"{width + 1}")
+last	input.py	/^def last(value=f"{"}"}", note: str = rf'{f'{width}'}'):$/;"	f	signature:(value=f"{"}"}", note: str = rf'{f'{width}'}')
+after_all	input.py	/^def after_all():$/;"	f	signature:()
