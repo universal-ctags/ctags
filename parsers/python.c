@@ -7,6 +7,11 @@
 *
 *   This module contains functions for generating tags for Python language
 *   files.
+*
+*   References:
+*
+*   - [Python] https://docs.python.org/3/reference/index.html
+*   - [Cython] https://cython.readthedocs.io/en/latest/src/userguide/language_basics.html
 */
 
 #include "general.h"  /* must always come first */
