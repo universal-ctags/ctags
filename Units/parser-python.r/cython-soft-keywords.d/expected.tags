@@ -1,0 +1,34 @@
+cdef	input.py	/^cdef: int = 4$/;"	v	typeref:typename:int	roles:def
+cpdef	input.py	/^cpdef: str = "a"$/;"	v	typeref:typename:str	roles:def
+pkg	input.py	/^from pkg import inline as inl$/;"	i	roles:namespace
+inline	input.py	/^from pkg import inline as inl$/;"	Y	module:pkg	roles:indirectlyImported
+inl	input.py	/^from pkg import inline as inl$/;"	Y	roles:def	nameref:unknown:inline
+pkg	input.py	/^from pkg import cdef as cd$/;"	i	roles:namespace
+cdef	input.py	/^from pkg import cdef as cd$/;"	Y	module:pkg	roles:indirectlyImported
+cd	input.py	/^from pkg import cdef as cd$/;"	Y	roles:def	nameref:unknown:cdef
+cdef	input.py	/^from cdef import foo$/;"	i	roles:namespace
+foo	input.py	/^from cdef import foo$/;"	Y	module:cdef	roles:imported
+cimport	input.py	/^from cimport import bar$/;"	i	roles:namespace
+bar	input.py	/^from cimport import bar$/;"	Y	module:cimport	roles:imported
+.cimport	input.py	/^from .cimport import baz$/;"	i	roles:namespace
+baz	input.py	/^from .cimport import baz$/;"	Y	module:.cimport	roles:imported
+inline	input.py	/^import inline as inl2$/;"	i	roles:indirectlyImported
+inl2	input.py	/^import inline as inl2$/;"	I	roles:def	nameref:module:inline
+Options	input.py	/^class Options:$/;"	c	roles:def
+cdef	input.py	/^    cdef: int = 0$/;"	v	class:Options	typeref:typename:int	roles:def
+cdef	input.py	/^    def cdef(self, source: int):$/;"	m	class:Options	signature:(self, source: int)	roles:def	decorators:inline(1)
+self	input.py	/^    def cdef(self, source: int):$/;"	z	member:Options.cdef	file:	roles:def
+source	input.py	/^    def cdef(self, source: int):$/;"	z	member:Options.cdef	typeref:typename:int	file:	roles:def
+last	input.py	/^def last(inline, cdef: int, extern=None):$/;"	f	signature:(inline, cdef: int, extern=None)	roles:def
+inline	input.py	/^def last(inline, cdef: int, extern=None):$/;"	z	function:last	file:	roles:def
+cdef	input.py	/^def last(inline, cdef: int, extern=None):$/;"	z	function:last	typeref:typename:int	file:	roles:def
+extern	input.py	/^def last(inline, cdef: int, extern=None):$/;"	z	function:last	file:	roles:def
+pkg	input-0.pyx	/^from pkg cimport cy_sym as cy_alias$/;"	i	roles:namespace
+cy_sym	input-0.pyx	/^from pkg cimport cy_sym as cy_alias$/;"	Y	module:pkg	roles:indirectlyImported
+cy_alias	input-0.pyx	/^from pkg cimport cy_sym as cy_alias$/;"	Y	roles:def	nameref:unknown:cy_sym
+.	input-0.pyx	/^from . cimport rel_sym$/;"	i	roles:namespace
+rel_sym	input-0.pyx	/^from . cimport rel_sym$/;"	Y	module:.	roles:imported
+..	input-0.pyx	/^from .. cimport rel_sym2$/;"	i	roles:namespace
+rel_sym2	input-0.pyx	/^from .. cimport rel_sym2$/;"	Y	module:..	roles:imported
+cy_func	input-0.pyx	/^cdef inline (int) cy_func(int inline):$/;"	f	signature:(int inline)	roles:def
+inline	input-0.pyx	/^cdef inline (int) cy_func(int inline):$/;"	z	function:cy_func	typeref:typename:int	file:	roles:def

@@ -7,6 +7,11 @@
 *
 *   This module contains functions for generating tags for Python language
 *   files.
+*
+*   References:
+*
+*   - [Python] https://docs.python.org/3/reference/index.html
+*   - [Cython] https://cython.readthedocs.io/en/latest/src/userguide/language_basics.html
 */
 
 #include "general.h"  /* must always come first */
@@ -39,18 +44,19 @@
  */
 #define isSoftKeyword(K) (K < 0 && K != KEYWORD_NONE)
 enum {
-	SOFT_KEYWORD_type = -2,
+	SOFT_KEYWORD_cdef = -7,
+	SOFT_KEYWORD_cimport,
+	SOFT_KEYWORD_cpdef,
+	SOFT_KEYWORD_extern,
+	SOFT_KEYWORD_inline,
+	SOFT_KEYWORD_type, /* -2 */
 	/* KEYWORD_NONE occupies -1. */
 	KEYWORD_as = 0,
 	KEYWORD_async,
-	KEYWORD_cdef,
 	KEYWORD_class,
-	KEYWORD_cpdef,
 	KEYWORD_def,
-	KEYWORD_extern,
 	KEYWORD_from,
 	KEYWORD_import,
-	KEYWORD_inline,
 	KEYWORD_lambda,
 	KEYWORD_pass,
 	KEYWORD_return,
@@ -152,15 +158,15 @@ static const keywordTable PythonKeywordTable[] = {
 	/* keyword			keyword ID */
 	{ "as",				KEYWORD_as				},
 	{ "async",			KEYWORD_async			},
-	{ "cdef",			KEYWORD_cdef			},
-	{ "cimport",		KEYWORD_import			},
+	{ "cdef",			SOFT_KEYWORD_cdef		},
+	{ "cimport",		SOFT_KEYWORD_cimport	},
 	{ "class",			KEYWORD_class			},
-	{ "cpdef",			KEYWORD_cpdef			},
+	{ "cpdef",			SOFT_KEYWORD_cpdef		},
 	{ "def",			KEYWORD_def				},
-	{ "extern",			KEYWORD_extern			},
+	{ "extern",			SOFT_KEYWORD_extern		},
 	{ "from",			KEYWORD_from			},
 	{ "import",			KEYWORD_import			},
-	{ "inline",			KEYWORD_inline			},
+	{ "inline",			SOFT_KEYWORD_inline		},
 	{ "lambda",			KEYWORD_lambda			},
 	{ "pass",			KEYWORD_pass			},
 	{ "return",			KEYWORD_return			},
@@ -487,7 +493,13 @@ static void readTokenFull (tokenInfo *const token, bool inclWhitespaces)
 	/* if we've got a token held back, emit it */
 	if (NextToken)
 	{
+		/* Only TOKEN_INDENT updates the current indentation.  A token read by
+		 * peekToken() starts with indent 0, so preserve the caller's indent
+		 * when replaying any other token. */
+		int indent = token->indent;
 		copyToken (token, NextToken);
+		if (token->type != TOKEN_INDENT)
+			token->indent = indent;
 		deleteToken (NextToken);
 		NextToken = NULL;
 		return;
@@ -700,6 +712,17 @@ static void readToken (tokenInfo *const token)
 	readTokenFull (token, false);
 }
 
+static const tokenInfo *peekToken (void)
+{
+	if (NextToken == NULL)
+	{
+		tokenInfo *t = newToken ();
+		readToken (t);
+		NextToken = t;
+	}
+	return NextToken;
+}
+
 /*================================= parsing =================================*/
 
 
@@ -788,10 +811,13 @@ static void readQualifiedName (tokenInfo *const nameToken)
 	{
 		vString *qualifiedName = vStringNew ();
 		tokenInfo *token = newToken ();
+		bool expectDot = false;
 
-		while (nameToken->type == TOKEN_IDENTIFIER ||
-		       nameToken->type == '.')
+		while ((expectDot && nameToken->type == '.') ||
+		       (! expectDot && (nameToken->type == TOKEN_IDENTIFIER ||
+		                        nameToken->type == '.')))
 		{
+			expectDot = (nameToken->type == TOKEN_IDENTIFIER);
 			vStringCat (qualifiedName, nameToken->string);
 			copyToken (token, nameToken);
 
@@ -809,11 +835,19 @@ static void readQualifiedName (tokenInfo *const nameToken)
 	}
 }
 
+static bool isExpectedAfterCDef (const tokenInfo *const next)
+{
+	return (next->type == TOKEN_IDENTIFIER ||
+	        next->keyword == KEYWORD_class ||
+	        next->keyword == KEYWORD_import ||
+	        next->type == '(');
+}
+
 static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 {
 	readToken (token);
 
-	if (token->keyword == KEYWORD_extern ||
+	if (token->keyword == SOFT_KEYWORD_extern ||
 	    token->keyword == KEYWORD_import)
 	{
 		readToken (token);
@@ -830,8 +864,6 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 	{
 		/* skip the optional type declaration -- everything on the same line
 		 * until an identifier followed by "(". */
-		tokenInfo *candidate = newToken ();
-
 		while (token->type != TOKEN_EOF &&
 		       token->type != TOKEN_INDENT &&
 		       token->type != '=' &&
@@ -848,23 +880,16 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 				if (skipOverPair (token, '(', ')', NULL, false))
 					readToken (token);
 			}
-			else if (token->type == TOKEN_IDENTIFIER)
-			{
-				copyToken (candidate, token);
-				readToken (token);
-				if (token->type == '(')
-				{ /* okay, we really found a function, use this */
-					*kind = PYTHON_FUNCTION_KIND;
-					ungetToken (token);
-					copyToken (token, candidate);
-					break;
-				}
+			else if (token->type == TOKEN_IDENTIFIER &&
+			         token->keyword != SOFT_KEYWORD_inline &&
+			         peekToken ()->type == '(')
+			{ /* okay, we really found a function, use this */
+				*kind = PYTHON_FUNCTION_KIND;
+				break;
 			}
 			else
 				readToken (token);
 		}
-
-		deleteToken (candidate);
 	}
 
 	return token->type == TOKEN_IDENTIFIER;
@@ -874,13 +899,12 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 										  vString *arglist)
 {
 	TRACE_ENTER();
-	readToken (token);
-	if (token->type != ':')
+	if (peekToken ()->type != ':')
 	{
-		ungetToken (token);
 		TRACE_LEAVE_TEXT("type != :");
 		return NULL;
 	}
+	readToken (token);
 
 	reprCat (arglist, token);
 	int depth = 0;
@@ -923,12 +947,9 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 
 static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 {
-	readToken (token);
-	if (token->type != TOKEN_ARROW)
-	{
-		ungetToken (token);
+	if (peekToken ()->type != TOKEN_ARROW)
 		return NULL;
-	}
+	readToken (token);
 
 	int depth = 0;
 	vString *t = vStringNew ();
@@ -1242,6 +1263,26 @@ static bool parseClassOrDef (tokenInfo *const token,
 	return true;
 }
 
+static bool isDotsFollowedByCImport (const tokenInfo *const token, size_t *dotCount)
+{
+	if (token->keyword != SOFT_KEYWORD_cimport)
+		return false;
+
+	const char *s = vStringValue (token->string);
+	size_t i = 0;
+
+	while (s[i] == '.')
+		i++;
+
+	if (i > 0 && strcmp (s + i, "cimport") == 0)
+	{
+		if (dotCount)
+			*dotCount = i;
+		return true;
+	}
+	return false;
+}
+
 static bool parseImport (tokenInfo *const token)
 {
 	TRACE_ENTER();
@@ -1255,10 +1296,30 @@ static bool parseImport (tokenInfo *const token)
 			fromModule = newToken ();
 			copyToken (fromModule, token);
 			readToken (token);
+
+			/* Because readToken() skips whitespace, readQualifiedName()
+			 * produces the same token "..cimport" for both valid Python
+			 * "from ..cimport import baz" (a relative module named
+			 * "cimport") and valid Cython "from .. cimport rel_sym"
+			 * (a relative cimport from "..").  Since "cimport" is a
+			 * reserved word in Cython, checking whether the next token
+			 * is "import" distinguishes the two. */
+			size_t dotCount;
+			if (token->keyword != KEYWORD_import &&
+			    isDotsFollowedByCImport (fromModule, &dotCount))
+			{
+				ungetToken (token);
+				vStringTruncate (fromModule->string, dotCount);
+				fromModule->keyword = KEYWORD_NONE;
+				token->type = TOKEN_IDENTIFIER;
+				token->keyword = SOFT_KEYWORD_cimport;
+				vStringCopyS (token->string, "cimport");
+			}
 		}
 	}
 
-	if (token->keyword == KEYWORD_import)
+	if (token->keyword == KEYWORD_import ||
+	    token->keyword == SOFT_KEYWORD_cimport)
 	{
 		bool parenthesized = false;
 		int moduleIndex;
@@ -1450,18 +1511,9 @@ static bool isAtSimpleNamespace (tokenInfo *const token)
 	if (token->type == TOKEN_IDENTIFIER
 		&& vStringEqC (token->string, "SimpleNamespace"))
 	{
-		tokenInfo *backup = newToken();
-
-		copyToken (backup, token);
-		readToken (token);
-		if (token->type != '(')
-		{
-			ungetToken (token);
-			copyToken (token, backup);
-			deleteToken (backup);
+		if (peekToken ()->type != '(')
 			return false;
-		}
-		deleteToken (backup);
+		readToken (token);
 		return true;
 	}
 
@@ -1472,19 +1524,9 @@ static bool isAtSimpleNamespace (tokenInfo *const token)
 		if (token->type == TOKEN_IDENTIFIER
 			&& vStringEqC (token->string, ".SimpleNamespace"))
 		{
-			tokenInfo *backup = newToken();
-
-			copyToken (backup, token);
-			readToken (token);
-
-			if (token->type != '(')
-			{
-				ungetToken (token);
-				copyToken (token, backup);
-				deleteToken (backup);
+			if (peekToken ()->type != '(')
 				return false;
-			}
-			deleteToken (backup);
+			readToken (token);
 			return true;
 		}
 	}
@@ -1822,13 +1864,18 @@ static void findPythonTags (void)
 
 			readNext = parseClassOrDef (token, decorators, kind, false);
 		}
-		else if (token->keyword == KEYWORD_cdef ||
-		         token->keyword == KEYWORD_cpdef)
+		else if ((token->keyword == SOFT_KEYWORD_cdef ||
+		          token->keyword == SOFT_KEYWORD_cpdef) &&
+		         atStatementStart &&
+		         isExpectedAfterCDef (peekToken ()))
 		{
 			readNext = parseClassOrDef (token, decorators, PYTHON_FUNCTION_KIND, true);
 		}
 		else if (token->keyword == KEYWORD_from ||
-		         token->keyword == KEYWORD_import)
+		         token->keyword == KEYWORD_import ||
+		         (token->keyword == SOFT_KEYWORD_cimport &&
+		          atStatementStart &&
+		          peekToken ()->type == TOKEN_IDENTIFIER))
 		{
 			readNext = parseImport (token);
 		}
@@ -1841,34 +1888,18 @@ static void findPythonTags (void)
 			NestingLevel *lv = nestingLevelsGetCurrent (PythonNestingLevels);
 			tagEntryInfo *lvEntry = getEntryOfNestingLevel (lv);
 			pythonKind kind = PYTHON_VARIABLE_KIND;
-			bool isTypeStatement = false;
 
 			if (lvEntry && lvEntry->kindIndex != PYTHON_CLASS_KIND)
 				kind = PYTHON_LOCAL_VARIABLE_KIND;
 
-			if (token->keyword == SOFT_KEYWORD_type)
+			if (token->keyword == SOFT_KEYWORD_type &&
+			    peekToken ()->type == TOKEN_IDENTIFIER)
 			{
-				/* Is a type statement? */
-				tokenInfo *const type = newToken ();
-
-				copyToken (type, token);
+				/* Yes. this is a type statement. */
 				readToken (token);
-				if (token->type == TOKEN_IDENTIFIER)
-				{
-					/* Yes. this is a type statement. */
-					isTypeStatement = true;
-					readNext = parseType (token, kind);
-				}
-				else
-				{
-					/* No. */
-					ungetToken (token);
-					copyToken (token, type);
-				}
-				deleteToken (type);
+				readNext = parseType (token, kind);
 			}
-
-			if (!isTypeStatement)
+			else
 				readNext = parseVariable (token, kind);
 		}
 		else if (token->type == '@' && atStatementStart &&
