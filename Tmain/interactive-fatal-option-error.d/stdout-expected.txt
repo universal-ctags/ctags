@@ -1,0 +1,6 @@
+# --_xformat=%-
+{"_type": "error", "message": "unexpectedly terminated just after '-': \"%-\"", "fatal": true}
+status: 1
+# --unknown-option
+{"_type": "error", "message": "Unknown option: --unknown-option", "fatal": true}
+status: 1
