@@ -11,6 +11,9 @@ Critical bug fixes
 
 * fixes a bug where a guest parser with a regex rule using postrun flag
   could enter an infinite loop.
+* fixes a bug where ``--_interactive`` mode did not exit on fatal errors
+  occurring before entering the interactive main loop (such as option
+  parsing errors).
 
 Common enhancement
 ---------------------------------------------------------------------

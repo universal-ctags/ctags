@@ -17,6 +17,7 @@
 struct interactiveModeArgs
 {
 	bool sandbox;
+	bool in_loop;
 };
 
 void interactiveLoop (cookedArgs *args, void *user);

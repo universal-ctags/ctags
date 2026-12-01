@@ -406,10 +406,6 @@ void interactiveLoop (cookedArgs *args CTAGS_ATTR_UNUSED, void *user)
 
 		if (installSyscallFilter ()) {
 			error (FATAL, "install_syscall_filter failed");
-			/* The explicit exit call is needed because
-			   "error (FATAL,..." just prints a message in
-			   interactive mode. */
-			exit (1);
 		}
 	}
 
@@ -418,6 +414,8 @@ void interactiveLoop (cookedArgs *args CTAGS_ATTR_UNUSED, void *user)
 
 	fputs ("{\"_type\": \"program\", \"name\": \"" PROGRAM_NAME "\", \"version\": \"" PROGRAM_VERSION "\"}\n", stdout);
 	fflush (stdout);
+
+	iargs->in_loop = true;
 
 	while (fgets (buffer, sizeof(buffer), stdin))
 	{
