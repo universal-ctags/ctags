@@ -1710,9 +1710,10 @@ static void processInteractiveOption (
 		error (FATAL, "sandbox submode does not work if gcov is instrumented");
 #endif
 
+	args.in_loop = false;
 	Option.sorted = SO_UNSORTED;
 	setMainLoop (interactiveLoop, &args);
-	setErrorPrinter (jsonErrorPrinter, NULL);
+	setErrorPrinter (jsonErrorPrinter, &args);
 	setTagWriter (WRITER_JSON, NULL);
 	enablePtag (PTAG_JSON_OUTPUT_VERSION, true);
 

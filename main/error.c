@@ -12,6 +12,7 @@
 #include <errno.h>
 
 #include "error_p.h"
+#include "interactive_p.h"
 #include "options_p.h"
 #include "routines_p.h"
 
@@ -70,7 +71,7 @@ extern void error (const errorSelection selection,
 
 #ifdef HAVE_JANSSON
 bool jsonErrorPrinter (const errorSelection selection, const char *const format, va_list ap,
-					   void *data CTAGS_ATTR_UNUSED)
+					   void *data)
 {
 #define ERR_BUFFER_SIZE 4096
 	static char reason[ERR_BUFFER_SIZE];
@@ -94,9 +95,14 @@ bool jsonErrorPrinter (const errorSelection selection, const char *const format,
 	}
 	json_dumpf (response, stdout, JSON_PRESERVE_ORDER);
 	fprintf (stdout, "\n");
+	fflush (stdout);
 
 	json_decref (response);
 
-	return false;
+	struct interactiveModeArgs *iargs = data;
+	if (iargs && iargs->in_loop)
+		return false;
+
+	return (selected (selection, FATAL) || Option.fatalWarnings)? true: false;
 }
 #endif
