@@ -1,0 +1,3 @@
+ctags: unexpectedly terminated during parsing field name: "%{"
+ctags: unexpectedly terminated during parsing field name: "%{name"
+ctags: unexpectedly terminated during parsing field name: "%10{name"

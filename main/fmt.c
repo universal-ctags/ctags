@@ -343,8 +343,11 @@ extern fmtElement *fmtNew (const char*  fmtString)
 					vString *field_name = vStringNew ();
 
 					i++;
-					for (; cursor[i] != '}'; i++)
+					for (; cursor[i] != '\0' && cursor[i] != '}'; i++)
 						vStringPut (field_name, cursor[i]);
+
+					if (cursor[i] == '\0')
+						error (FATAL, "unexpectedly terminated during parsing field name: \"%s\"", fmtString);
 
 					last = queueTagField (last, column_width, truncation,
 										  NUL_FIELD_LETTER, vStringValue (field_name));

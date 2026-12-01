@@ -14,6 +14,8 @@ Critical bug fixes
 * fixes a bug where ``--_interactive`` mode did not exit on fatal errors
   occurring before entering the interactive main loop (such as option
   parsing errors).
+* fixes an out-of-bounds read when ``--_xformat`` contains an
+  unterminated ``%{...}`` field name.
 
 Common enhancement
 ---------------------------------------------------------------------
