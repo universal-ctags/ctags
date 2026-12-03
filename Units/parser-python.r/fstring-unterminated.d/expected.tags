@@ -1,0 +1,7 @@
+a	input.py	/^a = f"{width"$/;"	v
+after_missing_brace	input.py	/^def after_missing_brace():$/;"	f
+b	input.py	/^b = f"{"$/;"	v
+after_lone_brace	input.py	/^def after_lone_brace():$/;"	f
+c	input.py	/^c = f"{width$/;"	v
+after_open_string	input.py	/^def after_open_string():$/;"	f
+AfterClass	input.py	/^class AfterClass:$/;"	c
