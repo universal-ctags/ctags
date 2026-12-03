@@ -27,6 +27,19 @@
 */
 #include "gcc-attr.h"
 
+#if defined (__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+# define CTAGS_STATIC_ASSERT(cond, msg) _Static_assert(cond, msg)
+#else
+# define CTAGS_STATIC_ASSERT_CONCAT_(a, b) a##b
+# define CTAGS_STATIC_ASSERT_CONCAT(a, b) CTAGS_STATIC_ASSERT_CONCAT_(a, b)
+# define CTAGS_STATIC_ASSERT(cond, msg) \
+	typedef char CTAGS_STATIC_ASSERT_CONCAT(ctags_static_assert_, __LINE__)[(cond) ? 1 : -1] CTAGS_ATTR_UNUSED
+#endif
+
+/* Compile-time assertion usable in constant expressions (evaluates to 0). */
+#define CTAGS_STATIC_ASSERT_EXPR(cond) \
+	(0 * sizeof (char [(cond) ? 1 : -1]))
+
 /*
  *  Portability macros
  */
