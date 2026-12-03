@@ -55,6 +55,19 @@ On Fedora systems, do:
         libyaml-devel \
         libxml2-devel
 
+On openSUSE systems, do:
+
+.. code-block:: console
+
+    $ sudo zypper install \
+        gcc make \
+        pkg-config autoconf automake \
+        python3-docutils \
+        libseccomp-devel \
+        libjansson-devel \
+        libyaml-devel \
+        libxml2-devel
+
 Changing the executable's name
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
 
