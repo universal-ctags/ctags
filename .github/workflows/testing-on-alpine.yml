@@ -77,7 +77,7 @@ jobs:
           run make units CI=1 CTAGS_DEP=
           EOF
 
-      - run: curl -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
+      - run: curl --fail -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
       - run: chmod +x alpine-chroot-install
 
       - run: |
