@@ -1322,7 +1322,7 @@ static bool parseImport (tokenInfo *const token)
 	    token->keyword == SOFT_KEYWORD_cimport)
 	{
 		bool parenthesized = false;
-		int moduleIndex;
+		int moduleIndex = CORK_NIL;
 
 		if (fromModule)
 		{
