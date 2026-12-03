@@ -231,7 +231,7 @@ Don't introduce `--<LANG>-foo=...` style options. They are less
 suitable for command-line completion by the zsh/bash completion
 engines. Instead, introduce `--foo-<LANG>=...` style options.
 
-Add an entry to docs/news.rst if you change the behavior of an option
+Add an entry to ``docs/news/HEAD.rst`` if you change the behavior of an option
 or introduce a new option. If you think the option is stable enough,
 add it to ctags.1.in, too.
 
@@ -264,7 +264,7 @@ To add your optlib parser, ``foo.ctags``, into ``ctags`` do the following steps;
 * put ``foo.ctags`` file on ``optlib/`` directory
 * add ``foo.ctags`` on ``OPTLIB2C_INPUT`` variable in ``source.mak``
 * add ``fooParser`` on ``PARSER_LIST`` macro variable in ``main/parser_p.h``
-* add ``foo`` on the list in the section "New parsers" in ``docs/news.rst``
+* add ``foo`` on the list in the section "New parsers" in ``docs/news/HEAD.rst``
 * add ``"..\optlib\foo.c"`` in ``win32/ctags_vs2013.vcxproj``
 * add ``"..\optlib\foo.c"`` in  ``win32/ctags_vs2013.vcxproj.filters``
 
@@ -275,7 +275,7 @@ To add your parser file, ``foo.c``, into ``ctags`` do the following steps;
 
 * put ``foo.c`` file on ``parsers/`` directory
 * add ``foo.c`` on ``PARSER_SRCS`` variable in ``sources.mak``
-* add ``foo`` on the list in the section "New parsers" in ``docs/news.rst``
+* add ``foo`` on the list in the section "New parsers" in ``docs/news/HEAD.rst``
 * add ``"..\parsers\foo.c"`` in ``win32/ctags_vs2013.vcxproj``
 * add ``"..\parsers\foo.c"`` in  ``win32/ctags_vs2013.vcxproj.filters``
 
@@ -349,7 +349,9 @@ Writing Documents
   new features. The files are for developers. The parts of contents
   of ``docs/*.rst`` should be moved to ``man/*.rst`` in the future.
 
-* Update ``docs/news.rst`` especially if you add a new parser.
+* Add an entry to ``docs/news/HEAD.rst`` if your change is user-visible
+  (e.g. adding a new parser, option, kind, field, or extra, or fixing a
+  user-visible bug).
 
 * Write ``docs/parser-<NAME-OF-YOUR-PARSER>.rst`` as you want.
   A FAQ and the design or your parser are common topics.
