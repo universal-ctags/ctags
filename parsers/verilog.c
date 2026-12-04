@@ -142,6 +142,10 @@ typedef enum {
 	F_PARAMETER,
 } verilogField;
 
+typedef enum {
+	X_BACKTICK_MACRO,
+} verilogXtag;
+
 /*
  *	 DATA DEFINITIONS
  */
@@ -304,6 +308,7 @@ static const keywordAssoc KeywordTable [] = {
 static tokenInfo *currentContext = NULL;
 static ptrArray *tagContents;
 static fieldDefinition *fieldTable = NULL;
+static xtagDefinition *xtagTable = NULL;
 
 // IEEE Std 1364-2005 LRM, Appendix B "List of Keywords"
 static const struct keywordGroup verilogKeywords = {
@@ -411,18 +416,22 @@ static const struct keywordGroup systemVerilogDirectives = {
 
 // .enabled field cannot be shared by two languages
 /* Each parser registers its own extra and gets its own xtype. */
-static xtagDefinition VerilogBacktickMacro = {
-	.name = "backtickMacro",
-	.description = "Include the backtick spelling of macro definitions",
-	.enabled = false,
-	.version = 2,
+static xtagDefinition VerilogXtags [] = {
+	{
+		.name = "backtickMacro",
+		.description = "Include the backtick spelling of macro definitions",
+		.enabled = false,
+		.version = 2,
+	},
 };
 
-static xtagDefinition SystemVerilogBacktickMacro = {
-	.name = "backtickMacro",
-	.description = "Include the backtick spelling of macro definitions",
-	.enabled = false,
-	.version = 2,
+static xtagDefinition SystemVerilogXtags [] = {
+	{
+		.name = "backtickMacro",
+		.description = "Include the backtick spelling of macro definitions",
+		.enabled = false,
+		.version = 2,
+	},
 };
 
 static fieldDefinition VerilogFields[] = {
@@ -1089,8 +1098,7 @@ static void createTagFull (tokenInfo *const token, verilogKind kind, int role, t
 
 	if (kind == K_DEFINE)
 	{
-		xtagType extra = isInputLanguage (Lang_verilog)
-			? VerilogBacktickMacro.xtype : SystemVerilogBacktickMacro.xtype;
+		xtagType extra = xtagTable[X_BACKTICK_MACRO].xtype;
 		if (isXtagEnabled (extra))
 		{
 			vString *name = vStringNewInit ("`");
@@ -2158,6 +2166,7 @@ static void findVerilogTags (void)
 	int c = skipWhite (vGetc ());
 	currentContext = newToken ();
 	fieldTable = isInputLanguage (Lang_verilog) ? VerilogFields : SystemVerilogFields;
+	xtagTable = isInputLanguage (Lang_verilog) ? VerilogXtags : SystemVerilogXtags;
 	ptrArrayClear (tagContents);
 
 	while (c != EOF)
@@ -2235,8 +2244,8 @@ extern parserDefinition* VerilogParser (void)
 	def->kindCount  = ARRAY_SIZE (VerilogKinds);
 	def->fieldTable = VerilogFields;
 	def->fieldCount = ARRAY_SIZE (VerilogFields);
-	def->xtagTable  = &VerilogBacktickMacro;
-	def->xtagCount  = 1;
+	def->xtagTable  = VerilogXtags;
+	def->xtagCount  = ARRAY_SIZE (VerilogXtags);
 	def->extensions = extensions;
 	def->parser     = findVerilogTags;
 	def->initialize = initializeVerilog;
@@ -2257,8 +2266,8 @@ extern parserDefinition* SystemVerilogParser (void)
 	def->kindCount  = ARRAY_SIZE (SystemVerilogKinds);
 	def->fieldTable = SystemVerilogFields;
 	def->fieldCount = ARRAY_SIZE (SystemVerilogFields);
-	def->xtagTable  = &SystemVerilogBacktickMacro;
-	def->xtagCount  = 1;
+	def->xtagTable  = SystemVerilogXtags;
+	def->xtagCount  = ARRAY_SIZE (SystemVerilogXtags);
 	def->extensions = extensions;
 	def->parser     = findVerilogTags;
 	def->initialize = initializeSystemVerilog;
