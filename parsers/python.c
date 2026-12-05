@@ -16,6 +16,7 @@
 
 #include "general.h"  /* must always come first */
 
+#include <ctype.h>
 #include <string.h>
 
 #include "entry.h"
@@ -37,6 +38,8 @@
 	(isalnum (c) || (c) == '_' || (c) >= 0x80)
 #define newToken() (objPoolGet (TokenPool))
 #define deleteToken(t) (objPoolPut (TokenPool, (t)))
+/* bounds the recursion on nested f-strings and format specs */
+#define MAX_FSTRING_NESTING 32
 
 /* A token holding a soft keyword
  * has TOKEN_IDENTIFIER as its type member and
@@ -219,6 +222,8 @@ struct pythonNestingLevelUserData {
 static langType Lang_python;
 static unsigned int TokenContinuationDepth = 0;
 static tokenInfo *NextToken = NULL;
+/* set when the prefix just read makes the following string an f-string */
+static bool FStringFollows = false;
 static NestingLevels *PythonNestingLevels = NULL;
 static objPool *TokenPool = NULL;
 
@@ -411,8 +416,9 @@ static void copyToken (tokenInfo *const dest, const tokenInfo *const src)
 	vStringCopy(dest->string, src->string);
 }
 
-/* Skip a single or double quoted string. */
-static void readString (vString *const string, const int delimiter)
+/* Skip a single or double quoted string.  Returns false if the line or the
+ * file ends before the string does. */
+static bool readString (vString *const string, const int delimiter)
 {
 	int escaped = 0;
 	int c;
@@ -430,15 +436,16 @@ static void readString (vString *const string, const int delimiter)
 		{
 			if (c != delimiter)
 				ungetcToInputFile (c);
-			break;
+			return c == delimiter;
 		}
 		else
 			vStringPut (string, c);
 	}
+	return false;
 }
 
 /* Skip a single or double triple quoted string. */
-static void readTripleString (vString *const string, const int delimiter)
+static bool readTripleString (vString *const string, const int delimiter)
 {
 	int c;
 	int escaped = 0;
@@ -448,7 +455,7 @@ static void readTripleString (vString *const string, const int delimiter)
 		if (c == delimiter && ! escaped)
 		{
 			if (++n >= 3)
-				break;
+				return true;
 		}
 		else
 		{
@@ -464,6 +471,245 @@ static void readTripleString (vString *const string, const int delimiter)
 		else if (c == '\\')
 			escaped++;
 	}
+	return false;
+}
+
+/* f"..." and t"...", optionally raw */
+static bool isFStringPrefix (const char *const s)
+{
+	const size_t len = strlen (s);
+
+	if (len == 1)
+		return strchr ("fFtT", s[0]) != NULL;
+	if (len == 2)
+	{
+		const int a = tolower ((unsigned char) s[0]);
+		const int b = tolower ((unsigned char) s[1]);
+
+		return ((a == 'r' && (b == 'f' || b == 't')) ||
+		        (b == 'r' && (a == 'f' || a == 't')));
+	}
+	return false;
+}
+
+static bool readQuoted (vString *const string, const int quote,
+                        const bool isFString, const int nesting);
+
+/* Looks for "def ", "class " or "async def " next in the input without
+ * consuming it. */
+static bool isDefinitionNext (void)
+{
+	/* sizeof (w) counts the NUL, which leaves one slot of the unget buffer
+	 * for the newline that readReplacementField() puts back after this */
+#define CHECK_DEF_WORD(w) \
+	((w) + CTAGS_STATIC_ASSERT_EXPR (sizeof (w) <= INPUT_UNGETC_BUF_SIZE))
+	static const char *const words[] = {
+		CHECK_DEF_WORD ("def "),
+		CHECK_DEF_WORD ("class "),
+		CHECK_DEF_WORD ("async def "),
+	};
+#undef CHECK_DEF_WORD
+	bool found = false;
+
+	for (unsigned int i = 0; i < ARRAY_SIZE (words) && ! found; i++)
+	{
+		int seen[INPUT_UNGETC_BUF_SIZE];
+		unsigned int n = 0;
+		bool matched = true;
+
+		while (matched && words[i][n] != '\0')
+		{
+			seen[n] = getcFromInputFile ();
+			matched = (seen[n] == words[i][n]);
+			n++;
+		}
+		while (n > 0)
+			ungetcToInputFile (seen[--n]);
+		found = matched;
+	}
+	return found;
+}
+
+/* Reads from just after the '{' of a replacement field to its '}'.  Since
+ * Python 3.12 the expression may span lines, hold comments, and use the same
+ * quotes as the f-string around it.  Returns false if the code looks broken,
+ * so the caller gives up on the string instead of reading on. */
+static bool readReplacementField (vString *const string, const int delimiter,
+                                  const bool isTriple, const int nesting)
+{
+	vString *word = vStringNew (); /* may be the prefix of a nested string */
+	bool inFormatSpec = false;
+	bool ok = true;
+	int depth = 0;
+	int c;
+
+	while ((c = getcFromInputFile ()) != EOF)
+	{
+		if (inFormatSpec)
+		{
+			/* '#' and quotes are plain characters here */
+			if (c == delimiter || (! isTriple && (c == '\n' || c == '\r')))
+			{
+				ungetcToInputFile (c);
+				break;
+			}
+			vStringPut (string, c);
+			if (c == '}')
+				break;
+			if (c == '{' && nesting < MAX_FSTRING_NESTING &&
+			    ! (ok = readReplacementField (string, delimiter,
+			                                  isTriple, nesting + 1)))
+				break;
+			continue;
+		}
+
+		if (c == '\'' || c == '"')
+		{
+			const bool closed =
+				readQuoted (string, c,
+				            nesting < MAX_FSTRING_NESTING &&
+				            isFStringPrefix (vStringValue (word)),
+				            nesting + 1);
+
+			vStringClear (word);
+			/* most likely a missing '}', as in f"{x" */
+			if (! closed && ! isTriple)
+			{
+				ok = false;
+				break;
+			}
+			continue;
+		}
+
+		if (c == '#')
+		{
+			do
+				c = getcFromInputFile ();
+			while (c != EOF && c != '\n' && c != '\r');
+			if (c == EOF)
+				break;
+		}
+		if (c == '\n' || c == '\r')
+		{
+			/* neither can be part of an expression */
+			if (! isTriple && isDefinitionNext ())
+			{
+				ungetcToInputFile (c);
+				ok = false;
+				break;
+			}
+			/* keep line breaks and indentation out of signatures */
+			do
+				c = getcFromInputFile ();
+			while (c == ' ' || c == '\t');
+			ungetcToInputFile (c);
+			c = ' ';
+		}
+		vStringPut (string, c);
+
+		if (isIdentifierChar (c))
+			vStringPut (word, c);
+		else
+			vStringClear (word);
+
+		if (c == '(' || c == '[' || c == '{')
+			depth++;
+		else if (c == ')' || c == ']')
+		{
+			if (depth > 0)
+				depth--;
+		}
+		else if (c == '}')
+		{
+			if (depth == 0)
+				break;
+			depth--;
+		}
+		else if (c == ':' && depth == 0)
+			inFormatSpec = true;
+	}
+	vStringDelete (word);
+	return ok;
+}
+
+/* Reads an f-string up to and including its closing quote or quotes. */
+static bool readFString (vString *const string, const int delimiter,
+                         const bool isTriple, const int nesting)
+{
+	int quotes = 0;
+	int c;
+
+	while ((c = getcFromInputFile ()) != EOF)
+	{
+		if (c == delimiter)
+		{
+			if (! isTriple || ++quotes == 3)
+				return true;
+			continue;
+		}
+		for (; quotes > 0; quotes--)
+			vStringPut (string, delimiter);
+
+		if (c == '\\')
+		{
+			c = getcFromInputFile ();
+			if (c == '{' || c == '}' || c == EOF)
+				ungetcToInputFile (c); /* a backslash does not escape braces */
+			else
+				vStringPut (string, c);
+		}
+		else if (c == '{')
+		{
+			vStringPut (string, c);
+			c = getcFromInputFile ();
+			if (c == '{')
+				vStringPut (string, c);
+			else
+			{
+				ungetcToInputFile (c);
+				if (! readReplacementField (string, delimiter, isTriple, nesting))
+					return false;
+			}
+		}
+		else if (! isTriple && (c == '\n' || c == '\r'))
+		{
+			ungetcToInputFile (c);
+			break;
+		}
+		else
+			vStringPut (string, c);
+	}
+	return false;
+}
+
+/* Reads the rest of a string literal whose first quote was just read. */
+static bool readQuoted (vString *const string, const int quote,
+                        const bool isFString, const int nesting)
+{
+	int d = getcFromInputFile ();
+	bool isTriple = false;
+	bool closed = true;
+
+	vStringPut (string, quote);
+	if (d != quote)
+		ungetcToInputFile (d);
+	else if ((d = getcFromInputFile ()) == quote)
+		isTriple = true;
+	else /* empty string */
+	{
+		ungetcToInputFile (d);
+		vStringPut (string, quote);
+		return true;
+	}
+
+	if (isFString)
+		closed = readFString (string, quote, isTriple, nesting);
+	else if (isTriple)
+		closed = readTripleString (string, quote);
+	else
+		closed = readString (string, quote);
+	vStringPut (string, quote);
+	return closed;
 }
 
 static void readIdentifier (vString *const string, const int firstChar)
@@ -539,19 +785,9 @@ getNextChar:
 		case '\'':
 		case '"':
 		{
-			int d = getcFromInputFile ();
 			token->type = TOKEN_STRING;
-			vStringPut (token->string, c);
-			if (d != c)
-			{
-				ungetcToInputFile (d);
-				readString (token->string, c);
-			}
-			else if ((d = getcFromInputFile ()) == c)
-				readTripleString (token->string, c);
-			else /* empty string */
-				ungetcToInputFile (d);
-			vStringPut (token->string, c);
+			readQuoted (token->string, c, FStringFollows, 0);
+			FStringFollows = false;
 			token->lineNumber = getInputLineNumber ();
 			token->filePosition = getInputFilePosition ();
 			break;
@@ -680,6 +916,12 @@ getNextChar:
 			{
 				/* FIXME: handle U, B, R and F string prefixes? */
 				readIdentifier (token->string, c);
+				if (isFStringPrefix (vStringValue (token->string)))
+				{
+					int d = getcFromInputFile ();
+					ungetcToInputFile (d);
+					FStringFollows = (d == '\'' || d == '"');
+				}
 				token->keyword = lookupKeyword (vStringValue (token->string), Lang_python);
 				if (token->keyword == KEYWORD_NONE
 					|| isSoftKeyword(token->keyword))
@@ -1843,6 +2085,7 @@ static void findPythonTags (void)
 
 	TokenContinuationDepth = 0;
 	NextToken = NULL;
+	FStringFollows = false;
 	PythonNestingLevels = nestingLevelsNew (sizeof (struct pythonNestingLevelUserData));
 
 	readToken (token);

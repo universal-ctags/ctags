@@ -75,6 +75,9 @@ Python:
     * Treat Cython-specific keywords (``cdef``, ``cimport``, ``cpdef``,
       ``extern``, and ``inline``) as soft keywords so that ordinary Python
       symbols with those names are extracted as tags.
+    * Read f-strings and t-strings whose replacement fields span lines,
+      hold comments, or reuse the outer quotes.  Definitions after such a
+      string could be missing from the tags file.
 
 Clojure:
 
