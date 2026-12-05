@@ -86,6 +86,18 @@ Note that ``prototype`` (``Q``) is disabled by default.
 	r       register yes     no      0      NONE   variable data types
 	t       task     yes     no      0      NONE   tasks
 
+Macro names with a backtick
+~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The optional ``backtickMacro`` extra adds a second definition tag with
+the spelling used at a macro call site. For example, a definition of
+``WIDTH`` also gets a tag for the name with a leading backtick. Both
+names jump to the definition; the original tag is unchanged.
+
+Use ``--extras-Verilog=+{backtickMacro}`` or
+``--extras-SystemVerilog=+{backtickMacro}`` to enable it for the
+corresponding language.
+
 Supported Language Specific Fields
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

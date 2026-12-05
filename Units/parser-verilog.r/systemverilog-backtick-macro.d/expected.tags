@@ -1,0 +1,4 @@
+WIDTH	input.sv	/^`define WIDTH 8$/;"	d
+`WIDTH	input.sv	/^`define WIDTH 8$/;"	d	extras:backtickMacro
+DOUBLE	input.sv	/^  `define DOUBLE(x) ((x) + (x))$/;"	d
+`DOUBLE	input.sv	/^  `define DOUBLE(x) ((x) + (x))$/;"	d	extras:backtickMacro
