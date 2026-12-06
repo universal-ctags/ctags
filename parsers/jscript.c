@@ -3395,6 +3395,9 @@ static bool parseStatement (tokenInfo *const token, bool is_inside_class)
 nextVar:
 	state.indexForName = CORK_NIL;
 	state.foundThis = false;
+	/* An earlier declarator stopped at a comma, which is not a terminator.
+	 * That must not leak into the verdict for the last one. */
+	state.isTerminated = true;
 	if ( isKeyword(token, KEYWORD_this) )
 	{
 		TRACE_PRINT("found 'this' keyword");

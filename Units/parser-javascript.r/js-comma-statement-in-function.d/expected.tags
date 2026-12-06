@@ -1,0 +1,7 @@
+module	input.js	/^module = (function () {$/;"	f
+declarations	input.js	/^	function declarations() {$/;"	f	function:module
+expressions	input.js	/^	function expressions() {$/;"	f	function:module
+afterwards	input.js	/^	function afterwards() {$/;"	f	function:module
+outer	input.js	/^function outer() {$/;"	f
+a	input.js	/^	function a() {$/;"	f	function:outer
+b	input.js	/^	function b() {$/;"	f	function:outer
