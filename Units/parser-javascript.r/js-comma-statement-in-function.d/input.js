@@ -19,3 +19,23 @@ function outer() {
 	function b() {
 	}
 }
+
+// The brace that follows the last value belongs to the enclosing block.
+function oneLiner() { x = y }
+function oneLiner2() { x = 1 }
+function oneLiner3() { x = [] }
+function destructuring() {
+	const { c = 1, d = [] } = o;
+	return c;
+}
+function last() {
+}
+
+methods = {
+	a({ options }) {
+		const { comments = [], tags = [] } = options[0] || {};
+		return comments;
+	},
+	b() {
+	},
+};

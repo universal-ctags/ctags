@@ -5,3 +5,11 @@ afterwards	input.js	/^	function afterwards() {$/;"	f	function:module
 outer	input.js	/^function outer() {$/;"	f
 a	input.js	/^	function a() {$/;"	f	function:outer
 b	input.js	/^	function b() {$/;"	f	function:outer
+oneLiner	input.js	/^function oneLiner() { x = y }$/;"	f
+oneLiner2	input.js	/^function oneLiner2() { x = 1 }$/;"	f
+oneLiner3	input.js	/^function oneLiner3() { x = [] }$/;"	f
+destructuring	input.js	/^function destructuring() {$/;"	f
+last	input.js	/^function last() {$/;"	f
+a	input.js	/^	a({ options }) {$/;"	m	variable:methods
+b	input.js	/^	b() {$/;"	m	variable:methods
+methods	input.js	/^methods = {$/;"	v

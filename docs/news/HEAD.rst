@@ -59,9 +59,11 @@ JavaScript:
     * A new field "properties" was added to indicate that a field or
       member of a class is static.
     * Class member names prefixed with # are recognized as private.
-    * Fix a bug where a statement like ``var a = 1, b;`` or ``a = 1, b();``
-      inside a function ended the enclosing block early.  Functions after it
-      could be missing from the tags file or get the wrong scope.
+    * Fix two bugs where the parser lost track of the end of a function body.
+      One was a statement like ``var a = 1, b;`` or ``a = 1, b();``.  The
+      other was a value right before the closing brace, as in ``{ x = y }``
+      or ``const { c = [] } = o;``.  Functions after them could be missing
+      from the tags file or get the wrong scope.
 
 C#:
 
