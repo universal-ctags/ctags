@@ -1,0 +1,4 @@
+--sort=no
+--fields=+E
+--kinds-SystemVerilog=d
+--extras-SystemVerilog=+{backtickMacro}
