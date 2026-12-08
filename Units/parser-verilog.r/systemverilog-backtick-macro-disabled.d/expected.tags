@@ -1,0 +1,2 @@
+WIDTH	input.sv	/^`define WIDTH 8$/;"	d
+DOUBLE	input.sv	/^  `define DOUBLE(x) ((x) + (x))$/;"	d

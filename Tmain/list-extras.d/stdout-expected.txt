@@ -19,8 +19,8 @@ z       nulltag             yes     NONE          no      1 Include tags with em
 -       arityAppended       yes     Prolog        no      0 Include predicates with their arities
 -       funcmap             yes     QemuHX        no      0 Include mapping SQMP to C function name
 -       whitespaceSwapped   yes     Robot         no      0 Include tags swapping whitespace and underscore chars
--       backtickMacro       no      SystemVerilog no      2 Include the backtick spelling of macro definitions
--       backtickMacro       no      Verilog       no      2 Include the backtick spelling of macro definitions
+-       backtickMacro       yes     SystemVerilog no      2 Include the backtick spelling of macro definitions
+-       backtickMacro       yes     Verilog       no      2 Include the backtick spelling of macro definitions
 #LETTER	NAME	ENABLED	LANGUAGE	FIXED	VER	DESCRIPTION
 -	anonymous	yes	NONE	no	0	Include tags for non-named objects like lambda
 F	fileScope	yes	NONE	no	0	Include tags of file scope
@@ -42,8 +42,8 @@ z	nulltag	yes	NONE	no	1	Include tags with empty strings as their names
 -	arityAppended	yes	Prolog	no	0	Include predicates with their arities
 -	funcmap	yes	QemuHX	no	0	Include mapping SQMP to C function name
 -	whitespaceSwapped	yes	Robot	no	0	Include tags swapping whitespace and underscore chars
--	backtickMacro	no	SystemVerilog	no	2	Include the backtick spelling of macro definitions
--	backtickMacro	no	Verilog	no	2	Include the backtick spelling of macro definitions
+-	backtickMacro	yes	SystemVerilog	no	2	Include the backtick spelling of macro definitions
+-	backtickMacro	yes	Verilog	no	2	Include the backtick spelling of macro definitions
 #LETTER NAME      ENABLED LANGUAGE FIXED VER DESCRIPTION
 -       anonymous no      NONE     no      0 Include tags for non-named objects like lambda
 F       fileScope no      NONE     no      0 Include tags of file scope
