@@ -13,8 +13,8 @@ The man page about SystemVerilog/Verilog parser for Universal Ctags
 
 SYNOPSIS
 --------
-|	**@CTAGS_NAME_EXECUTABLE@** ... [--kinds-systemverilog=+Q] [--fields-SystemVerilog=+{parameter}] [--extras-SystemVerilog=+{backtickMacro}] ...
-|	**@CTAGS_NAME_EXECUTABLE@** ... [--fields-Verilog=+{parameter}] [--extras-Verilog=+{backtickMacro}] ...
+|	**@CTAGS_NAME_EXECUTABLE@** ... [--kinds-systemverilog=+Q] [--fields-SystemVerilog=+{parameter}] [--extras-SystemVerilog=-{backtickMacro}] ...
+|	**@CTAGS_NAME_EXECUTABLE@** ... [--fields-Verilog=+{parameter}] [--extras-Verilog=-{backtickMacro}] ...
 
     +---------------+---------------+-------------------+
     | Language      | Language ID   | File Mapping      |
@@ -171,24 +171,26 @@ Supported Language Specific Extras
 
 	$ ctags --list-extras=Verilog
 	#LETTER NAME          ENABLED LANGUAGE FIXED VER DESCRIPTION
-	-       backtickMacro no      Verilog  no      2 Include the backtick spelling of macro definitions
+	-       backtickMacro yes     Verilog  no      2 Include the backtick spelling of macro definitions
 	$ ctags --list-extras=SystemVerilog
 	#LETTER NAME          ENABLED LANGUAGE      FIXED VER DESCRIPTION
-	-       backtickMacro no      SystemVerilog no      2 Include the backtick spelling of macro definitions
+	-       backtickMacro yes     SystemVerilog no      2 Include the backtick spelling of macro definitions
 
 ``backtickMacro`` extra
 .......................
 
-If the ``backtickMacro`` extra is enabled, the parser emits an additional
-tag with a leading backtick for each text macro definition (``define`` kind).
-The original tag without the backtick is still emitted.
-This allows editors that treat the leading backtick at a macro call site
-as part of the macro name to jump directly to the definition.
+The ``backtickMacro`` extra is enabled by default.  When enabled, the parser
+emits an additional tag with a leading backtick for each text macro
+definition (``define`` kind).  The original tag without the backtick is still
+emitted.  This allows editors that treat the leading backtick at a macro call
+site as part of the macro name to jump directly to the definition.
+
+To disable it, specify:
 
 .. code-block:: console
 
-	$ ctags ... --extras-Verilog=+{backtickMacro} ...
-	$ ctags ... --extras-SystemVerilog=+{backtickMacro} ...
+	$ ctags ... --extras-Verilog=-{backtickMacro} ...
+	$ ctags ... --extras-SystemVerilog=-{backtickMacro} ...
 
 "input.sv"
 
@@ -199,11 +201,11 @@ as part of the macro name to jump directly to the definition.
 
 .. code-block:: console
 
-	$ ctags -uo - --extras-SystemVerilog=+{backtickMacro} input.sv
+	$ ctags -uo - --fields=+{extras} input.sv
 	WIDTH	input.sv	/^`define WIDTH 8$/;"	d
-	`WIDTH	input.sv	/^`define WIDTH 8$/;"	d
+	`WIDTH	input.sv	/^`define WIDTH 8$/;"	d	extras:backtickMacro
 	DOUBLE	input.sv	/^`define DOUBLE(x) ((x) + (x))$/;"	d
-	`DOUBLE	input.sv	/^`define DOUBLE(x) ((x) + (x))$/;"	d
+	`DOUBLE	input.sv	/^`define DOUBLE(x) ((x) + (x))$/;"	d	extras:backtickMacro
 
 Supported Roles
 ~~~~~~~~~~~~~~~
