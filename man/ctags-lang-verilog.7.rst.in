@@ -13,8 +13,8 @@ The man page about SystemVerilog/Verilog parser for Universal Ctags
 
 SYNOPSIS
 --------
-|	**@CTAGS_NAME_EXECUTABLE@** ... [--kinds-systemverilog=+Q] [--fields-SystemVerilog=+{parameter}] ...
-|	**@CTAGS_NAME_EXECUTABLE@** ... [--fields-Verilog=+{parameter}] ...
+|	**@CTAGS_NAME_EXECUTABLE@** ... [--kinds-systemverilog=+Q] [--fields-SystemVerilog=+{parameter}] [--extras-SystemVerilog=+{backtickMacro}] ...
+|	**@CTAGS_NAME_EXECUTABLE@** ... [--fields-Verilog=+{parameter}] [--extras-Verilog=+{backtickMacro}] ...
 
     +---------------+---------------+-------------------+
     | Language      | Language ID   | File Mapping      |
@@ -85,18 +85,6 @@ Note that ``prototype`` (``Q``) is disabled by default.
 	p       port     yes     no      0      NONE   ports
 	r       register yes     no      0      NONE   variable data types
 	t       task     yes     no      0      NONE   tasks
-
-Macro names with a backtick
-~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-The optional ``backtickMacro`` extra adds a second definition tag with
-the spelling used at a macro call site. For example, a definition of
-``WIDTH`` also gets a tag for the name with a leading backtick. Both
-names jump to the definition; the original tag is unchanged.
-
-Use ``--extras-Verilog=+{backtickMacro}`` or
-``--extras-SystemVerilog=+{backtickMacro}`` to enable it for the
-corresponding language.
 
 Supported Language Specific Fields
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -176,6 +164,47 @@ because they cannot be overridden.
 	P3	input.sv	/^	parameter  P3 = "parameter";$/;"	c	module:no_parameter_port_list	parameter:
 	L7	input.sv	/^	localparam L7 = "localparam";$/;"	c	module:no_parameter_port_list
 
+Supported Language Specific Extras
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code-block:: console
+
+	$ ctags --list-extras=Verilog
+	#LETTER NAME          ENABLED LANGUAGE FIXED VER DESCRIPTION
+	-       backtickMacro no      Verilog  no      2 Include the backtick spelling of macro definitions
+	$ ctags --list-extras=SystemVerilog
+	#LETTER NAME          ENABLED LANGUAGE      FIXED VER DESCRIPTION
+	-       backtickMacro no      SystemVerilog no      2 Include the backtick spelling of macro definitions
+
+``backtickMacro`` extra
+.......................
+
+If the ``backtickMacro`` extra is enabled, the parser emits an additional
+tag with a leading backtick for each text macro definition (``define`` kind).
+The original tag without the backtick is still emitted.
+This allows editors that treat the leading backtick at a macro call site
+as part of the macro name to jump directly to the definition.
+
+.. code-block:: console
+
+	$ ctags ... --extras-Verilog=+{backtickMacro} ...
+	$ ctags ... --extras-SystemVerilog=+{backtickMacro} ...
+
+"input.sv"
+
+.. code-block:: systemverilog
+
+	`define WIDTH 8
+	`define DOUBLE(x) ((x) + (x))
+
+.. code-block:: console
+
+	$ ctags -uo - --extras-SystemVerilog=+{backtickMacro} input.sv
+	WIDTH	input.sv	/^`define WIDTH 8$/;"	d
+	`WIDTH	input.sv	/^`define WIDTH 8$/;"	d
+	DOUBLE	input.sv	/^`define DOUBLE(x) ((x) + (x))$/;"	d
+	`DOUBLE	input.sv	/^`define DOUBLE(x) ((x) + (x))$/;"	d
+
 Supported Roles
 ~~~~~~~~~~~~~~~
 
@@ -217,6 +246,11 @@ Change since "0.0"
 
 * New kind ``define``
 * map ``.vh`` to Verilog
+
+Change since "1.1"
+~~~~~~~~~~~~~~~~~~
+
+* New extra ``backtickMacro``
 
 SEE ALSO
 --------
