@@ -16,6 +16,12 @@ Critical bug fixes
   parsing errors).
 * fixes an out-of-bounds read when ``--_xformat`` contains an
   unterminated ``%{...}`` field name.
+* fixes undefined behavior in the ``bitshift`` operator of optscript
+  when the shift count is 32 or more, or -32 or less, or when the
+  shifted integer is negative. Following PostScript, ``bitshift`` now
+  always fills the vacated bits with zero, so a right shift of a
+  negative integer no longer keeps the sign: ``-8 -1 bitshift`` gives
+  2147483644 instead of -4.
 
 Common enhancement
 ---------------------------------------------------------------------

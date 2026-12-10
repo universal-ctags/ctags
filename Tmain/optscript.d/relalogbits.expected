@@ -143,3 +143,17 @@ false
 (7    3  bitshift => 56)
 17
 (142 -3  bitshift => 17)
+-2147483648
+(1   31  bitshift => -2147483648)
+0
+(1   32  bitshift => 0)
+0
+(1  -32  bitshift => 0)
+0
+(1  -33  bitshift => 0)
+-2
+(-1   1  bitshift => -2)
+2147483644
+(-8  -1  bitshift => 2147483644)
+1
+(-1 -31  bitshift => 1)
