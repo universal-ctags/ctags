@@ -53,11 +53,11 @@ jobs:
 
       - run: |
           cat > run.sh <<EOF
-          set -ex
+          set -e
 
           run() {
-            printf "\033[0;35m==>\033[0m \033[0;32m%b\n\033[0m" "\$*"
-            eval "\$@"
+            printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m\$*\033[0m"
+            "\$@"
           }
 
           run apk add libc-dev gcc make automake autoconf pkgconf python3 diffutils pcre2-dev jansson-dev yaml-dev libxml2-dev
