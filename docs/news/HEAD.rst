@@ -115,6 +115,8 @@ QemuHX:
 Go:
 
     * Add ``receiver`` field to ``func`` kind tags.
+    * Exclude type terms such as ``~float32 | ~float64`` from the ``inherits``
+      field of interface tags.
 
 Rust:
 
