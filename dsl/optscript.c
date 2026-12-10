@@ -19,6 +19,7 @@
 #include "vstring.h"
 
 #include <ctype.h>
+#include <limits.h>
 #include <string.h>
 
 
@@ -3617,13 +3618,20 @@ op_bitshift (OptVM *vm, EsObject *name)
 	int shift = es_integer_get (shiftobj);
 	int i = es_integer_get (iobj);
 
+	/* BITSHIFT of PostScript fills the vacated bits with zero.
+	 * Do the shift on unsigned int to avoid undefined behavior
+	 * with negative values, and handle shift counts the C operators
+	 * cannot take (|shift| >= the width of int) explicitly. */
+	const int width = (int) (sizeof (int) * CHAR_BIT);
 	EsObject *r;
 	if (i == 0 || shift == 0)
 		r = es_object_ref (iobj);
+	else if (shift >= width || shift <= -width)
+		r = es_integer_new (0);
 	else if (shift > 0)
-		r = es_integer_new (i << shift);
+		r = es_integer_new ((int) ((unsigned int) i << shift));
 	else
-		r = es_integer_new (i >> -shift);
+		r = es_integer_new ((int) ((unsigned int) i >> -shift));
 	ptrArrayDeleteLastInBatch (vm->ostack, 2);
 	vm_ostack_push (vm, r);
 	es_object_unref (r);
