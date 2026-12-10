@@ -146,8 +146,9 @@ C and C++:
 
 Verilog and SystemVerilog:
 
-    * The opt-in ``backtickMacro`` extra adds a backtick-prefixed tag for
-      each macro definition. Bare macro tags are unchanged.
+    * Enable the ``backtickMacro`` extra by default so that each macro
+      definition also emits a backtick-prefixed tag in addition to the
+      bare macro tag.
 
 Perl:
 

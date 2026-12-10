@@ -420,7 +420,7 @@ static xtagDefinition VerilogXtags [] = {
 	{
 		.name = "backtickMacro",
 		.description = "Include the backtick spelling of macro definitions",
-		.enabled = false,
+		.enabled = true,
 		.version = 2,
 	},
 };
@@ -429,7 +429,7 @@ static xtagDefinition SystemVerilogXtags [] = {
 	{
 		.name = "backtickMacro",
 		.description = "Include the backtick spelling of macro definitions",
-		.enabled = false,
+		.enabled = true,
 		.version = 2,
 	},
 };
