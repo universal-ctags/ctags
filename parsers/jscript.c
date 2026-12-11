@@ -2293,7 +2293,7 @@ start:
 		else if (isType (token, TOKEN_DOTS))
 		{
 			/* maybe spread operator. Just skip the next expression. */
-			findCmdTerm(token, true, true);
+			findCmdTerm(token, false, true);
 			continue;
 		}
 
