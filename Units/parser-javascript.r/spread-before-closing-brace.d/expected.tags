@@ -1,0 +1,7 @@
+Builder	input.js	/^class Builder {$/;"	c
+constructor	input.js	/^  constructor(options) {$/;"	m	class:Builder
+run	input.js	/^  run() {}$/;"	m	class:Builder
+merge	input.js	/^function merge(options) {$/;"	f
+a	input.js	/^    a: 1,$/;"	p	variable:merge.merged
+merged	input.js	/^  const merged = {$/;"	v	function:merge
+last	input.js	/^function last() {}$/;"	f
