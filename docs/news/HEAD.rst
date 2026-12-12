@@ -70,6 +70,11 @@ JavaScript:
       other was a value right before the closing brace, as in ``{ x = y }``
       or ``const { c = [] } = o;``.  Functions after them could be missing
       from the tags file or get the wrong scope.
+    * Fix a bug where a trailing spread element in an object literal with
+      the closing brace on the next line (e.g. ``{ ...options\n }``) caused
+      the parser to end the enclosing function or class body early.
+      Definitions after it could be missing from the tags file or get the
+      wrong scope.
 
 C#:
 
