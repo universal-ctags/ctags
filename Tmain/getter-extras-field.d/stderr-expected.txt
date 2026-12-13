@@ -5,4 +5,6 @@ true
 true
 [/X.foo]
 true
+[/X.bar]
+true
 [/reference /X.foo]
