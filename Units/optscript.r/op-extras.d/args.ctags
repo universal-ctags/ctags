@@ -48,6 +48,7 @@
 	(eCommon)   maketag0 /reference _markextra
 	(a.b.eCommon2)  maketag0 dup /reference _markextra /qualified _markextra
 	(eLangspec) maketag0 /X.foo _markextra
+	(eLangspecDisabled) maketag0 /X.bar _markextra
 	(eLangspec+Common) maketag0 dup /X.foo _markextra /reference _markextra
 }}
 

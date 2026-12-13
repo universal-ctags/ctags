@@ -1730,6 +1730,48 @@ extern bool teardownWriter (const char *filename)
 	return writerTeardown (TagFile.mio, filename);
 }
 
+static bool areAllMarkedXtagsEnabled (const tagEntryInfo *const tag)
+{
+	for (unsigned int i = 0; i < ARRAY_SIZE (tag->extra); i++)
+	{
+		uint8_t bits = tag->extra[i];
+		if (!bits)
+			continue;
+		for (unsigned int b = 0; b < 8; b++)
+		{
+			if (bits & (1u << b))
+			{
+				xtagType x = (xtagType)(i * 8 + b);
+				if (x < XTAG_COUNT && !isXtagEnabled (x))
+					return false;
+			}
+		}
+	}
+
+	if (tag->extraDynamic)
+	{
+		unsigned int n = countXtags () - XTAG_COUNT;
+		unsigned int nbytes = (n / 8) + 1;
+		for (unsigned int i = 0; i < nbytes; i++)
+		{
+			uint8_t bits = tag->extraDynamic[i];
+			if (!bits)
+				continue;
+			for (unsigned int b = 0; b < 8; b++)
+			{
+				if (bits & (1u << b))
+				{
+					xtagType x = (xtagType)(XTAG_COUNT + i * 8 + b);
+					if (x < countXtags () && !isXtagEnabled (x))
+						return false;
+				}
+			}
+		}
+	}
+
+	return true;
+}
+
 static bool isTagWritable (const tagEntryInfo *const tag)
 {
 	if (tag->placeholder)
@@ -1744,6 +1786,7 @@ static bool isTagWritable (const tagEntryInfo *const tag)
 	if (tag->extensionFields.roleBits)
 	{
 		size_t available_roles;
+		bool role_enabled = false;
 
 		if (!isXtagEnabled (XTAG_REFERENCE_TAGS))
 			return false;
@@ -1764,11 +1807,15 @@ static bool isTagWritable (const tagEntryInfo *const tag)
 			{
 				if (isLanguageRoleEnabled (tag->langType, tag->kindIndex,
 											 roleIndex))
-					return true;
+				{
+					role_enabled = true;
+					break;
+				}
 			}
 
 		}
-		return false;
+		if (!role_enabled)
+			return false;
 	}
 	else if (isLanguageKindRefOnly(tag->langType, tag->kindIndex))
 	{
@@ -1779,8 +1826,7 @@ static bool isTagWritable (const tagEntryInfo *const tag)
 		/* This one is not so critical. */
 	}
 
-	if (!isXtagEnabled(XTAG_ANONYMOUS)
-		&& isTagExtraBitMarked(tag, XTAG_ANONYMOUS))
+	if (!areAllMarkedXtagsEnabled (tag))
 		return false;
 
 	return true;
