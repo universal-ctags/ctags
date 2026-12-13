@@ -76,6 +76,11 @@ JavaScript:
       Definitions after it could be missing from the tags file or get the
       wrong scope.
 
+TypeScript:
+
+    * Tag consecutive class fields that have no type annotations,
+      initializers, or trailing semicolons.
+
 C#:
 
     * Fix a bug that prevents the parser from extracting methods

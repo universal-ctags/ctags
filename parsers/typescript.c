@@ -2018,6 +2018,7 @@ static void parseClassBody (const int scope, tokenInfo *const token)
 	}
 
 	tokenInfo *member = NULL;
+	bool newlineAfterMember = false;
 	bool isGenerator = false;
 	bool parsingValue = false;
 	int visibility = 0;
@@ -2198,7 +2199,12 @@ static void parseClassBody (const int scope, tokenInfo *const token)
 						isGenerator = false;
 					else {
 						if (member)
+						{
+							if (newlineAfterMember)
+								emitTag (member, TSTAG_PROPERTY);
 							deleteToken (member);
+						}
+						newlineAfterMember = false;
 						member = newToken ();
 						copyToken (member, token, false);
 						member->scope = scope;
@@ -2211,6 +2217,10 @@ static void parseClassBody (const int scope, tokenInfo *const token)
 
 					parsingValue = false;
 					break;
+				case TOKEN_NL:
+					/* A method's opening parenthesis can follow on the next line. */
+					newlineAfterMember = (member != NULL);
+					/* FALLTHROUGH */
 				default:
 					isGenerator = false;
 					visibility = 0;
