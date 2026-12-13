@@ -1,0 +1,5 @@
+C	input.ts	/^class C {$/;"	c
+a	input.ts	/^    a$/;"	p	class:C
+b	input.ts	/^    b$/;"	p	class:C
+method	input.ts	/^    method$/;"	m	class:C
+value	input.ts	/^    value =$/;"	p	class:C
