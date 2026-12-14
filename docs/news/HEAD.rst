@@ -83,6 +83,10 @@ JavaScript:
       array, as in ``customElements.define("x-a", class extends HTMLElement
       {})``, as a class.  It used to be read as an object literal, so its
       methods were missing from the tags file.
+    * Accept reserved words such as ``default``, ``catch``, ``for`` or ``new``
+      as property and method names.  The object or class used to be cut off at
+      the first one, so it and everything after it went missing from the tags
+      file.
 
 TypeScript:
 
