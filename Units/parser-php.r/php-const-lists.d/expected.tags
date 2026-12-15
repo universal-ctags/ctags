@@ -1,0 +1,25 @@
+App	input.php	/^namespace App;$/;"	n
+GLOBAL_A	input.php	/^const GLOBAL_A = 1, GLOBAL_B = 'two';$/;"	d	namespace:App
+GLOBAL_B	input.php	/^const GLOBAL_A = 1, GLOBAL_B = 'two';$/;"	d	namespace:App
+GLOBAL_C	input.php	/^const GLOBAL_C = [1, 2, [3, 4]], GLOBAL_D = array('x' => 5);$/;"	d	namespace:App
+GLOBAL_D	input.php	/^const GLOBAL_C = [1, 2, [3, 4]], GLOBAL_D = array('x' => 5);$/;"	d	namespace:App
+GLOBAL_E	input.php	/^const GLOBAL_E = GLOBAL_A + 1;$/;"	d	namespace:App
+Lists	input.php	/^class Lists {$/;"	c	namespace:App
+A	input.php	/^    const A = 1, B = 2,$/;"	d	class:App\\Lists
+B	input.php	/^    const A = 1, B = 2,$/;"	d	class:App\\Lists
+C	input.php	/^        C = 3;$/;"	d	class:App\\Lists
+D	input.php	/^    public const D = 4, E = 5;$/;"	d	class:App\\Lists
+E	input.php	/^    public const D = 4, E = 5;$/;"	d	class:App\\Lists
+ARR	input.php	/^    const ARR = [1, 2, 3], NEXT = self::A + 1;$/;"	d	class:App\\Lists
+NEXT	input.php	/^    const ARR = [1, 2, 3], NEXT = self::A + 1;$/;"	d	class:App\\Lists
+FUNC	input.php	/^    const FUNC = 1, RETURN = 2;$/;"	d	class:App\\Lists
+RETURN	input.php	/^    const FUNC = 1, RETURN = 2;$/;"	d	class:App\\Lists
+STR	input.php	/^    const STR = 'a,b;c', AFTER_STR = 6;$/;"	d	class:App\\Lists
+AFTER_STR	input.php	/^    const STR = 'a,b;c', AFTER_STR = 6;$/;"	d	class:App\\Lists
+TYPED	input.php	/^    const string TYPED = 'x', OTHER = 'y';$/;"	d	class:App\\Lists
+OTHER	input.php	/^    const string TYPED = 'x', OTHER = 'y';$/;"	d	class:App\\Lists
+UNION	input.php	/^    public const int|string UNION = 1;$/;"	d	class:App\\Lists
+MAYBE	input.php	/^    final public const ?int MAYBE = null;$/;"	d	class:App\\Lists
+QUALIFIED	input.php	/^    const ?Foo\\Bar QUALIFIED = null;$/;"	d	class:App\\Lists
+run	input.php	/^    public function run() {}$/;"	f	class:App\\Lists
+later	input.php	/^function later() {}$/;"	f	namespace:App

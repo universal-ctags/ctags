@@ -1556,25 +1556,73 @@ static bool parseFunction (tokenInfo *const token, const tokenInfo *name)
 }
 
 /* parses declarations of the form
- * 	const NAME = VALUE */
+ * 	const NAME = VALUE
+ * 	const NAME = VALUE, OTHER = VALUE
+ * 	const TYPE NAME = VALUE */
 static bool parseConstant (tokenInfo *const token)
 {
-	tokenInfo *name;
+	tokenInfo *name = newToken ();
+	bool readNext = false;
 
 	readToken (token); /* skip const keyword */
-	if (token->type != TOKEN_IDENTIFIER && token->type != TOKEN_KEYWORD)
-		return false;
+	while (true)
+	{
+		bool hasName = false;
 
-	name = newToken ();
-	copyToken (name, token, true);
+		/* NAME is the last word before the equal sign, there may be a type
+		 * in front of it */
+		while (token->type != TOKEN_EQUAL_SIGN &&
+			   token->type != TOKEN_SEMICOLON &&
+			   token->type != TOKEN_COMMA &&
+			   token->type != TOKEN_OPEN_CURLY &&
+			   token->type != TOKEN_CLOSE_CURLY &&
+			   token->type != TOKEN_EOF)
+		{
+			if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
+			{
+				copyToken (name, token, true);
+				hasName = true;
+			}
+			readToken (token);
+		}
+		if (! hasName || token->type != TOKEN_EQUAL_SIGN)
+			break;
 
-	readToken (token);
-	if (token->type == TOKEN_EQUAL_SIGN)
 		makeSimplePhpTag (name, K_DEFINE, ACCESS_UNDEFINED);
+
+		/* skip the value */
+		int depth = 0;
+		readToken (token);
+		while (token->type != TOKEN_EOF &&
+			   (depth > 0 ||
+				(token->type != TOKEN_COMMA &&
+				 token->type != TOKEN_SEMICOLON)))
+		{
+			if (token->type == TOKEN_OPEN_PAREN ||
+				token->type == TOKEN_OPEN_SQUARE ||
+				token->type == TOKEN_OPEN_CURLY)
+				depth++;
+			else if (token->type == TOKEN_CLOSE_PAREN ||
+					 token->type == TOKEN_CLOSE_SQUARE ||
+					 token->type == TOKEN_CLOSE_CURLY)
+			{
+				if (depth == 0)
+					break;
+				depth--;
+			}
+			readToken (token);
+		}
+		if (token->type == TOKEN_SEMICOLON)
+			readNext = true;
+		if (token->type != TOKEN_COMMA)
+			break;
+
+		readToken (token); /* skip the comma */
+	}
 
 	deleteToken (name);
 
-	return token->type == TOKEN_EQUAL_SIGN;
+	return readNext;
 }
 
 /* parses declarations of the form

@@ -157,6 +157,10 @@ PHP:
       ``--param-PHP.parseAttributes=true|false`` (default: ``true``) is
       also added to allow treating ``#[...]`` as a ``#`` line comment for
       older PHP code.
+    * Tag every name in a constant list, as in ``const A = 1, B = 2;``, and
+      typed class constants of PHP 8.3, as in ``const string NAME = 'x';``.
+      Only the first name of a list used to be tagged, and a typed constant
+      was not tagged at all.
 
 C#:
 
