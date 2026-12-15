@@ -79,6 +79,10 @@ JavaScript:
       ``if (i-- < n)`` or ``half = n++ / 2``, started a JSX element or a
       regular expression.  Definitions after it could be missing from the
       tags file.
+    * Parse a class expression passed as a call argument or placed in an
+      array, as in ``customElements.define("x-a", class extends HTMLElement
+      {})``, as a class.  It used to be read as an object literal, so its
+      methods were missing from the tags file.
 
 TypeScript:
 

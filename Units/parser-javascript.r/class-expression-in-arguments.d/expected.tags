@@ -1,0 +1,15 @@
+AnonymousClassd490063a0101	input.js	/^customElements.define("x-one", class extends HTMLElement {$/;"	c
+connectedCallback	input.js	/^  connectedCallback() {}$/;"	m	class:AnonymousClassd490063a0101
+disconnectedCallback	input.js	/^  disconnectedCallback() {}$/;"	m	class:AnonymousClassd490063a0101
+Named	input.js	/^take(class Named {$/;"	c
+first	input.js	/^  first() {}$/;"	m	class:Named
+second	input.js	/^  second = 1;$/;"	M	class:Named
+third	input.js	/^  third() {}$/;"	m	class:Named
+AnonymousClassd490063a0201	input.js	/^var list = [class { one() {} two() {} }];$/;"	c
+one	input.js	/^var list = [class { one() {} two() {} }];$/;"	m	class:AnonymousClassd490063a0201
+two	input.js	/^var list = [class { one() {} two() {} }];$/;"	m	class:AnonymousClassd490063a0201
+list	input.js	/^var list = [class { one() {} two() {} }];$/;"	v
+AnonymousClassd490063a0301	input.js	/^new (class { once() {} twice() {} })();$/;"	c
+once	input.js	/^new (class { once() {} twice() {} })();$/;"	m	class:AnonymousClassd490063a0301
+twice	input.js	/^new (class { once() {} twice() {} })();$/;"	m	class:AnonymousClassd490063a0301
+after	input.js	/^function after() {}$/;"	f
