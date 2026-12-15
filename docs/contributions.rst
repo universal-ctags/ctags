@@ -396,7 +396,9 @@ Committing and submitting a pull request
   be semantically well separated. Sometimes you may want to adjust
   whitespaces in the code. Adjusting whitespaces is o.k., but don't
   mix the other change with it. Make a commit just for the whitespaces
-  adjustment.
+  adjustment.  Similarly, keep a behavior-preserving refactoring in a
+  separate commit from a bug fix or new feature; separating refactoring
+  from functional changes makes reviewing much easier.
 
 Title of commit log and pull request
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
