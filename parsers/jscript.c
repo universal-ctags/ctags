@@ -1088,6 +1088,8 @@ static bool doesExpectBinaryOperator (tokenType lastTokenType)
 		case TOKEN_CLOSE_CURLY:
 		case TOKEN_CLOSE_PAREN:
 		case TOKEN_CLOSE_SQUARE:
+		/* `x++ < y' and `x++ / y', not `++<div/>' */
+		case TOKEN_POSTFIX_OPERATOR:
 			return true;
 		default:
 			return false;
