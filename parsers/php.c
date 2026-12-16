@@ -921,6 +921,29 @@ static int skipSingleComment (void)
 	return c;
 }
 
+static void readToken (tokenInfo *const token);
+
+/* skips an attribute, "#[" is already read.  Reading tokens takes care of the
+ * strings, heredocs and comments inside it, which can contain brackets */
+static void skipAttribute (void)
+{
+	tokenInfo *const token = newToken ();
+	int depth = 1;
+
+	while (depth > 0)
+	{
+		readToken (token);
+		if (token->type == TOKEN_OPEN_SQUARE)
+			depth++;
+		else if (token->type == TOKEN_CLOSE_SQUARE)
+			depth--;
+		else if (token->type == TOKEN_EOF)
+			break;
+	}
+
+	deleteToken (token);
+}
+
 static void readToken (tokenInfo *const token)
 {
 	int c;
@@ -1047,10 +1070,19 @@ getNextChar:
 			break;
 		}
 
-		case '#': /* comment */
-			skipSingleComment ();
+		case '#': /* comment, or the start of an attribute */
+		{
+			int d = getcFromInputFile ();
+
+			if (d == '[')
+				skipAttribute ();
+			else
+			{
+				ungetcToInputFile (d);
+				skipSingleComment ();
+			}
 			goto getNextChar;
-			break;
+		}
 
 		case '+':
 		case '-':
