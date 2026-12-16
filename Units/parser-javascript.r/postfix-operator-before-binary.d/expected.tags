@@ -1,0 +1,3 @@
+compare	input.js	/^function compare(end, begin) {$/;"	f
+divide	input.js	/^function divide(n) {$/;"	f
+after	input.js	/^function after() {}$/;"	f

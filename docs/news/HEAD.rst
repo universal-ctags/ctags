@@ -75,6 +75,10 @@ JavaScript:
       the parser to end the enclosing function or class body early.
       Definitions after it could be missing from the tags file or get the
       wrong scope.
+    * Fix a bug where ``<`` or ``/`` right after ``++`` or ``--``, as in
+      ``if (i-- < n)`` or ``half = n++ / 2``, started a JSX element or a
+      regular expression.  Definitions after it could be missing from the
+      tags file.
 
 TypeScript:
 
