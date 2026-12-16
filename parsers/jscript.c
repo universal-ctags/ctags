@@ -1334,24 +1334,14 @@ getNextChar:
 					(d != '/') )		/* is a one line comment? */
 			{
 				ungetcToInputFile (d);
-				switch (LastTokenType)
+				if (doesExpectBinaryOperator (LastTokenType))
+					token->type = TOKEN_BINARY_OPERATOR;
+				else
 				{
-					case TOKEN_CHARACTER:
-					case TOKEN_IDENTIFIER:
-					case TOKEN_STRING:
-					case TOKEN_TEMPLATE_STRING:
-					case TOKEN_CLOSE_CURLY:
-					case TOKEN_CLOSE_PAREN:
-					case TOKEN_CLOSE_SQUARE:
-						token->type = TOKEN_BINARY_OPERATOR;
-						break;
-
-					default:
-						token->type = TOKEN_REGEXP;
-						parseRegExp ();
-						token->lineNumber = getInputLineNumber ();
-						token->filePosition = getInputFilePosition ();
-						break;
+					token->type = TOKEN_REGEXP;
+					parseRegExp ();
+					token->lineNumber = getInputLineNumber ();
+					token->filePosition = getInputFilePosition ();
 				}
 			}
 			else
