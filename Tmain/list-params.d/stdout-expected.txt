@@ -10,6 +10,7 @@ CPreProcessor  if0                   0 examine code within "#if 0" branch (true 
 CPreProcessor  ignore                0 a token to be specially handled
 Fypp           guest                 0 parser run after Fypp parser parses the original input ("NONE" or a parser name [Fortran])
 ITcl           forceUse              0 enable the parser even when `itcl' namespace is not specified in the input (true or [false])
+PHP            parseAttributes       1 parse '#[...]' as PHP 8+ attributes instead of comments ([true] or false)
 Prolog         allowNestedComments   0 allow nested comments like "/* /* */ */" ([true] or false)
 TclOO          forceUse              0 enable the parser even when `oo' namespace is not specified in the input (true or [false])
 
@@ -25,6 +26,7 @@ CPreProcessor	if0	0	examine code within "#if 0" branch (true or [false])
 CPreProcessor	ignore	0	a token to be specially handled
 Fypp	guest	0	parser run after Fypp parser parses the original input ("NONE" or a parser name [Fortran])
 ITcl	forceUse	0	enable the parser even when `itcl' namespace is not specified in the input (true or [false])
+PHP	parseAttributes	1	parse '#[...]' as PHP 8+ attributes instead of comments ([true] or false)
 Prolog	allowNestedComments	0	allow nested comments like "/* /* */ */" ([true] or false)
 TclOO	forceUse	0	enable the parser even when `oo' namespace is not specified in the input (true or [false])
 
@@ -39,6 +41,7 @@ CPreProcessor	if0	0	examine code within "#if 0" branch (true or [false])
 CPreProcessor	ignore	0	a token to be specially handled
 Fypp	guest	0	parser run after Fypp parser parses the original input ("NONE" or a parser name [Fortran])
 ITcl	forceUse	0	enable the parser even when `itcl' namespace is not specified in the input (true or [false])
+PHP	parseAttributes	1	parse '#[...]' as PHP 8+ attributes instead of comments ([true] or false)
 Prolog	allowNestedComments	0	allow nested comments like "/* /* */ */" ([true] or false)
 TclOO	forceUse	0	enable the parser even when `oo' namespace is not specified in the input (true or [false])
 

@@ -25,6 +25,7 @@
 #include "routines.h"
 #include "debug.h"
 #include "objpool.h"
+#include "param.h"
 #include "promise.h"
 #include "trace.h"
 
@@ -282,6 +283,24 @@ typedef struct {
 
 static langType Lang_php;
 static langType Lang_zephir;
+
+static bool ParseAttributes = true;
+
+static bool phpParseAttributesHandler (const langType language CTAGS_ATTR_UNUSED,
+									   const char *name, const char *arg)
+{
+	ParseAttributes = paramParserBool (arg, ParseAttributes, name, "parameter");
+	return true;
+}
+
+static paramDefinition PhpParams [] = {
+	{
+		.name = "parseAttributes",
+		.desc = "parse '#[...]' as PHP 8+ attributes instead of comments ([true] or false)",
+		.handleParam = phpParseAttributesHandler,
+		.version = 1,
+	},
+};
 
 static bool InPhp = false; /* whether we are between <? ?> */
 /* whether the next token may be a keyword, e.g. not after "::" or "->" */
@@ -921,6 +940,36 @@ static int skipSingleComment (void)
 	return c;
 }
 
+static void readToken (tokenInfo *const token);
+
+/* "#[" starts an attribute since PHP 8 and is a comment before that.
+ * Zephir has no attributes. */
+static bool hasAttributes (void)
+{
+	return (getInputLanguage () == Lang_php && ParseAttributes);
+}
+
+/* skips an attribute, "#[" is already read.  Reading tokens takes care of the
+ * strings, heredocs and comments inside it, which can contain brackets */
+static void skipAttribute (void)
+{
+	tokenInfo *const token = newToken ();
+	int depth = 1;
+
+	while (depth > 0)
+	{
+		readToken (token);
+		if (token->type == TOKEN_OPEN_SQUARE)
+			depth++;
+		else if (token->type == TOKEN_CLOSE_SQUARE)
+			depth--;
+		else if (token->type == TOKEN_EOF)
+			break;
+	}
+
+	deleteToken (token);
+}
+
 static void readToken (tokenInfo *const token)
 {
 	int c;
@@ -1047,10 +1096,19 @@ getNextChar:
 			break;
 		}
 
-		case '#': /* comment */
-			skipSingleComment ();
+		case '#': /* comment, or the start of an attribute */
+		{
+			int d = getcFromInputFile ();
+
+			if (d == '[' && hasAttributes ())
+				skipAttribute ();
+			else
+			{
+				ungetcToInputFile (d);
+				skipSingleComment ();
+			}
 			goto getNextChar;
-			break;
+		}
 
 		case '+':
 		case '-':
@@ -1967,6 +2025,10 @@ extern parserDefinition* PhpParser (void)
 	def->finalize   = finalize;
 	def->keywordTable = PhpKeywordTable;
 	def->keywordCount = ARRAY_SIZE (PhpKeywordTable);
+	def->paramTable = PhpParams;
+	def->paramCount = ARRAY_SIZE (PhpParams);
+	def->versionCurrent = 1;
+	def->versionAge = 1;
 	return def;
 }
 

@@ -1,0 +1,7 @@
+<?php
+
+#[ this is only a comment before PHP 8
+
+function afterComment() {}
+
+class AfterComment {}
