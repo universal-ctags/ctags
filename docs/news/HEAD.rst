@@ -79,6 +79,12 @@ JavaScript:
       ``if (i-- < n)`` or ``half = n++ / 2``, started a JSX element or a
       regular expression.  Definitions after it could be missing from the
       tags file.
+    * Skip default values in destructuring patterns, as in
+      ``var {c = {a: 1}} = o;`` or ``var [x = [a, 2], y] = o;``.  An object
+      or array literal used as a default value was parsed as a part of the
+      pattern, which made bogus variable tags such as ``1`` and ``a``.
+      Definitions after such a pattern could also be missing from the tags
+      file.
 
 TypeScript:
 

@@ -3147,16 +3147,54 @@ static bool parseStatementRHS (tokenInfo *const name, tokenInfo *const token, st
 	return true;
 }
 
+/*
+ * Skip the default value of an element in a destructuring pattern:
+ *
+ *   let { a = {x: 1}, b } = o;
+ *           @         >
+ *
+ * We are at '@' when this function is called. Stop at the comma or
+ * the closing bracket that ends the default value ('>' above), so that
+ * the caller can process it.
+ */
+static void skipDestructuringDefaultValue (tokenInfo *const token)
+{
+	int nest_level = 0;
+
+	while (! isType (token, TOKEN_EOF))
+	{
+		readToken (token);
+		if (isType (token, TOKEN_OPEN_CURLY)
+			 || isType (token, TOKEN_OPEN_SQUARE)
+			 || isType (token, TOKEN_OPEN_PAREN))
+			nest_level++;
+		else if (isType (token, TOKEN_CLOSE_CURLY)
+			 || isType (token, TOKEN_CLOSE_SQUARE)
+			 || isType (token, TOKEN_CLOSE_PAREN))
+		{
+			if (nest_level == 0)
+				break;
+			nest_level--;
+		}
+		else if (nest_level == 0 && isType (token, TOKEN_COMMA))
+			break;
+	}
+}
+
 static bool parseObjectDestructuring (tokenInfo *const token, bool is_const);
 static bool parseArrayDestructuring (tokenInfo *const token, bool is_const)
 {
 	int nest_level = 1;
 	bool in_left_side = true;
 	bool found = false;
+	bool read_next = true;
 
 	while (nest_level > 0 && ! isType (token, TOKEN_EOF))
 	{
-		readToken (token);
+		if (read_next)
+			readToken (token);
+		read_next = true;
+
 		if (isType (token, TOKEN_OPEN_SQUARE))
 		{
 			in_left_side = true;
@@ -3187,7 +3225,10 @@ static bool parseArrayDestructuring (tokenInfo *const token, bool is_const)
 		else if (isType (token, TOKEN_EQUAL_SIGN))
 		{
 			in_left_side = false;
-			/* TODO: SKIP */
+			skipDestructuringDefaultValue (token);
+			/* Process the comma or the closing bracket at the end of
+			 * the default value in the next iteration. */
+			read_next = false;
 		}
 		else
 			in_left_side = false;
@@ -3214,10 +3255,14 @@ static bool parseObjectDestructuring (tokenInfo *const token, bool is_const)
 		OBJ_DESTRUCTURING_COLON,
 		OBJ_DESTRUCTURING_TAGGED,
 	} state = OBJ_DESTRUCTURING_START;
+	bool read_next = true;
 
 	while (! isType (token, TOKEN_EOF))
 	{
-		readToken (token);
+		if (read_next)
+			readToken (token);
+		read_next = true;
+
 		if (isType (token, TOKEN_OPEN_CURLY))
 		{
 			if (parseObjectDestructuring (token, is_const))
@@ -3294,6 +3339,15 @@ static bool parseObjectDestructuring (tokenInfo *const token, bool is_const)
 		{
 			vStringClear (name->string);
 			state = OBJ_DESTRUCTURING_COLON;
+		}
+		else if (isType (token, TOKEN_EQUAL_SIGN))
+		{
+			if (state == OBJ_DESTRUCTURING_COLON)
+				state = OBJ_DESTRUCTURING_TAGGED;
+			skipDestructuringDefaultValue (token);
+			/* Process the comma or the closing brace at the end of
+			 * the default value in the next iteration. */
+			read_next = false;
 		}
 		else
 		{
