@@ -1,0 +1,7 @@
+b0	input.cpp	/^int b0;$/;"	v	typeref:typename:int
+b1	input.cpp	/^int b1;$/;"	v	typeref:typename:int
+c1	input.cpp	/^int c1;$/;"	v	typeref:typename:int
+d1	input.cpp	/^int d1;$/;"	v	typeref:typename:int
+N	input.cpp	/^namespace N {$/;"	n	file:
+f1	input.cpp	/^void f1 (void);$/;"	p	namespace:N	typeref:typename:void	file:
+f2	input.cpp	/^void f2 (void);$/;"	p	namespace:N	typeref:typename:void	file:

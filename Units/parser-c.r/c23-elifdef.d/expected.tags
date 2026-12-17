@@ -1,0 +1,9 @@
+b0	input.c	/^int b0;$/;"	v	typeref:typename:int
+b1	input.c	/^int b1;$/;"	v	typeref:typename:int
+c1	input.c	/^int c1;$/;"	v	typeref:typename:int
+d1	input.c	/^int d1;$/;"	v	typeref:typename:int
+a2	input.c	/^int a2;$/;"	v	typeref:typename:int
+b2	input.c	/^int b2;$/;"	v	typeref:typename:int
+c2	input.c	/^int c2;$/;"	v	typeref:typename:int
+d2	input.c	/^int d2;$/;"	v	typeref:typename:int
+e2	input.c	/^int e2;$/;"	v	typeref:typename:int
