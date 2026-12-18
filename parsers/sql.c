@@ -1923,7 +1923,17 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 		else if (isType (token, TOKEN_IDENTIFIER) ||
 				 isType (token, TOKEN_STRING))
 		{
-			makeSqlTag (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE);
+			/* DECLARE name [, name] ... type [DEFAULT expr] */
+			const sqlKind kind = local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE;
+			makeSqlTag (token, kind);
+			while (isType (type, TOKEN_COMMA))
+			{
+				readToken (token);
+				if (!isType (token, TOKEN_IDENTIFIER) && !isType (token, TOKEN_STRING))
+					break;
+				makeSqlTag (token, kind);
+				readToken (type);
+			}
 		}
 		findToken (token, TOKEN_SEMICOLON);
 		readToken (token);

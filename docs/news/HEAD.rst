@@ -118,6 +118,8 @@ Clojure:
 
 SQL:
 
+    * Tag all names in comma-separated variable declarations inside
+      ``BEGIN ... END`` blocks, not just the first.
     * Add ``type`` kind to extract ``t`` in "``CREATE TYPE t ...``".
 
 QemuHX:
