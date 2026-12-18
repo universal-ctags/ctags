@@ -1,0 +1,6 @@
+totals	input.sql	/^CREATE PROCEDURE totals()$/;"	p
+subtotal	input.sql	/^  DECLARE subtotal,$/;"	l	procedure:totals
+tax	input.sql	/^          tax, total DECIMAL(10, 2) DEFAULT 0;$/;"	l	procedure:totals
+total	input.sql	/^          tax, total DECIMAL(10, 2) DEFAULT 0;$/;"	l	procedure:totals
+label_text	input.sql	/^  DECLARE label_text VARCHAR(20) DEFAULT CONCAT('a', 'b');$/;"	l	procedure:totals
+amounts	input.sql	/^  DECLARE amounts CURSOR FOR SELECT 1;$/;"	c	procedure:totals
