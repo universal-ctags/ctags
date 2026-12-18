@@ -23,6 +23,7 @@
 #include "debug.h"
 #include "entry.h"
 #include "keyword.h"
+#include "numarray.h"
 #include "parse.h"
 #include "read.h"
 #include "routines.h"
@@ -531,6 +532,7 @@ static langType Lang_c;
  */
 
 static void collectorAppend (collector *collector, tokenInfo *const token);
+static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref);
 
 /* Recursive calls */
 static void parseBlock (tokenInfo *const token, const bool local);
@@ -1893,9 +1895,20 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 	}
 }
 
+static void fillExtensionFieldsBatch (intArray *a, collector *signature, collector *typeref)
+{
+	for (unsigned int i = 0; i < intArrayCount (a); i++)
+	{
+		int index = intArrayItem (a, i);
+		fillExtensionFields (index, signature, typeref);
+	}
+}
+
 static void parseDeclareANSI (tokenInfo *const token, const bool local)
 {
 	tokenInfo *const type = newToken ();
+	copyScope (type, token);
+
 	/*
 	 * ANSI declares are of this format:
 	 *	 BEGIN
@@ -1936,17 +1949,36 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 		else if (isType (token, TOKEN_IDENTIFIER) ||
 				 isType (token, TOKEN_STRING))
 		{
+			intArray *vs = intArrayNew ();
+
 			/* DECLARE name [, name] ... type [DEFAULT expr] */
 			const sqlKind kind = local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE;
-			makeSqlTag (token, kind);
+			int fq;
+			int index = makeSqlTagFull (token, kind, &fq);
+			intArrayAdd (vs, index);
+			intArrayAdd (vs, fq);
 			while (isType (type, TOKEN_COMMA))
 			{
 				readToken (token);
 				if (!isType (token, TOKEN_IDENTIFIER) && !isType (token, TOKEN_STRING))
 					break;
-				makeSqlTag (token, kind);
+				index = makeSqlTagFull (token, kind, &fq);
+				intArrayAdd (vs, index);
+				intArrayAdd (vs, fq);
 				readToken (type);
 			}
+
+			collector typeref = { .repr = 0 };
+			collectorInit (&typeref, TOKEN_EOF);
+			if (!isType (type, TOKEN_COMMA))
+				copyToken (token, type);
+			findTokenFull (token, &typeref,
+						   { TOKEN_SEMICOLON },
+						   { TOKEN_KEYWORD, KEYWORD_default });
+			fillExtensionFieldsBatch (vs, NULL, &typeref);
+			collectorFini (&typeref);
+
+			intArrayDelete (vs);
 		}
 		findToken (token, TOKEN_SEMICOLON);
 		readToken (token);
