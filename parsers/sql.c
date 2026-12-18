@@ -1412,11 +1412,16 @@ static langType getNamedLanguageFromToken (tokenInfo *const token)
 	return lang;
 }
 
-static void fillExtensionFields (tagEntryInfo *e, collector *signature, collector *typeref)
+static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref)
 {
-	if (signature->repr)
+	tagEntryInfo *e = getEntryInCorkQueue (corkIndex);
+
+	if (!e)
+		return;
+
+	if (signature && signature->repr)
 		e->extensionFields.signature =  collectorStrdup (signature);
-	if (typeref->repr)
+	if (typeref && typeref->repr)
 	{
 		e->extensionFields.typeRef[0] = eStrdup ("typename");
 		e->extensionFields.typeRef[1] = collectorStrdup (typeref);
@@ -1627,13 +1632,8 @@ static void parseSubProgram (tokenInfo *const token)
 			{
 				r = makeSqlTagFull (name, kind, &fq);
 
-				tagEntryInfo *e;
-				e = getEntryInCorkQueue (r);
-				if (e)
-					fillExtensionFields (e, &signature, &typeref);
-				e = getEntryInCorkQueue (fq);
-				if (e)
-					fillExtensionFields (e, &signature, &typeref);
+				fillExtensionFields (r, &signature, &typeref);
+				fillExtensionFields (fq, &signature, &typeref);
 			}
 
 			parseBlockFull (token, true, lang, name);
