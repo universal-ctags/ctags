@@ -1347,6 +1347,12 @@ static void skipToMatched (tokenInfo *const token)
 	skipToMatchedFull (token, NULL);
 }
 
+static void copyScope (tokenInfo *const dest, tokenInfo *const src)
+{
+	vStringCopy(dest->scope, src->scope);
+	dest->scopeKind = src->scopeKind;
+}
+
 static void copyToken (tokenInfo *const dest, tokenInfo *const src)
 {
 	dest->lineNumber = src->lineNumber;
@@ -1354,8 +1360,7 @@ static void copyToken (tokenInfo *const dest, tokenInfo *const src)
 	dest->type = src->type;
 	dest->keyword = src->keyword;
 	vStringCopy(dest->string, src->string);
-	vStringCopy(dest->scope, src->scope);
-	dest->scopeKind = src->scopeKind;
+	copyScope (dest, src);
 }
 
 static void skipArgumentListFull (tokenInfo *const token, collector *collector)
