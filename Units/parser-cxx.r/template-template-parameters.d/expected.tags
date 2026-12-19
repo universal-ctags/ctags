@@ -1,0 +1,9 @@
+Pair	input.cpp	/^template<class, class> struct Pair {};$/;"	s	file:
+Index	input.cpp	/^struct Index { Container<T, T> data; };$/;"	s	file:
+T	input.cpp	/^template<class T, template<class Key, class Value> class Container = Pair>$/;"	Z	struct:Index	typeref:meta:class
+Container	input.cpp	/^template<class T, template<class Key, class Value> class Container = Pair>$/;"	Z	struct:Index	typeref:typename:template<class Key,class Value> class
+data	input.cpp	/^struct Index { Container<T, T> data; };$/;"	m	struct:Index	typeref:typename:Container<T,T>	file:
+Options	input.cpp	/^struct Options {};$/;"	s	file:
+Policies	input.cpp	/^template<template<class> typename... Policies>$/;"	Z	struct:Options	typeref:typename:template<class> typename...
+Unnamed	input.cpp	/^struct Unnamed {};$/;"	s	file:
+Size	input.cpp	/^template<template<class> class, int Size>$/;"	Z	struct:Unnamed	typeref:typename:int
