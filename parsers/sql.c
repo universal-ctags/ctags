@@ -527,6 +527,8 @@ static langType Lang_c;
  *	 FUNCTION DECLARATIONS
  */
 
+static void collectorAppend (collector *collector, tokenInfo *const token);
+
 /* Recursive calls */
 static void parseBlock (tokenInfo *const token, const bool local);
 static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
@@ -1184,36 +1186,37 @@ static void addToScope (tokenInfo* const token, vString* const extra, sqlKind ki
  *	 Scanning functions
  */
 
-static bool isOneOfKeyword (tokenInfo *const token, const keywordId *const keywords, unsigned int count)
+struct stopperSpec {
+	tokenType type;
+	keywordId keyword;
+};
+
+static bool matchStopperSpec (tokenInfo *const token, const struct stopperSpec *const stoppers)
 {
-	unsigned int i;
-	for (i = 0; i < count; i++)
+	for (const struct stopperSpec *s = stoppers; s->type != TOKEN_UNDEFINED; s++)
 	{
-		if (isKeyword (token, keywords[i]))
+		if (isType (token, s->type) &&
+			(s->type != TOKEN_KEYWORD || isKeyword (token, s->keyword)))
 			return true;
 	}
 	return false;
 }
 
-static void findTokenOrKeywords (tokenInfo *const token, const tokenType type,
-				 const keywordId *const keywords,
-				 unsigned int kcount)
+static void findTokenFullV (tokenInfo *const token,
+							const struct stopperSpec *const stoppers)
 {
-	while (! isType (token, type) &&
-	       ! (isType (token, TOKEN_KEYWORD) && isOneOfKeyword (token, keywords, kcount)) &&
-	       ! isType (token, TOKEN_EOF))
-	{
+	while (! isType (token, TOKEN_EOF) &&
+		   ! matchStopperSpec (token, stoppers))
 		readToken (token);
-	}
 }
+
+#define findTokenFull(token, ...) \
+	findTokenFullV ((token), \
+					(const struct stopperSpec []) { __VA_ARGS__, { .type = TOKEN_UNDEFINED } })
 
 static void findToken (tokenInfo *const token, const tokenType type)
 {
-	while (! isType (token, type) &&
-		   ! isType (token, TOKEN_EOF))
-	{
-		readToken (token);
-	}
+	findTokenFull (token, { .type = type });
 }
 
 static void findCmdTerm (tokenInfo *const token, const bool check_first)
@@ -1862,11 +1865,6 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		   ! isKeyword (token, KEYWORD_end) &&
 		   ! isType (token, TOKEN_EOF))
 	{
-		keywordId stoppers [] = {
-			KEYWORD_begin,
-			KEYWORD_end,
-		};
-
 		switch (token->keyword)
 		{
 			case KEYWORD_cursor:	parseSimple (token, SQLTAG_CURSOR); break;
@@ -1883,7 +1881,10 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 				}
 				break;
 		}
-		findTokenOrKeywords (token, TOKEN_SEMICOLON, stoppers, ARRAY_SIZE (stoppers));
+		findTokenFull (token,
+					   { TOKEN_SEMICOLON },
+					   { TOKEN_KEYWORD, KEYWORD_begin },
+					   { TOKEN_KEYWORD, KEYWORD_end });
 		if (isType (token, TOKEN_SEMICOLON))
 			readToken (token);
 	}
