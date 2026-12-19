@@ -182,6 +182,9 @@ CPreProcessor/C/C++/CUDA:
 
     * Extract files embedded with #embed with newly introduced ``datafile``/``b``
       kind.
+    * Handle the C23 and C++23 ``#elifdef`` and ``#elifndef`` directives as
+      ``#elif``.  Definitions in such a branch after ``#if 0`` were missing
+      from the tags file.
 
 New parsers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

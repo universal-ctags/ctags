@@ -1418,6 +1418,8 @@ static bool directiveHash (const int c)
 			Cpp.directive.ifsubstate = IF_IFNDEF;
 	}
 	else if (stringMatch (directive, "elif")  ||
+			stringMatch (directive, "elifdef")  ||  /* C23, C++23 */
+			stringMatch (directive, "elifndef") ||  /* C23, C++23 */
 			stringMatch (directive, "else"))
 	{
 		enum eIfSubstate s = (directive[2] == 's')? IF_ELSE: IF_ELIF;
