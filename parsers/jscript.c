@@ -337,7 +337,8 @@ static void skipArgumentList (tokenInfo *const token, bool include_newlines);
 static void skipParameterList (tokenInfo *const token, bool include_newlines, vString *const repr);
 static bool parseFunction (tokenInfo *const token, tokenInfo *const name, const bool is_inside_class);
 static bool parseBlock (tokenInfo *const token, int parent_scope);
-static bool parseMethods (tokenInfo *const token, int class_index, const bool is_es6_class);
+static bool parseMethods (tokenInfo *const token, int class_index,
+						  const bool is_es6_class, const bool is_function_body);
 static bool parseLine (tokenInfo *const token, bool is_inside_class);
 static void parseUI5 (tokenInfo *const token);
 
@@ -1496,9 +1497,19 @@ static bool canBeFunctionName (const tokenInfo *const token, bool strict_mode)
 
 static bool canBePropertyName (const tokenInfo *const token)
 {
-	/* property names are pretty relaxed, any non reserved word is OK, even
-	 * strict-mode ones in strict-mode */
-	return canBeFunctionName (token, false);
+	/* property names are pretty relaxed, even reserved words are OK */
+	return isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_KEYWORD);
+}
+
+/* whether a `{' following @p token opens a block, so it can't be an object */
+static bool precedesBlock (const tokenInfo *const token)
+{
+	return (isType (token, TOKEN_CLOSE_PAREN) ||
+			isKeyword (token, KEYWORD_else) ||
+			isKeyword (token, KEYWORD_try) ||
+			isKeyword (token, KEYWORD_catch) ||
+			isKeyword (token, KEYWORD_finally) ||
+			isKeyword (token, KEYWORD_do));
 }
 
 /* See https://babeljs.io/blog/2018/09/17/decorators */
@@ -1586,7 +1597,7 @@ static void readToken (tokenInfo *const token)
  * Token parsing functions
  */
 
-static int parseMethodsInAnonymousObject (tokenInfo *const token)
+static int parseMethodsInAnonymousObject (tokenInfo *const token, bool is_function_body)
 {
 	TRACE_ENTER();
 
@@ -1598,7 +1609,7 @@ static int parseMethodsInAnonymousObject (tokenInfo *const token)
 	anon_object->type = TOKEN_IDENTIFIER;
 
 	index = makeJsTagCommon (anon_object, JSTAG_VARIABLE, NULL, NULL, true, false, false, false);
-	if (! parseMethods (token, index, false))
+	if (! parseMethods (token, index, false, is_function_body))
 	{
 		/* If no method is found, the anonymous object
 		 * should not be tagged.
@@ -1623,6 +1634,7 @@ static void skipArgumentList (tokenInfo *const token, bool include_newlines)
 	{
 		int nest_level = 1;
 		tokenType prev_token_type = token->type;
+		bool in_block = false;
 		while (nest_level > 0 && ! isType (token, TOKEN_EOF))
 		{
 			readToken (token);
@@ -1635,12 +1647,14 @@ static void skipArgumentList (tokenInfo *const token, bool include_newlines)
 				if (prev_token_type == TOKEN_ARROW)
 					parseBlock (token, CORK_NIL);
 				else
-					parseMethodsInAnonymousObject (token);
+					parseMethodsInAnonymousObject (token, in_block);
 			}
-			else if (isKeyword (token, KEYWORD_function))
+			else if (isKeyword (token, KEYWORD_function) &&
+					 prev_token_type != TOKEN_PERIOD) /* not `a.function' */
 				parseFunction (token, NULL, false);
 
 			prev_token_type = token->type;
+			in_block = precedesBlock (token);
 		}
 		readTokenFull (token, include_newlines, NULL);
 	}
@@ -1683,6 +1697,7 @@ static void skipArrayList (tokenInfo *const token, bool include_newlines)
 	{
 		int nest_level = 1;
 		tokenType prev_token_type = token->type;
+		bool in_block = false;
 		while (nest_level > 0 && ! isType (token, TOKEN_EOF))
 		{
 			readToken (token);
@@ -1695,10 +1710,11 @@ static void skipArrayList (tokenInfo *const token, bool include_newlines)
 				if (prev_token_type == TOKEN_ARROW)
 					parseBlock (token, CORK_NIL);
 				else
-					parseMethodsInAnonymousObject (token);
+					parseMethodsInAnonymousObject (token, in_block);
 			}
 
 			prev_token_type = token->type;
+			in_block = precedesBlock (token);
 		}
 		readTokenFull (token, include_newlines, NULL);
 	}
@@ -2165,8 +2181,10 @@ static bool parseBlock (tokenInfo *const token, int parent_scope)
 	return is_class;
 }
 
+/* @p is_function_body is set when the braces are known to belong to a function
+ * rather than to an object, so reserved words there start statements */
 static bool parseMethods (tokenInfo *const token, int class_index,
-						  const bool is_es6_class)
+						  const bool is_es6_class, const bool is_function_body)
 {
 	TRACE_ENTER_TEXT("token is '%s' of type %s in parentToken '%s' of kind %s (es6: %s)",
 					 vStringValue(token->string), tokenTypeName (token->type),
@@ -2241,14 +2259,23 @@ start:
 			goto cleanUp;
 		}
 
-		if (isType (token, TOKEN_KEYWORD) && canBePropertyName (token))
+		if (isType (token, TOKEN_KEYWORD) &&
+			(! is_function_body || canBeFunctionName (token, false)))
 		{
 			tokenInfo *saved_token = newToken ();
 			copyToken (saved_token, token, true);
 			readToken (token);
 
 			/* it wasn't actually a keyword after all, make it an identifier */
-			if (isType(token, TOKEN_OPEN_PAREN) || isType(token, TOKEN_COLON))
+			if (isType(token, TOKEN_OPEN_PAREN) || isType(token, TOKEN_COLON) ||
+				/* `{ get, set }' shorthand */
+				(canBeFunctionName (saved_token, false) &&
+				 (isType (token, TOKEN_COMMA) ||
+				  isType (token, TOKEN_CLOSE_CURLY) ||
+				  isType (token, TOKEN_EQUAL_SIGN))) ||
+				(is_es6_class && (isType (token, TOKEN_EQUAL_SIGN) ||
+								  isType (token, TOKEN_SEMICOLON) ||
+								  isType (token, TOKEN_CLOSE_CURLY))))
 			{
 				Assert (NextToken == NULL);
 				NextToken = newToken ();
@@ -2256,6 +2283,13 @@ start:
 				copyToken (token, saved_token, true);	/* restore token to process */
 				token->type = TOKEN_IDENTIFIER;			/* process as identifier */
 				token->keyword = KEYWORD_NONE;
+			}
+			else if (! canBeFunctionName (saved_token, false))
+			{
+				/* a reserved word not used as a property name */
+				deleteToken (saved_token);
+				dont_read = true;
+				continue;
 			}
 			else if (isKeyword (saved_token, KEYWORD_static) &&
 					 isType (token, TOKEN_OPEN_CURLY))
@@ -2265,10 +2299,19 @@ start:
 				parseBlock (token, class_index);
 				continue;
 			}
-			else if (isKeyword (saved_token, KEYWORD_get))
-				is_getter = true;
-			else if (isKeyword (saved_token, KEYWORD_set))
-				is_setter = true;
+			else if (isKeyword (saved_token, KEYWORD_get) ||
+					 isKeyword (saved_token, KEYWORD_set))
+			{
+				is_getter = isKeyword (saved_token, KEYWORD_get);
+				is_setter = ! is_getter;
+
+				/* the accessor's name may be a reserved word */
+				if (isType (token, TOKEN_KEYWORD))
+				{
+					token->type = TOKEN_IDENTIFIER;
+					token->keyword = KEYWORD_NONE;
+				}
+			}
 			else if (isKeyword (saved_token, KEYWORD_async) ||
 					 isKeyword (saved_token, KEYWORD_static))
 			{
@@ -2446,6 +2489,7 @@ function:
 				{
 					int p = CORK_NIL;
 					tokenInfo *saved_token = newToken ();
+					bool in_block = false;
 
 					/* skip whatever is the value */
 					while (! isType (token, TOKEN_COMMA) &&
@@ -2456,17 +2500,20 @@ function:
 						{
 							/* Recurse to find child properties/methods */
 							p = makeSimplePlaceholder (name->string);
-							parseMethods (token, p, false);
+							parseMethods (token, p, false, in_block);
+							in_block = false;
 							readToken (token);
 						}
 						else if (isType (token, TOKEN_OPEN_PAREN))
 						{
 							vStringClear (signature);
 							skipParameterList (token, false, signature);
+							in_block = true; /* just past the `)' */
 						}
 						else if (isType (token, TOKEN_OPEN_SQUARE))
 						{
 							skipArrayList (token, false);
+							in_block = false;
 						}
 						else if (isType (token, TOKEN_ARROW))
 						{
@@ -2484,6 +2531,7 @@ function:
 						}
 						else
 						{
+							in_block = precedesBlock (token);
 							copyToken (saved_token, token, true);
 							if (comma)
 							{
@@ -2611,7 +2659,7 @@ static bool parseES6Class (tokenInfo *const token, const tokenInfo *target_name)
 		vStringDelete (inheritance);
 
 	if (isType (token, TOKEN_OPEN_CURLY))
-		parseMethods (token, r, true);
+		parseMethods (token, r, true, false);
 
 	deleteToken (class_name);
 
@@ -2833,7 +2881,7 @@ static bool parsePrototype (tokenInfo *const name, tokenInfo *const token, state
 			 *         'validMethodTwo' : function(a,b) {}
 			 *     }
 			 */
-			parseMethods(token, state->indexForName, false);
+			parseMethods(token, state->indexForName, false, false);
 			/*
 			 * Find to the end of the statement
 			 */
@@ -2942,7 +2990,7 @@ static bool parseStatementRHS (tokenInfo *const name, tokenInfo *const token, st
 			state->indexForName = CORK_NIL;
 		}
 		int p = makeSimplePlaceholder (name->string);
-		if ( parseMethods(token, p, false) )
+		if ( parseMethods(token, p, false, false) )
 		{
 			jsKind kind = state->foundThis || strchr (vStringValue(name->string), '.') != NULL ? JSTAG_PROPERTY : JSTAG_VARIABLE;
 			state->indexForName = makeJsTagCommon (name, kind, NULL, NULL, anon_object, false, false, false);
@@ -3607,7 +3655,7 @@ static void parseUI5 (tokenInfo *const token)
 
 		do
 		{
-			parseMethods (token, r, false);
+			parseMethods (token, r, false, false);
 		} while (! isType (token, TOKEN_CLOSE_CURLY) &&
 				 ! isType (token, TOKEN_EOF));
 	}
