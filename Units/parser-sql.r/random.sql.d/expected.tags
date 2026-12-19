@@ -1,8 +1,8 @@
 random	input.sql	/^create or replace package random$/;"	P
 random	input.sql	/^create or replace package body random$/;"	P
-multiplier	input.sql	/^   multiplier   constant number := 22695477;$/;"	v	package:random
-increment	input.sql	/^   increment    constant number := 1;$/;"	v	package:random
-Seed	input.sql	/^   Seed         number          := 1;$/;"	v	package:random
+multiplier	input.sql	/^   multiplier   constant number := 22695477;$/;"	v	package:random	typeref:typename:constant number
+increment	input.sql	/^   increment    constant number := 1;$/;"	v	package:random	typeref:typename:constant number
+Seed	input.sql	/^   Seed         number          := 1;$/;"	v	package:random	typeref:typename:number
 smaller	input.sql	/^   function  smaller(x IN number, y IN number) return number is$/;"	f	package:random	typeref:typename:number
 rand_string	input.sql	/^   function rand_string(ssiz IN number) return varchar2 is$/;"	f	package:random	typeref:typename:varchar2
 srand	input.sql	/^   procedure srand(new_seed in number) is$/;"	p	package:random

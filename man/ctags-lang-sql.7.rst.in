@@ -69,9 +69,9 @@ with "--options=NONE -o - --sort=no --extras=+{guest} input.sql"
 .. code-block:: tags
 
 	fun1	input.sql	/^CREATE OR REPLACE FUNCTION fun1() RETURNS VARCHAR AS '$/;"	f	typeref:typename:VARCHAR
-	test1_var1	input.sql	/^	test1_var1 VARCHAR(64) := $$ABC$$;$/;"	v
-	test1_var2	input.sql	/^	test1_var2 VARCHAR(64) := $xyz$XYZ$xyz$;$/;"	v
-	test1_var3	input.sql	/^	test1_var3     INTEGER := 1;$/;"	v
+	test1_var1	input.sql	/^	test1_var1 VARCHAR(64) := $$ABC$$;$/;"	v	typeref:typename:VARCHAR(64)
+	test1_var2	input.sql	/^	test1_var2 VARCHAR(64) := $xyz$XYZ$xyz$;$/;"	v	typeref:typename:VARCHAR(64)
+	test1_var3	input.sql	/^	test1_var3     INTEGER := 1;$/;"	v	typeref:typename:INTEGER
 
 tagging code including a user-defined function in a dollar quote [GH3006]_:
 
@@ -95,9 +95,9 @@ with "--options=NONE -o - --sort=no --extras=+{guest} input.sql"
 .. code-block:: tags
 
 	fun2	input.sql	/^CREATE OR REPLACE FUNCTION fun2() RETURNS VARCHAR LANGUAGE plpgsql AS $\$$/;"	f	typeref:typename:VARCHAR
-	test2_var1	input.sql	/^	test2_var1 VARCHAR(64) := 'ABC2';$/;"	v
-	test2_var2	input.sql	/^	test2_var2 VARCHAR(64) := 'XYZ2';$/;"	v
-	test2_var3	input.sql	/^	test2_var3        INTEGER := 2;$/;"	v
+	test2_var1	input.sql	/^	test2_var1 VARCHAR(64) := 'ABC2';$/;"	v	typeref:typename:VARCHAR(64)
+	test2_var2	input.sql	/^	test2_var2 VARCHAR(64) := 'XYZ2';$/;"	v	typeref:typename:VARCHAR(64)
+	test2_var3	input.sql	/^	test2_var3        INTEGER := 2;$/;"	v	typeref:typename:INTEGER
 
 tagging code including a user-defined written in JavaScript:
 

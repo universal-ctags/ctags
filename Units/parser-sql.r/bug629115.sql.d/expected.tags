@@ -1,1 +1,1 @@
-variable1	input.sql	/^   variable1 CLOB;$/;"	v
+variable1	input.sql	/^   variable1 CLOB;$/;"	v	typeref:typename:CLOB
