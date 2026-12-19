@@ -529,7 +529,8 @@ static langType Lang_c;
 
 /* Recursive calls */
 static void parseBlock (tokenInfo *const token, const bool local);
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang);
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName);
 static void parseDeclare (tokenInfo *const token, const bool local);
 static void parseKeywords (tokenInfo *const token, enum eKeywordId precedingKeyword);
 static tokenType parseSqlFile (tokenInfo *const token);
@@ -1628,7 +1629,7 @@ static void parseSubProgram (tokenInfo *const token)
 					fillExtensionFields (e, &signature, &typeref);
 			}
 
-			parseBlockFull (token, true, lang);
+			parseBlockFull (token, true, lang, name);
 			if (isCmdTerm (token))
 			{
 				if (r != CORK_NIL)
@@ -2301,7 +2302,7 @@ static void parseStatements (tokenInfo *const token, const bool exit_on_endif )
 
 static void parseBlock (tokenInfo *const token, const bool local)
 {
-	parseBlockFull (token, local, LANG_IGNORE);
+	parseBlockFull (token, local, LANG_IGNORE, NULL);
 }
 
 static void makeSqlTagForInternalFunction (tokenInfo *const token)
@@ -2314,7 +2315,8 @@ static void makeSqlTagForInternalFunction (tokenInfo *const token)
 	makeTagEntry (&foreignEntry);
 }
 
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang)
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName)
 {
 	int promise = -1;
 
@@ -2426,26 +2428,16 @@ static void parseBlockFull (tokenInfo *const token, const bool local, langType l
 		}
 		token->begin_end_nest_lvl--;
 
-		/*
-		 * Read the next token (we will assume
-		 * it is the command delimiter)
-		 */
+		bool namedEnd = subprogramName && isKeyword (token, KEYWORD_end);
 		readToken (token);
 
-		/*
-		 * Check if the END block is terminated
-		 */
-		if (! isCmdTerm (token))
-		{
-			/*
-			 * Not sure what to do here at the moment.
-			 * I think the routine that calls parseBlock
-			 * must expect the next token has already
-			 * been read since it is possible this
-			 * token is not a command delimiter.
-			 */
-			/* findCmdTerm (token, false); */
-		}
+		/* PL/SQL permits the subprogram name between END and the delimiter. */
+		if (namedEnd && !isCmdTerm (token) &&
+			(isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_KEYWORD) ||
+			 isType (token, TOKEN_STRING)) &&
+			strcasecmp (vStringValue (subprogramName->string),
+						vStringValue (token->string)) == 0)
+			readToken (token);
 	}
 }
 
