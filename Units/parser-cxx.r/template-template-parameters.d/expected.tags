@@ -7,3 +7,7 @@ Options	input.cpp	/^struct Options {};$/;"	s	file:
 Policies	input.cpp	/^template<template<class> typename... Policies>$/;"	Z	struct:Options	typeref:typename:template<class> typename...
 Unnamed	input.cpp	/^struct Unnamed {};$/;"	s	file:
 Size	input.cpp	/^template<template<class> class, int Size>$/;"	Z	struct:Unnamed	typeref:typename:int
+Predicate	input.cpp	/^struct Predicate { Wrapper<V> value; };$/;"	s	file:
+Wrapper	input.cpp	/^         template<class> class Wrapper, class V>$/;"	Z	struct:Predicate	typeref:typename:template<class> class
+V	input.cpp	/^         template<class> class Wrapper, class V>$/;"	Z	struct:Predicate	typeref:meta:class
+value	input.cpp	/^struct Predicate { Wrapper<V> value; };$/;"	m	struct:Predicate	typeref:typename:Wrapper<V>	file:
