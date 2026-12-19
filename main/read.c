@@ -1100,6 +1100,11 @@ extern void ungetcToInputFile (int c)
 	const size_t len = ARRAY_SIZE (File.ungetchBuf);
 
 	Assert (File.ungetchIdx < len);
+
+	/* we don't allow to put EOF in the middle of the input stream. */
+	if (c == EOF)
+		return;
+
 	/* we cannot rely on the assertion that might be disabled in non-debug mode */
 	if (File.ungetchIdx < len)
 		File.ungetchBuf[File.ungetchIdx++] = c;
