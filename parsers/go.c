@@ -75,6 +75,7 @@ typedef enum eTokenType {
 	TOKEN_DOT,
 	TOKEN_COMMA,
 	TOKEN_EQUAL,
+	TOKEN_TYPE_SET_OPERATOR,
 	TOKEN_3DOTS,
 	TOKEN_EOF
 } tokenType;
@@ -570,6 +571,11 @@ getNextChar:
 			token->type = TOKEN_EQUAL;
 			break;
 
+		case '|':
+		case '~':
+			token->type = TOKEN_TYPE_SET_OPERATOR;
+			break;
+
 		default:
 			if (isStartIdentChar (c))
 			{
@@ -935,15 +941,25 @@ static void attachTypeRefField (int scope, intArray *corks, const char *const ty
 	}
 }
 
+static void skipInterfaceTypeElement (tokenInfo *const token)
+{
+	while (!isType (token, TOKEN_SEMICOLON) && !isType (token, TOKEN_CLOSE_CURLY)
+		   && !isType (token, TOKEN_EOF))
+	{
+		skipToMatchedNoRead (token, NULL);
+		readToken (token);
+	}
+}
+
 static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 {
-	// InterfaceType      = "interface" "{" { MethodSpec ";" } "}" .
-	// MethodSpec         = MethodName Signature | InterfaceTypeName .
-	// MethodName         = identifier .
-	// InterfaceTypeName  = TypeName .
+	// InterfaceElem = MethodElem | TypeElem .
+	// TypeElem      = TypeTerm { "|" TypeTerm } .
+	// TypeTerm      = Type | "~" Type .
 
 	vString *inheritsBuf = vStringNew ();
 	collector inherits = COLLECTOR (inheritsBuf);
+	size_t memberStart = 0;
 
 	readToken (token);
 	if (!isType (token, TOKEN_OPEN_CURLY))
@@ -952,7 +968,14 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 	readToken (token);
 	while (!isType (token, TOKEN_EOF) && !isType (token, TOKEN_CLOSE_CURLY))
 	{
-		if (isType (token, TOKEN_IDENTIFIER))
+		if (isType (token, TOKEN_TYPE_SET_OPERATOR))
+		{
+			/* A qualified name before "|" may already have been collected as
+			 * an embedded interface. A union is one type-set element. */
+			vStringTruncate (inheritsBuf, memberStart);
+			skipInterfaceTypeElement (token);
+		}
+		else if (isType (token, TOKEN_IDENTIFIER))
 		{
 			tokenInfo * headToken = newToken();
 			copyToken (headToken, token);
@@ -978,7 +1001,6 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				if (!collectorIsEmpty(&inherits))
 					collectorPut (&inherits, ',');
 				collectorAppendToken (&inherits, headToken);
-				readToken (token);
 			}
 			else if (isType (token, TOKEN_OPEN_PAREN))
 			{
@@ -1015,7 +1037,13 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 			deleteToken (headToken);
 		}
 		else
+		{
+			if (isType (token, TOKEN_SEMICOLON))
+				memberStart = vStringLength (inheritsBuf);
+			else
+				skipToMatchedNoRead (token, NULL);
 			readToken (token);
+		}
 	}
 
 	if (!collectorIsEmpty(&inherits))

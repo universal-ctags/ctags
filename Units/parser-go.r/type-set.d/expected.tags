@@ -1,0 +1,8 @@
+constraints	input.go	/^package constraints$/;"	kind:package
+Float	input.go	/^type Float interface {$/;"	kind:interface	scope:package:constraints	end:10
+Closer	input.go	/^type Closer interface {$/;"	kind:interface	scope:package:constraints	end:14
+Close	input.go	/^	Close() error$/;"	kind:methodSpec	scope:interface:constraints.Closer	typeref:typename:error	signature:()
+Mixed	input.go	/^type Mixed interface {$/;"	kind:interface	scope:package:constraints	inherits:Closer,io.Writer	end:22
+CloseWithError	input.go	/^	CloseWithError(error) error$/;"	kind:methodSpec	scope:interface:constraints.Mixed	typeref:typename:error	signature:(error)
+Record	input.go	/^type Record interface {$/;"	kind:interface	scope:package:constraints	end:29
+Name	input.go	/^	Name() string$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:string	signature:()
