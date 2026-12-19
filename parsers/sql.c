@@ -1443,9 +1443,9 @@ static void fillExtensionFields (int corkIndex, collector *signature, collector 
 	if (!e)
 		return;
 
-	if (signature && signature->repr)
+	if (signature && signature->repr && !vStringIsEmpty(signature->repr))
 		e->extensionFields.signature =  collectorStrdup (signature);
-	if (typeref && typeref->repr)
+	if (typeref && typeref->repr && !vStringIsEmpty(typeref->repr))
 	{
 		e->extensionFields.typeRef[0] = eStrdup ("typename");
 		e->extensionFields.typeRef[1] = collectorStrdup (typeref);
@@ -1893,6 +1893,9 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		   ! isKeyword (token, KEYWORD_end) &&
 		   ! isType (token, TOKEN_EOF))
 	{
+		int index = CORK_NIL;
+		int fq = CORK_NIL;
+
 		switch (token->keyword)
 		{
 			case KEYWORD_cursor:	parseSimple (token, SQLTAG_CURSOR); break;
@@ -1905,10 +1908,35 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 			default:
 				if (isType (token, TOKEN_IDENTIFIER))
 				{
-					makeSqlTag (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE);
+					index = makeSqlTagFull (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE,
+										   &fq);
 				}
 				break;
 		}
+
+		/* Fill typeref fields */
+		if (index != CORK_NIL)
+		{
+			collector typeref = { .repr = 0 };
+
+			collectorInit (&typeref, TOKEN_EOF);
+			readToken (token);
+			findTokenFull (token, &typeref,
+						   { TOKEN_SEMICOLON },
+						   { TOKEN_EQUAL },
+						   { TOKEN_COLON_EQUAL },
+						   { TOKEN_KEYWORD, KEYWORD_default },
+						   { TOKEN_KEYWORD, KEYWORD_begin },
+						   { TOKEN_KEYWORD, KEYWORD_end });
+			if (! (token->keyword == KEYWORD_begin
+				   || token->keyword == KEYWORD_end))
+			{
+				fillExtensionFields (index, NULL, &typeref);
+				fillExtensionFields (fq, NULL, &typeref);
+			}
+			collectorFini (&typeref);
+		}
+
 		findTokenFull (token, NULL,
 					   { TOKEN_SEMICOLON },
 					   { TOKEN_KEYWORD, KEYWORD_begin },
