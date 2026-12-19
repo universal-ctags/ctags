@@ -2342,6 +2342,11 @@ Preloading option files
 
 	``*.ctags`` files in a directory are loaded in alphabetical order.
 
+	If configuration files in different directories in this list have the
+	same name, only the first one is loaded. For example,
+	``$HOME/.ctags.d/main.ctags`` is loaded instead of
+	``.ctags.d/main.ctags`` if both exist.
+
 Default optlib path list
 ~~~~~~~~~~~~~~~~~~~~~~~~
 
