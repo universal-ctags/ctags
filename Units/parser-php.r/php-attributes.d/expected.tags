@@ -1,0 +1,10 @@
+App	input.php	/^namespace App;$/;"	n
+Controller	input.php	/^class Controller$/;"	c	namespace:App
+Route	input.php	/^final class Route$/;"	c	namespace:App
+__construct	input.php	/^    public function __construct(public string $path = '\/') {}$/;"	f	class:App\\Route
+afterwards	input.php	/^function afterwards() {}$/;"	f	namespace:App
+inline	input.php	/^    #[Route('\/a')] public function inline(): void {}$/;"	f	class:App\\Controller	typeref:unknown:void
+last	input.php	/^    public function last(): void {}$/;"	f	class:App\\Controller	typeref:unknown:void
+multi	input.php	/^    public function multi($/;"	f	class:App\\Controller	typeref:unknown:void
+plain	input.php	/^    public function plain(): void {}$/;"	f	class:App\\Controller	typeref:unknown:void
+setFactory	input.php	/^    public function setFactory(#[Target('console')] ?Factory $factory = null): void$/;"	f	class:App\\Controller	typeref:unknown:void

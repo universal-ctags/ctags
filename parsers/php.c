@@ -921,6 +921,41 @@ static int skipSingleComment (void)
 	return c;
 }
 
+/* skips an attribute, "#[" is already read. Attributes can span lines and
+ * can be followed by code on the same line, so they are not comments */
+static void skipAttribute (void)
+{
+	int depth = 1;
+	int c;
+
+	while (depth > 0 && (c = getcFromInputFile ()) != EOF)
+	{
+		switch (c)
+		{
+			case '[':
+				depth++;
+				break;
+			case ']':
+				depth--;
+				break;
+			case '\'':
+			case '"':
+			{
+				const int quote = c;
+
+				while ((c = getcFromInputFile ()) != EOF && c != quote)
+				{
+					if (c == '\\')
+						getcFromInputFile ();
+				}
+				break;
+			}
+			default:
+				break;
+		}
+	}
+}
+
 static void readToken (tokenInfo *const token)
 {
 	int c;
@@ -1047,10 +1082,19 @@ getNextChar:
 			break;
 		}
 
-		case '#': /* comment */
-			skipSingleComment ();
+		case '#': /* comment, or the start of an attribute */
+		{
+			int d = getcFromInputFile ();
+
+			if (d == '[')
+				skipAttribute ();
+			else
+			{
+				ungetcToInputFile (d);
+				skipSingleComment ();
+			}
 			goto getNextChar;
-			break;
+		}
 
 		case '+':
 		case '-':
