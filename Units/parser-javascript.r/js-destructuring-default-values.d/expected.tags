@@ -1,0 +1,21 @@
+c	input.js	/^var{ c = {a: 1} } = { c: undefined };$/;"	v
+c	input.js	/^var{ c = {a: 1} } = { c: undefined };$/;"	p	variable:anonymousObjectdf33850c0105
+anonymousObjectdf33850c0105	input.js	/^var{ c = {a: 1} } = { c: undefined };$/;"	v
+d	input.js	/^var{ d = {a: 1} } = {d: 3};$/;"	v
+d	input.js	/^var{ d = {a: 1} } = {d: 3};$/;"	p	variable:anonymousObjectdf33850c0205
+anonymousObjectdf33850c0205	input.js	/^var{ d = {a: 1} } = {d: 3};$/;"	v
+a	input.js	/^var a = 1$/;"	v
+x	input.js	/^var [x = {a: 2}, y] = [, 4];$/;"	v
+y	input.js	/^var [x = {a: 2}, y] = [, 4];$/;"	v
+x	input.js	/^var [x = [a, 2], z] = [, 4];$/;"	v
+z	input.js	/^var [x = [a, 2], z] = [, 4];$/;"	v
+q	input.js	/^var { 'alpha': q = {'x': 9} } = {'alpha': 3};$/;"	v
+alpha	input.js	/^var { 'alpha': q = {'x': 9} } = {'alpha': 3};$/;"	p	variable:anonymousObjectdf33850c0305
+anonymousObjectdf33850c0305	input.js	/^var { 'alpha': q = {'x': 9} } = {'alpha': 3};$/;"	v
+e	input.js	/^const { e = function () { return {b: 1}; }, f = () => [g, 3] } = {};$/;"	C
+f	input.js	/^const { e = function () { return {b: 1}; }, f = () => [g, 3] } = {};$/;"	C
+anonymousObjectdf33850c0405	input.js	/^const { e = function () { return {b: 1}; }, f = () => [g, 3] } = {};$/;"	C
+h	input.js	/^let [h = (1, {i: 2}), [j = [k]] = [[]], ...l] = [];$/;"	v
+j	input.js	/^let [h = (1, {i: 2}), [j = [k]] = [[]], ...l] = [];$/;"	v
+l	input.js	/^let [h = (1, {i: 2}), [j = [k]] = [[]], ...l] = [];$/;"	v
+m	input.js	/^function m () {}$/;"	f
