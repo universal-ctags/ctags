@@ -1202,21 +1202,25 @@ static bool matchStopperSpec (tokenInfo *const token, const struct stopperSpec *
 	return false;
 }
 
-static void findTokenFullV (tokenInfo *const token,
+static void findTokenFullV (tokenInfo *const token, collector *collector,
 							const struct stopperSpec *const stoppers)
 {
 	while (! isType (token, TOKEN_EOF) &&
 		   ! matchStopperSpec (token, stoppers))
+	{
+		if (collector)
+			collectorAppend (collector, token);
 		readToken (token);
+	}
 }
 
-#define findTokenFull(token, ...) \
-	findTokenFullV ((token), \
+#define findTokenFull(token, collector, ...) \
+	findTokenFullV ((token), (collector), \
 					(const struct stopperSpec []) { __VA_ARGS__, { .type = TOKEN_UNDEFINED } })
 
 static void findToken (tokenInfo *const token, const tokenType type)
 {
-	findTokenFull (token, { .type = type });
+	findTokenFull (token, NULL, { .type = type });
 }
 
 static void findCmdTerm (tokenInfo *const token, const bool check_first)
@@ -1881,7 +1885,7 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 				}
 				break;
 		}
-		findTokenFull (token,
+		findTokenFull (token, NULL,
 					   { TOKEN_SEMICOLON },
 					   { TOKEN_KEYWORD, KEYWORD_begin },
 					   { TOKEN_KEYWORD, KEYWORD_end });
