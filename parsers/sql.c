@@ -169,6 +169,7 @@ typedef enum eTokenType {
 	TOKEN_CHARACTER,
 	TOKEN_CLOSE_PAREN,
 	TOKEN_COLON,
+	TOKEN_COLON_EQUAL,
 	TOKEN_SEMICOLON,
 	TOKEN_COMMA,
 	TOKEN_IDENTIFIER,
@@ -950,8 +951,21 @@ getNextChar:
 				  vStringPut (token->string, c);
 				  break;
 		case ':':
-				  token->type = TOKEN_COLON;
 				  vStringPut (token->string, c);
+				  {
+					  int d = getcFromInputFile ();
+					  if (d == '=')
+					  {
+						  /* := */
+						  vStringPut (token->string, d);
+						  token->type = TOKEN_COLON_EQUAL;
+					  }
+					  else
+					  {
+						  token->type = TOKEN_COLON;
+						  ungetcToInputFile (d);
+					  }
+				  }
 				  break;
 		case ';':
 				  token->type = TOKEN_SEMICOLON;
