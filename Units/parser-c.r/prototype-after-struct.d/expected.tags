@@ -1,0 +1,6 @@
+make_s	input.c	/^struct S { int s; } make_s(void);$/;"	prototype	typeref:struct:S	file:	signature:(void)
+find_t	input.c	/^static struct T { int t; } *find_t(int key);$/;"	prototype	typeref:struct:T *	file:	signature:(int key)
+make_u	input.c	/^union U { int u; } make_u(void);$/;"	prototype	typeref:union:U	file:	signature:(void)
+get_e	input.c	/^enum E { FIRST } get_e(void);$/;"	prototype	typeref:enum:E	file:	signature:(void)
+callback	input.c	/^struct F { int f; } (*callback)(int);$/;"	variable	typeref:struct:F (*)(int)
+value	input.c	/^struct V { int v; } value;$/;"	variable	typeref:struct:V

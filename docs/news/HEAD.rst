@@ -172,6 +172,8 @@ Fortran:
 
 C and C++:
 
+    * In C, recognize function prototypes following an inline struct,
+      union, or enum definition, such as ``struct S { int x; } make_s(void);``.
     * Parse the C23 ``typeof_unqual`` specifier and ``_BitInt`` type, and
       expressions in decltype-like parameters such as ``decltype(a + b)``.
 

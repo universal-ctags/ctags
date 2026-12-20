@@ -638,7 +638,11 @@ static bool cxxParserParseEnumStructClassOrUnionFullDeclarationTrailer(
 			| CXXParserKeywordStateSeenConstinit
 			| CXXParserKeywordStateSeenThreadLocal
 			);
-		cxxParserExtractVariableDeclarations(g_cxx.pTokenChain,0);
+		// In C the declarator can also be a prototype: struct S { ... } f(void);
+		if(g_cxx.bConfirmedCPPLanguage)
+			cxxParserExtractVariableDeclarations(g_cxx.pTokenChain,0);
+		else
+			cxxParserAnalyzeOtherStatement();
 	}
 
 	CXX_DEBUG_LEAVE();
