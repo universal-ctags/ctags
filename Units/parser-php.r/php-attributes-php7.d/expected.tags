@@ -1,0 +1,2 @@
+AfterComment	input.php7	/^class AfterComment {}$/;"	c
+afterComment	input.php7	/^function afterComment() {}$/;"	f

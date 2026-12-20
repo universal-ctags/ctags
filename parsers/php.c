@@ -923,6 +923,19 @@ static int skipSingleComment (void)
 
 static void readToken (tokenInfo *const token);
 
+/* "#[" starts an attribute since PHP 8 and is a comment before that.  Zephir
+ * has no attributes, and a file named for an older PHP version (.php3, .php4,
+ * .php5 or .php7) is not expected to use them. */
+static bool hasAttributes (void)
+{
+	const char *const ext = fileExtension (getInputFileName ());
+
+	if (getInputLanguage () != Lang_php)
+		return false;
+
+	return !(strncasecmp (ext, "php", 3) == 0 && ext[3] != '\0');
+}
+
 /* skips an attribute, "#[" is already read.  Reading tokens takes care of the
  * strings, heredocs and comments inside it, which can contain brackets */
 static void skipAttribute (void)
@@ -1074,7 +1087,7 @@ getNextChar:
 		{
 			int d = getcFromInputFile ();
 
-			if (d == '[')
+			if (d == '[' && hasAttributes ())
 				skipAttribute ();
 			else
 			{
