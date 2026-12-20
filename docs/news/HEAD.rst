@@ -126,6 +126,8 @@ SQL:
     * Tag all names in comma-separated variable declarations inside
       ``BEGIN ... END`` blocks, not just the first.
       This syntax is part of SQL/PSM.
+    * Fill typeref field of variables declared in the SQL/PSM, PL/{SQL,pgSQL}
+      syntaxes.
     * Add ``type`` kind to extract ``t`` in "``CREATE TYPE t ...``".
     * Tag the schema name in SQLite ``ATTACH [DATABASE] ... AS schema`` statements.
 
