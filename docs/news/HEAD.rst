@@ -122,6 +122,7 @@ Clojure:
 
 SQL:
 
+    * Fill the ``end`` field for table, view, function, and procedure tags.
     * Tag all names in comma-separated variable declarations inside
       ``BEGIN ... END`` blocks, not just the first.
       This syntax is part of SQL/PSM.

@@ -4,7 +4,7 @@ function test_func1 return INTEGER
 as
 begin
     return 1;
-end;
+end TEST_FUNC1;
 
 $IF $$MY_VERSION_CODE > 3 $THEN
 

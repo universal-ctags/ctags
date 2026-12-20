@@ -529,7 +529,8 @@ static langType Lang_c;
 
 /* Recursive calls */
 static void parseBlock (tokenInfo *const token, const bool local);
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang);
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName);
 static void parseDeclare (tokenInfo *const token, const bool local);
 static void parseKeywords (tokenInfo *const token, enum eKeywordId precedingKeyword);
 static tokenType parseSqlFile (tokenInfo *const token);
@@ -1610,13 +1611,14 @@ static void parseSubProgram (tokenInfo *const token)
 		if (isKeyword (token, KEYWORD_is) ||
 			isKeyword (token, KEYWORD_begin))
 		{
+			int r = CORK_NIL;
+			int fq = CORK_NIL;
 			addToScope(token, name->string, kind);
 			if (isType (name, TOKEN_IDENTIFIER) ||
 				isType (name, TOKEN_STRING) ||
 				isType (name, TOKEN_KEYWORD))
 			{
-				int fq = CORK_NIL;
-				int r = makeSqlTagFull (name, kind, &fq);
+				r = makeSqlTagFull (name, kind, &fq);
 
 				tagEntryInfo *e;
 				e = getEntryInCorkQueue (r);
@@ -1627,7 +1629,14 @@ static void parseSubProgram (tokenInfo *const token)
 					fillExtensionFields (e, &signature, &typeref);
 			}
 
-			parseBlockFull (token, true, lang);
+			parseBlockFull (token, true, lang, name);
+			if (isCmdTerm (token))
+			{
+				if (r != CORK_NIL)
+					setTagEndLineToCorkEntry (r, token->lineNumber);
+				if (fq != CORK_NIL)
+					setTagEndLineToCorkEntry (fq, token->lineNumber);
+			}
 			vStringClear (token->scope);
 			token->scopeKind = SQLTAG_COUNT;
 		}
@@ -2293,7 +2302,7 @@ static void parseStatements (tokenInfo *const token, const bool exit_on_endif )
 
 static void parseBlock (tokenInfo *const token, const bool local)
 {
-	parseBlockFull (token, local, LANG_IGNORE);
+	parseBlockFull (token, local, LANG_IGNORE, NULL);
 }
 
 static void makeSqlTagForInternalFunction (tokenInfo *const token)
@@ -2306,7 +2315,8 @@ static void makeSqlTagForInternalFunction (tokenInfo *const token)
 	makeTagEntry (&foreignEntry);
 }
 
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang)
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName)
 {
 	int promise = -1;
 
@@ -2418,26 +2428,16 @@ static void parseBlockFull (tokenInfo *const token, const bool local, langType l
 		}
 		token->begin_end_nest_lvl--;
 
-		/*
-		 * Read the next token (we will assume
-		 * it is the command delimiter)
-		 */
+		bool namedEnd = subprogramName && isKeyword (token, KEYWORD_end);
 		readToken (token);
 
-		/*
-		 * Check if the END block is terminated
-		 */
-		if (! isCmdTerm (token))
-		{
-			/*
-			 * Not sure what to do here at the moment.
-			 * I think the routine that calls parseBlock
-			 * must expect the next token has already
-			 * been read since it is possible this
-			 * token is not a command delimiter.
-			 */
-			/* findCmdTerm (token, false); */
-		}
+		/* PL/SQL permits the subprogram name between END and the delimiter. */
+		if (namedEnd && !isCmdTerm (token) &&
+			(isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_KEYWORD) ||
+			 isType (token, TOKEN_STRING)) &&
+			strcasecmp (vStringValue (subprogramName->string),
+						vStringValue (token->string)) == 0)
+			readToken (token);
 	}
 }
 
@@ -2614,6 +2614,7 @@ static bool parseIdAfterIfNotExists (tokenInfo *const name,
 
 static void parseTable (tokenInfo *const token)
 {
+	int index = CORK_NIL;
 	tokenInfo *const name = newToken ();
 	bool emitted = false;
 
@@ -2681,7 +2682,7 @@ static void parseTable (tokenInfo *const token)
 			(isType (name, TOKEN_KEYWORD)
 			 && (!isReservedWord (name))))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 			emitted = true;
 
 			vStringCopy(token->scope, name->string);
@@ -2698,7 +2699,7 @@ static void parseTable (tokenInfo *const token)
 	{
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 		}
 	}
 
@@ -2709,7 +2710,7 @@ static void parseTable (tokenInfo *const token)
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
 			if (!emitted)
-				makeSqlTag (name, SQLTAG_TABLE);
+				index = makeSqlTag (name, SQLTAG_TABLE);
 
 			if (isKeyword (token, KEYWORD_is))
 				readToken (token);
@@ -2722,7 +2723,11 @@ static void parseTable (tokenInfo *const token)
 			}
 		}
 	}
+
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
+
 	deleteToken (name);
 }
 
@@ -3080,14 +3085,17 @@ static void parseView (tokenInfo *const token)
 		readToken (token);
 	}
 
+	int index = CORK_NIL;
 	if (isKeyword (token, KEYWORD_is) &&
 		(isType (name, TOKEN_IDENTIFIER) ||
 		 isType (name, TOKEN_STRING)))
 	{
-		makeSqlTag (name, SQLTAG_VIEW);
+		index = makeSqlTag (name, SQLTAG_VIEW);
 	}
 
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
 
 	deleteToken (name);
 }
