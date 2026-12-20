@@ -15,4 +15,6 @@ CTAGS=$1
 	${CTAGS} --quiet --options=NONE --_list-roledef-flags &&
 	echo extradef-flags: &&
 	${CTAGS} --quiet --options=NONE --_list-extradef-flags &&
+	echo paramdef-flags: &&
+	${CTAGS} --quiet --options=NONE --_list-paramdef-flags &&
 	:

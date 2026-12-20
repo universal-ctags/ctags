@@ -11,6 +11,8 @@ m/macro    redef    on        5 redefinied macros
 #LETTER NAME      ENABLED LANGUAGE FIXED VER DESCRIPTION
 -       fullname  no      TEST     no      9 extended full name
 -       shortname no      TEST     no     10 the named only narow scopes
+#NAME  VER DESCRIPTION
+debug    7 enable the debug features
 About TEST language
 =======================================================
 enabled: yes
@@ -59,8 +61,8 @@ Extras
 
 Parameters
 -------------------------------------------------------
-#NAME  DESCRIPTION
-debug  enable the debug features
+#NAME  VER DESCRIPTION
+debug    7 enable the debug features
 
 Sub parsers stacked on this parser
 -------------------------------------------------------

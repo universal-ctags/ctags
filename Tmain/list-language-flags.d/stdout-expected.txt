@@ -21,3 +21,6 @@ roledef-flags:
 extradef-flags:
 #LETTER NAME            DESCRIPTION
 -       version=VERSION in which version of the parser this extra is added
+paramdef-flags:
+#LETTER NAME            DESCRIPTION
+-       version=VERSION in which version of the parser this parameter is added

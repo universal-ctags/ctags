@@ -1329,6 +1329,20 @@ Listing Options
 	languages, and then exits.
 	``all`` is used as default value if the option argument is omitted.
 
+	The meaning of columns are as follows:
+
+	LANGUAGE
+		The name of language having the parameter.
+
+	NAME
+		The name of the parameter.
+
+	VER
+		The parser version introducing the parameter.
+
+	DESCRIPTION
+		Human readable description for the parameter.
+
 ``--list-pseudo-tags``
 	Output list of pseudo-tags.
 
