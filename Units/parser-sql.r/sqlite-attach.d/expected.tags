@@ -1,0 +1,8 @@
+test	input.sql	/^ATTACH "foo" AS test;$/;"	S
+archive copy	input.sql	/^attach database ':memory:' aS "archive copy";$/;"	S
+temporary_schema	input.sql	/^ATTACH ':memory:' AS [temporary_schema];$/;"	S
+first_db	input.sql	/^ATTACH 'one.db' AS first_db$/;"	S
+second_db	input.sql	/^ATTACH DATABASE 'two.db' AS second_db$/;"	S
+third_db	input.sql	/^ATTACH 'three.db' AS third_db;$/;"	S
+following_schema	input.sql	/^CREATE SCHEMA following_schema;$/;"	S
+last_schema	input.sql	/^ATTACH 'last.sqlite' AS last_schema$/;"	S

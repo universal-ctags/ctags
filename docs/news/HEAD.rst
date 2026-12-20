@@ -127,6 +127,7 @@ SQL:
       ``BEGIN ... END`` blocks, not just the first.
       This syntax is part of SQL/PSM.
     * Add ``type`` kind to extract ``t`` in "``CREATE TYPE t ...``".
+    * Tag the schema name in SQLite ``ATTACH [DATABASE] ... AS schema`` statements.
 
 QemuHX:
 

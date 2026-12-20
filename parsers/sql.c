@@ -73,6 +73,7 @@
  */
 enum eKeywordId {
 	KEYWORD_at,
+	KEYWORD_attach,
 	KEYWORD_begin,
 	KEYWORD_body,
 	KEYWORD_call,
@@ -299,6 +300,7 @@ static const keywordTable SqlKeywordTable [] = {
 	/* keyword		keyword ID */
 	{ "as",								KEYWORD_is				      },
 	{ "at",								KEYWORD_at				      },
+	{ "attach",							KEYWORD_attach			      },
 	{ "begin",							KEYWORD_begin			      },
 	{ "body",							KEYWORD_body			      },
 	{ "call",							KEYWORD_call			      },
@@ -437,6 +439,7 @@ static struct SqlReservedWord SqlReservedWord [SQLKEYWORD_COUNT] = {
 	 * {  0  } means we have not inspect whether the keyword is reserved or not.
 	 */
 	[KEYWORD_at]            = {0 & 0&1&1&1 & 0&1 & 0},
+	[KEYWORD_attach]        = {         0           },
 	[KEYWORD_begin]         = {0 & 0&1&1&1 & 0&1 & 1},
 	[KEYWORD_body]          = {0 & 0&0&0&0 & 0&1 & 0},
 	[KEYWORD_call]          = {1 & 0&1&1&0 & 0&0 & 1},
@@ -3410,10 +3413,36 @@ static void parseDatabase (tokenInfo *const token, enum eKeywordId keyword)
 	findCmdTerm (token, true);
 }
 
+static void parseSqliteAttach (tokenInfo *const token)
+{
+	readToken (token);
+	if (isKeyword (token, KEYWORD_database))
+		readToken (token);
+	if (!isType (token, TOKEN_STRING))
+		return;
+
+	readToken (token);
+	if (!isKeyword (token, KEYWORD_is))
+		return;
+
+	readIdentifier (token);
+	if ((isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_STRING)) &&
+		!vStringIsEmpty (token->string))
+	{
+		tokenInfo *const name = newToken ();
+		copyToken (name, token);
+		readToken (token);
+		if (isCmdTerm (token) || isType (token, TOKEN_EOF))
+			makeSqlTag (name, SQLTAG_SCHEMA);
+		deleteToken (name);
+	}
+}
+
 static void parseKeywords (tokenInfo *const token, enum eKeywordId precedingKeyword)
 {
 		switch (token->keyword)
 		{
+			case KEYWORD_attach:		parseSqliteAttach (token); break;
 			case KEYWORD_begin:			parseBlock (token, false); break;
 			case KEYWORD_inquiry_directive:
 				if (strcasecmp(vStringValue(token->string), "PLSQL_CCFLAGS") == 0)
