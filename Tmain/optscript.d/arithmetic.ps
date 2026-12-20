@@ -7,3 +7,7 @@
 (3 neg)    3 neg pstack clear
 (-3 abs)  -3 abs pstack clear
 (3 abs)    3 abs pstack clear
+{ stop } stopped pop { 1 0 idiv } stopped { clear _errorname } { (no error) } ifelse (1 0 idiv) exch pstack clear
+{ stop } stopped pop { 1 0 mod } stopped { clear _errorname } { (no error) } ifelse (1 0 mod) exch pstack clear
+{ stop } stopped pop { -2147483647 1 sub -1 idiv } stopped { clear _errorname } { (no error) } ifelse (INT_MIN -1 idiv) exch pstack clear
+{ stop } stopped pop { -2147483647 1 sub -1 mod } stopped { clear _errorname } { (no error) } ifelse (INT_MIN -1 mod) exch pstack clear
