@@ -39,6 +39,32 @@ Some of the major features of Universal Ctags are:
   command line)
 * interactive mode (experimental)
 
+## Quick start
+
+From the root of a source checkout, confirm that the installed program
+identifies itself as Universal Ctags, then index the project:
+
+```sh
+ctags --version
+ctags -R .
+```
+
+This writes a `tags` file in the current directory. In Vim, use
+`:tag symbol_name` to jump to an indexed symbol and `Ctrl-T` to go
+back. Rerun the command after changing source files to refresh the index.
+
+For example, to index C only, add local variables to the default C kinds,
+and include the line-number field:
+
+```sh
+ctags --languages=C --kinds-C=+l --fields=+n -R .
+```
+
+Use `ctags --list-languages`, `ctags --list-kinds-full=C`, and
+`ctags --list-fields` to discover available languages, kinds, and fields.
+See the [ctags manual](https://docs.ctags.io/en/latest/man/ctags.1.html)
+and [FAQ](https://docs.ctags.io/en/latest/man/ctags-faq.7.html) for details.
+
 ## The latest build and package ##
 
 If you want to try the latest Universal Ctags without building it yourself...
