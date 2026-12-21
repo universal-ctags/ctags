@@ -181,6 +181,11 @@ building `ctags`. So you don't have to install `packcc`.
 optimizer (and formatter). You can use `pegof` to build `ctags` though the
 developer says it is not yet stable enough (https://github.com/universal-ctags/ctags/pull/4023).
 
+When building with `pegof`, use a version that includes the fix from
+`pegof PR #45 <https://github.com/dolik-rce/pegof/pull/45>`_ (merge commit
+``f621101b7465``). The fix is required to process the TOML grammar.
+The `pegof` 0.8.0 release predates the fix.
+
 You may have to build `pegof` first.
 See `Building <https://github.com/dolik-rce/pegof/blob/master/README.md#building>`_ about
 how to build `pegof`. Following the instructions on the page, you may
