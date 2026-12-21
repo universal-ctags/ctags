@@ -10,6 +10,8 @@ ctags: Failed to parse the version number for field "param": -3
 broken field: 1
 ctags: Failed to parse the version number for extra "fullname": -4
 broken extra: 1
+ctags: Failed to parse the version number for parameter "debug": -4
+broken param: 1
 ctags: Warning: the version number (11) of kind "d,def" of language "TEST" should be less than or equal to the current number (10) of the language
 warning kind: 0
 ctags: Warning: the version number (11) of role "expanded" of language "TEST" should be less than or equal to the current number (10) of the language
@@ -18,3 +20,5 @@ ctags: Warning: the version number (11) of field "param" of language "TEST" shou
 warning field: 0
 ctags: Warning: the version number (11) of extra "fullname" of language "TEST" should be less than or equal to the current number (10) of the language
 warning extra: 0
+ctags: Warning: the version number (11) of parameter "debug" of language "TEST" should be less than or equal to the current number (10) of the language
+warning param: 0

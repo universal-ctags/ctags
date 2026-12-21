@@ -15,6 +15,7 @@
 #include "param.h"
 #include "param_p.h"
 #include "parse.h"
+#include "parse_p.h"
 
 #include <string.h>
 
@@ -28,6 +29,16 @@ struct paramControlBlock {
 	unsigned int count;
 	langType owner;
 };
+
+static void checkParamVersion (const paramDefinition *def,
+							   const char *langName,
+							   unsigned int langVersionCurrent)
+{
+	if (def->version > langVersionCurrent)
+		error (WARNING, "the version number (%u) of parameter \"%s\" of language \"%s\" "
+			   "should be less than or equal to the current number (%u) of the language",
+			   def->version, def->name, langName, langVersionCurrent);
+}
 
 extern struct paramControlBlock* allocParamControlBlock (parserDefinition *parser)
 {
@@ -43,6 +54,7 @@ extern struct paramControlBlock* allocParamControlBlock (parserDefinition *parse
 		paramObject *param = pcb->param + i;
 		param->def = parser->paramTable + i;
 		param->free = NULL;
+		checkParamVersion (param->def, parser->name, parser->versionCurrent);
 	}
 
 	return pcb;
@@ -72,6 +84,9 @@ extern int  defineParam (struct paramControlBlock* pcb, paramDefinition *def,
 			 def->name, def->desc,
 			 getLanguageName (pcb->owner));
 
+	checkParamVersion (def, getLanguageName (pcb->owner),
+					   getLanguageVersionCurrent (pcb->owner));
+
 	return id;
 }
 
@@ -94,7 +109,7 @@ extern bool applyParam (struct paramControlBlock* pcb, const char *name, const c
 
 extern struct colprintTable * paramColprintTableNew (void)
 {
-	return colprintTableNew ("L:LANGUAGE", "L:NAME","L:DESCRIPTION", NULL);
+	return colprintTableNew ("L:LANGUAGE", "L:NAME", "R:VER", "L:DESCRIPTION", NULL);
 }
 
 extern void paramColprintAddParams (struct colprintTable *table,
@@ -108,6 +123,7 @@ extern void paramColprintAddParams (struct colprintTable *table,
 
 		colprintLineAppendColumnCString (line, lang);
 		colprintLineAppendColumnCString (line, pdef->name);
+		colprintLineAppendColumnVersion (line, pdef->version);
 		colprintLineAppendColumnCString (line, pdef->desc);
 	}
 }

@@ -12,31 +12,31 @@
 # no input file
 
 # inject a flag separator
-#NAME  DESCRIPTION
-param  desc
+#NAME  VER DESCRIPTION
+param    0 desc
 
 # inject a broken flag separator(1)
-#NAME  DESCRIPTION
-param  desc
+#NAME  VER DESCRIPTION
+param    0 desc
 
 # inject a broken flag separator(2)
-#NAME  DESCRIPTION
-param  desc
+#NAME  VER DESCRIPTION
+param    0 desc
 
 # use a { in description (1)
-#NAME  DESCRIPTION
-param  desc{
+#NAME  VER DESCRIPTION
+param    0 desc{
 
 # use a { in description (2)
-#NAME  DESCRIPTION
-param  desc{}
+#NAME  VER DESCRIPTION
+param    0 desc{}
 
 # use a \ in description
-#NAME  DESCRIPTION
-param  desc\backslash
+#NAME  VER DESCRIPTION
+param    0 desc\backslash
 
 # description started from {
 
 # description started from \{
-#NAME  DESCRIPTION
-param  {
+#NAME  VER DESCRIPTION
+param    0 {

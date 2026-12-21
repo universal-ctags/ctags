@@ -27,6 +27,8 @@ struct sParamDefinition {
 	const char *name;
 	const char *desc;
 	bool  (* handleParam) (langType lang, const char *name, const char *arg);
+
+	unsigned int version;
 };
 
 /*

@@ -14,6 +14,7 @@ ${CTAGS} --quiet --options=NONE --options=./test.ctags --list-kinds-full=TEST
 ${CTAGS} --quiet --options=NONE --options=./test.ctags --list-roles=TEST
 ${CTAGS} --quiet --options=NONE --options=./test.ctags --list-fields=TEST
 ${CTAGS} --quiet --options=NONE --options=./test.ctags --list-extras=TEST
+${CTAGS} --quiet --options=NONE --options=./test.ctags --list-params=TEST
 ${CTAGS} --quiet --options=NONE --options=./test.ctags --describe-language=TEST
 
 ${CTAGS} --quiet --options=NONE --options=./broken-kind.ctags --_force-quit=0
@@ -24,6 +25,8 @@ ${CTAGS} --quiet --options=NONE --options=./broken-field.ctags --_force-quit=0
 echo broken field: $? 1>&2
 ${CTAGS} --quiet --options=NONE --options=./broken-extra.ctags --_force-quit=0
 echo broken extra: $? 1>&2
+${CTAGS} --quiet --options=NONE --options=./broken-param.ctags --_force-quit=0
+echo broken param: $? 1>&2
 
 ${CTAGS} --quiet --options=NONE --options=./warning-kind.ctags --_force-quit=0
 echo warning kind: $? 1>&2
@@ -33,3 +36,5 @@ ${CTAGS} --quiet --options=NONE --options=./warning-field.ctags --_force-quit=0
 echo warning field: $? 1>&2
 ${CTAGS} --quiet --options=NONE --options=./warning-extra.ctags --_force-quit=0
 echo warning extra: $? 1>&2
+${CTAGS} --quiet --options=NONE --options=./warning-param.ctags --_force-quit=0
+echo warning param: $? 1>&2
