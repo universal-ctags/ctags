@@ -227,7 +227,7 @@ static DSLProcBind pbinds [] = {
 	{ "$file",           value_file,           NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> <boolean>; whether the scope is limited in the file or not." },
 	{ "$inherits",       value_inherits,       NULL, DSL_PATTR_MEMORABLE, 0UL,
-	  .helpstr = "-> <list>" },
+	  .helpstr = "-> #f|<string>" },
 	{ "$implementation", value_implementation, NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>" },
 	{ "$nth",            value_nth,            NULL, DSL_PATTR_MEMORABLE, 0UL,
@@ -251,7 +251,7 @@ static DSLProcBind pbinds [] = {
 	{ "$typeref-name",   value_typeref_name,   NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>"},
 	{ "$roles",          value_roles,          NULL, DSL_PATTR_MEMORABLE, 0UL,
-	  .helpstr = "-> <list>" },
+	  .helpstr = "-> #f|<string>" },
 	{ "$xpath",         value_xpath,           NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>"},
 };
