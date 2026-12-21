@@ -58,6 +58,8 @@ Messages for broken symlinks are now emitted at NOTICE level instead of
 WARNING.  They are shown by default, but can be suppressed with the
 ``--quiet`` option.
 
+Building with pegof now requires an explicit ``--with-pegof=PATH`` option.
+
 Parser related changes
 ---------------------------------------------------------------------
 JavaScript:

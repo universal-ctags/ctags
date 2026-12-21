@@ -186,8 +186,10 @@ See `Building <https://github.com/dolik-rce/pegof/blob/master/README.md#building
 how to build `pegof`. Following the instructions on the page, you may
 see the executable is at `./build/pegof`.
 
-When building ctags, specify the executable to `--with-pegof` option of `./configure`
-script:
+To enable PEG optimization, pass the path to the executable with
+``./configure --with-pegof=PATH``. Without this option, the build uses PackCC
+directly. The builder is responsible for choosing a compatible version of
+`pegof`.
 
 .. code-block:: console
 
