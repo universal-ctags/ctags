@@ -1,0 +1,8 @@
+--fields=+ne
+--sort=no
+--langdef=X
+--map-X=.mtable
+--kinddef-X=s,section,sections
+--_tabledef-X=main
+--_mtable-regex-X=main/([a-z]+)/\1/s/{scope=set}
+--_mtable-regex-X=main/[ \n]+//
