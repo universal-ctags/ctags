@@ -1,0 +1,12 @@
+values	input.go	/^package values$/;"	p
+hook	input.go	/^	hook = func() {$/;"	v	package:values
+afterFuncLiteral	input.go	/^	afterFuncLiteral = 1$/;"	v	package:values
+once	input.go	/^	once            = sync.OnceValue(func() int { return 1 })()$/;"	v	package:values
+afterCallOfCall	input.go	/^	afterCallOfCall = 2$/;"	v	package:values
+table	input.go	/^	table              = map[string]func(int) int{"x": double}["x"](1)$/;"	v	package:values
+afterCallOfElement	input.go	/^	afterCallOfElement = 3$/;"	v	package:values
+stringType	input.go	/^	stringType       = reflect.TypeFor[string]()$/;"	v	package:values
+afterGenericCall	input.go	/^	afterGenericCall = 4$/;"	v	package:values
+double	input.go	/^func double(n int) int {$/;"	f	package:values	typeref:typename:int
+size	input.go	/^	size            = len([3]int{1, 2, 3})$/;"	c	package:values
+afterConversion	input.go	/^	afterConversion = 5$/;"	c	package:values

@@ -648,13 +648,17 @@ static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
 {
 	/*
 	 * Skip to the ";" ending the current spec or to the token closing the
-	 * group of specs.
+	 * group of specs. A bracketed part can directly follow another one like
+	 * "f(x)(y)", "a[i](x)", or "func() {...}()".
 	 */
 	while (!isType (token, TOKEN_SEMICOLON) && !isType (token, closer)
 			&& !isType (token, TOKEN_EOF))
 	{
-		readToken (token);
-		skipToMatched (token, NULL);
+		if (isType (token, TOKEN_OPEN_PAREN) || isType (token, TOKEN_OPEN_CURLY) ||
+			isType (token, TOKEN_OPEN_SQUARE))
+			skipToMatched (token, NULL);
+		else
+			readToken (token);
 	}
 }
 
