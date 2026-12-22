@@ -1,0 +1,9 @@
+values	input.toml	/^[values]$/;"	t	line:1	end:15
+hexes	input.toml	/^hexes = [0x10, 0o17, 0b11]$/;"	K	line:2	table:values
+"😀".label	input.toml	/^"😀".label = "\\e\\x41"$/;"	K	line:3	table:values
+text	input.toml	/^text = """$/;"	K	line:4	table:values
+literal	input.toml	/^literal = '''$/;"	K	line:7	table:values
+times	input.toml	/^times = [07:32, 1979-05-27t07:32z]$/;"	K	line:10	table:values
+options	input.toml	/^options = {$/;"	K	line:11	table:values
+point	input.toml	/^  point = [1, 2,], # trailing comma$/;"	K	line:12	table:values
+after	input.toml	/^after = true$/;"	K	line:15	table:values

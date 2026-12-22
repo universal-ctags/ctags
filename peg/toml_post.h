@@ -227,7 +227,9 @@ static void findTomlTags (void)
 	ctxInit (&auxil);
 	ptoml_context_t *pctx = ptoml_create(&auxil);
 
-	while (ptoml_parse(pctx, NULL) && (!BASE_ERROR(&auxil)) );
+	int consumed;
+	while (ptoml_parse (pctx, &consumed) && !BASE_ERROR (&auxil) && consumed)
+		;
 
 	ptoml_destroy(pctx);
 	while (getcFromInputFile() != EOF);
@@ -244,8 +246,6 @@ extern parserDefinition* TomlParser (void)
 	def->parser     = findTomlTags;
 	def->useCork    = true;
 	def->requestAutomaticFQTag = false;
-
-	def->enabled    = false;	/* This parser is broken. */
 
 	return def;
 }

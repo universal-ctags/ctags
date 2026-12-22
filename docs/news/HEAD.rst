@@ -58,8 +58,18 @@ Messages for broken symlinks are now emitted at NOTICE level instead of
 WARNING.  They are shown by default, but can be suppressed with the
 ``--quiet`` option.
 
+Building with pegof now requires an explicit ``--with-pegof=PATH`` option.
+
 Parser related changes
 ---------------------------------------------------------------------
+TOML and Cargo:
+
+    * Enable both parsers by default again. The TOML parser now stops on
+      malformed UTF-8 and handles multiline strings, non-decimal integers,
+      and keys containing supplementary Unicode characters.
+    * Support TOML 1.1 escapes, times with optional seconds, and multiline
+      inline tables with optional trailing commas.
+
 JavaScript:
 
     * A new field "properties" was added to indicate that a field or
