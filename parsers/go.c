@@ -644,6 +644,20 @@ static void skipToMatched (tokenInfo *const token, collector *collector)
 		readTokenFull (token, collector);
 }
 
+static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
+{
+	/*
+	 * Skip to the ";" ending the current spec or to the token closing the
+	 * group of specs.
+	 */
+	while (!isType (token, TOKEN_SEMICOLON) && !isType (token, closer)
+			&& !isType (token, TOKEN_EOF))
+	{
+		readToken (token);
+		skipToMatched (token, NULL);
+	}
+}
+
 static bool skipType (tokenInfo *const token, collector *collector)
 {
 	// Type      = TypeName | TypeLit | "(" Type ")" .
@@ -1158,12 +1172,7 @@ static void parseStructMembers (tokenInfo *const token, const int scope)
 
 		vStringClear (typeForAnonMember);
 
-		while (!isType (token, TOKEN_SEMICOLON) && !isType (token, TOKEN_CLOSE_CURLY)
-				&& !isType (token, TOKEN_EOF))
-		{
-			readToken (token);
-			skipToMatched (token, NULL);
-		}
+		skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 
 		if (!isType (token, TOKEN_CLOSE_CURLY))
 		{
@@ -1292,12 +1301,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 		else
 			skipType (token, NULL);
 
-		while (!isType (token, TOKEN_SEMICOLON) && !isType (token, TOKEN_CLOSE_PAREN)
-				&& !isType (token, TOKEN_EOF))
-		{
-			readToken (token);
-			skipToMatched (token, NULL);
-		}
+		skipToEndOfSpec (token, TOKEN_CLOSE_PAREN);
 
 		if (member_scope != scope && member_scope != CORK_NIL)
 		{
