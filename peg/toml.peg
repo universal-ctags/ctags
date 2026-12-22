@@ -51,13 +51,12 @@
 }
 
 ## Overall Structure
-toml <- expression ( newline expression )* newline* (!. / .)
+# Commit one expression per parse. Skip a malformed line as a unit so that
+# a suffix such as "[name]" cannot be mistaken for a new table header.
+# In UTF-8 mode PackCC's dot stops at an invalid byte as well as at EOF.
+toml <- (expression (newline / !.) / (!newline .)+ newline?) { $$ = $0e > $0s; }
 
-# the order of elements is arranged for peg'ify.
-expression <-
-   ws keyval ws comment?
-   / ws table ws comment?
-   / ws comment?
+expression <- ws ((keyval / table) ws)? comment?
 
 ## Whitespace
 ws <- wschar*
@@ -68,8 +67,8 @@ newline <- '\r\n' / '\n'
 
 ## Comment
 commentStartSymbol <- '#'
-nonAscii <- [\u0080-\uD7FF] / [\uE000-\u110FFFF]
-nonEol <- '\t' / [\u0020-\u007F] / nonAscii
+nonAscii <- [\u0080-\uD7FF] / [\uE000-\uDBFF\uDFFF]
+nonEol <- '\t' / [\u0020-\u007E] / nonAscii
 
 comment <- commentStartSymbol nonEol*
 
@@ -77,13 +76,11 @@ comment <- commentStartSymbol nonEol*
 
 keyval <- {keyvalStart(auxil, $0s);} key {keyvalKeyEnd(auxil);} keyvalSep val {keyvalValEnd(auxil);}
 
-# the order of elements is arranged for peg'ify.
-key <- dottedKey / simpleKey
+key <- simpleKey (dotSep simpleKey)*
 simpleKey <- <quotedKey / unquotedKey> {queueKey (auxil, $0);}
 
 unquotedKey <- ( ALPHA / DIGIT / '-' / '_' )+
 quotedKey <- basicString / literalString
-dottedKey <- simpleKey ( dotSep simpleKey )+
 
 dotSep <- ws '.' ws
 keyvalSep <- ws '=' ws
@@ -105,20 +102,19 @@ basicUnescaped <- wschar / '\u0021' / [\u0023-\u005B] / [\u005D-\u007E] / nonAsc
 escaped <- escape escapeSeqChar
 
 escape <- '\u005C'
-escapeSeqChar <- [\u0022\u005C\u0062\u0066\u006E\u0072\u0074]
+escapeSeqChar <- [\u0022\u005C\u0062\u0065\u0066\u006E\u0072\u0074]
+	      / 'x' HEXDIG HEXDIG
 	      / '\u0075' HEXDIG HEXDIG HEXDIG HEXDIG
 	      / '\u0055' HEXDIG HEXDIG HEXDIG HEXDIG HEXDIG HEXDIG HEXDIG HEXDIG
 
 ## Multiline Basic String
 
-mlBasicString <- mlBasicStringDelim newline? mlBasicBody mlBasicStringDelim
-mlBasicStringDelim <- quotationMark quotationMark quotationMark
-mlBasicBody <- mlbContent* ( mlbQuotes mlbContent+ )* mlbQuotes?
+# A closing run has three, four or five quotes. Consume it together so
+# that quotes belonging to the delimiter cannot be taken by the body.
+mlBasicString <- mlBasicStringDelim newline? mlBasicBody mlBasicStringDelim quotationMark? quotationMark?
+mlBasicStringDelim <- '"""'
+mlBasicBody <- (basicChar / newline / mlbEscapedNl / !mlBasicStringDelim quotationMark)*
 
-mlbContent <- mlbChar / newline / mlbEscapedNl
-mlbChar <- mlbUnescaped / escaped
-mlbQuotes <- quotationMark quotationMark / quotationMark
-mlbUnescaped <- wschar / '\u0021' / [\u0023-\u005B] / [\u005D-\u007E] / nonAscii
 mlbEscapedNl <- escape ws newline ( wschar / newline )*
 
 ## Literal String
@@ -131,18 +127,13 @@ literalChar <- '\u0009' / [\u0020-\u0026] / [\u0028-\u007E] / nonAscii
 
 ## Multiline Literal String
 
-mlLiteralString <- mlLiteralStringDelim newline? mlLiteralBody
-                  mlLiteralStringDelim
-mlLiteralStringDelim <- apostrophe apostrophe apostrophe
-mlLiteralBody <- mllContent* ( mllQuotes mllContent+ )* mllQuotes?
-
-mllContent <- mllChar / newline
-mllChar <- '\u0009' / [\u0020-\u0026] / [\u0028-\u007E] / nonAscii
-mllQuotes <- apostrophe apostrophe / apostrophe
+mlLiteralString <- mlLiteralStringDelim newline? mlLiteralBody mlLiteralStringDelim apostrophe? apostrophe?
+mlLiteralStringDelim <- "'''"
+mlLiteralBody <- (literalChar / newline / !mlLiteralStringDelim apostrophe)*
 
 ## Integer
 
-integer <- decInt / hexInt / octInt / binInt
+integer <- hexInt / octInt / binInt / decInt
 
 minus <- '\u002D'
 plus <- '\u002B'
@@ -201,7 +192,7 @@ timeSecfrac   <- "." DIGIT+
 timeNumoffset <- ( "+" / "-" ) timeHour ":" timeMinute
 timeOffset    <- [zZ] / timeNumoffset
 
-partialTime   <- timeHour ":" timeMinute ":" timeSecond timeSecfrac?
+partialTime   <- timeHour ":" timeMinute (":" timeSecond timeSecfrac?)?
 fullDate      <- dateFullyear "-" dateMonth "-" dateMday
 fullTime      <- partialTime timeOffset
 
@@ -223,13 +214,13 @@ localTime <- partialTime
 
 ## Array
 
-array <- arrayOpen arrayValues? wsCommentNewline arrayClose
+array <- arrayOpen wsCommentNewline arrayValues? arrayClose
 
 arrayOpen <-  '\u005B'
 arrayClose <- '\u005D'
 
-arrayValues <-  wsCommentNewline val wsCommentNewline arraySep arrayValues
-               / wsCommentNewline val wsCommentNewline arraySep*
+arrayValues <- val wsCommentNewline (arraySep wsCommentNewline val wsCommentNewline)*
+               (arraySep wsCommentNewline)?
 
 arraySep <- '\u002C'
 
@@ -248,13 +239,9 @@ stdTableClose <- ws '\u005D'
 
 ## Inline Table
 
-inlineTable <- inlineTableOpen inlineTableKeyvals? inlineTableClose
-
-inlineTableOpen  <- '\u007B' ws
-inlineTableClose <- ws '\u007D'
-inlineTableSep   <- ws '\u002C' ws
-
-inlineTableKeyvals <- keyval ( inlineTableSep inlineTableKeyvals )?
+inlineTable <- '{' wsCommentNewline inlineTableKeyvals? '}'
+inlineTableKeyvals <- keyval wsCommentNewline (',' wsCommentNewline keyval wsCommentNewline)*
+                      (',' wsCommentNewline)?
 
 ## Array Table
 

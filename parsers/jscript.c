@@ -338,6 +338,7 @@ static void skipParameterList (tokenInfo *const token, bool include_newlines, vS
 static bool parseFunction (tokenInfo *const token, tokenInfo *const name, const bool is_inside_class);
 static bool parseBlock (tokenInfo *const token, int parent_scope);
 static bool parseMethods (tokenInfo *const token, int class_index, const bool is_es6_class);
+static bool parseES6Class (tokenInfo *const token, const tokenInfo *target_name);
 static bool parseLine (tokenInfo *const token, bool is_inside_class);
 static void parseUI5 (tokenInfo *const token);
 
@@ -1639,6 +1640,9 @@ static void skipArgumentList (tokenInfo *const token, bool include_newlines)
 			}
 			else if (isKeyword (token, KEYWORD_function))
 				parseFunction (token, NULL, false);
+			else if (isKeyword (token, KEYWORD_class) &&
+					 prev_token_type != TOKEN_PERIOD) /* not `a.class' */
+				parseES6Class (token, NULL);
 
 			prev_token_type = token->type;
 		}
@@ -1697,6 +1701,9 @@ static void skipArrayList (tokenInfo *const token, bool include_newlines)
 				else
 					parseMethodsInAnonymousObject (token);
 			}
+			else if (isKeyword (token, KEYWORD_class) &&
+					 prev_token_type != TOKEN_PERIOD) /* not `a.class' */
+				parseES6Class (token, NULL);
 
 			prev_token_type = token->type;
 		}

@@ -403,11 +403,15 @@ AC_SUBST(RST2MAN_OPTIONS)
 AM_CONDITIONAL([HAS_GNU_SED], [sed --version 2>/dev/null | grep -q GNU])
 
 AC_ARG_WITH([pegof],
-  AS_HELP_STRING([--with-pegof=PATH], [Location of pegof (auto)]),
-  [PEGOF="$withval"],
-  [AC_PATH_PROGS(PEGOF,
-    [pegof],
-    [no])])
+  AS_HELP_STRING([--with-pegof=PATH], [Use the specified pegof executable (default: disabled)]),
+  [AS_CASE([$withval],
+    [no], [PEGOF=no],
+    [*/*], [AS_IF([test -f "$withval" && test -x "$withval"],
+      [PEGOF="$withval"],
+      [AC_MSG_ERROR([pegof is not an executable file: $withval])])],
+    [AC_MSG_ERROR([--with-pegof requires a path to the pegof executable])])],
+  [PEGOF=no])
+AC_SUBST([PEGOF])
 AM_CONDITIONAL([HAVE_PEGOF], [test "x$PEGOF" != "xno"])
 
 # Checks for operating environment

@@ -383,6 +383,21 @@ extern int lispGetIt (struct lispDialect *dialect,
 	return index;
 }
 
+static const unsigned char *skipToName (const unsigned char *p, bool skipParens)
+{
+	/* Scheme allows nested opening parentheses before the name.
+	 * Keep them for Lisp's (setf ...) and (quote ...) forms. */
+	while (p)
+	{
+		while (isspace (*p) || (skipParens && *p == '('))
+			p++;
+		if (*p != '\0' && *p != ';')
+			break;
+		p = readLineFromInputFile ();
+	}
+	return p;
+}
+
 /* Algorithm adapted from from GNU etags.
  */
 extern void findLispTagsCommon (struct lispDialect *dialect)
@@ -416,29 +431,9 @@ extern void findLispTagsCommon (struct lispDialect *dialect)
 					p++;
 				}
 
-
-				if (dialect->lambda_syntax_sugar)
-				{
-					/* Skip over open parens and white space:
-					   (def ((foo
-					   -----^^
-					 */
-					do {
-						while (*p != '\0' && (isspace (*p) || *p == '('))
-							p++;
-						if (*p == '\0')
-							p = line = readLineFromInputFile ();
-						else
-							break;
-					} while (line);
-					if (line == NULL)
-						break;
-				}
-				else
-				{
-					while (isspace (*p))
-						p++;
-				}
+				p = skipToName (p, dialect->lambda_syntax_sugar);
+				if (!p)
+					break;
 				dialect->get_it(dialect, name, p, &kind_hint, "");
 			}
 			else if (dialect->namespace_sep != 0)
@@ -471,9 +466,9 @@ extern void findLispTagsCommon (struct lispDialect *dialect)
 										dialect->case_insensitive? toupper(*p): *p);
 							p++;
 						}
-						while (isspace (*p))
-							p++;
-						dialect->get_it(dialect, name, p, &kind_hint, vStringValue (namespace));
+						p = skipToName (p, dialect->lambda_syntax_sugar);
+						if (p)
+							dialect->get_it(dialect, name, p, &kind_hint, vStringValue (namespace));
 					}
 				}
 				vStringDelete (namespace);

@@ -1,0 +1,15 @@
+[values]
+hexes = [0x10, 0o17, 0b11]
+"😀".label = "\e\x41"
+text = """
+not_a_key = 1
+ends with two quotes"""""
+literal = '''
+[not_a_table]
+ends with one quote''''
+times = [07:32, 1979-05-27t07:32z]
+options = {
+  point = [1, 2,], # trailing comma
+}
+bad = [1,,]
+after = true

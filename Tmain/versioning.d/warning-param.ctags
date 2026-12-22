@@ -1,0 +1,2 @@
+--langdef=TEST{version=10.9}
+--_paramdef-TEST=debug,enable the debug features{version=11}

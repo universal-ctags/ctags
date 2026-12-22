@@ -1956,22 +1956,6 @@ extern void enableLanguage (const langType language, const bool state)
 {
 	Assert (0 <= language  &&  language < (int) LanguageCount);
 	LanguageTable [language].def->enabled = state;
-
-	static bool warned_toml;
-	static bool warned_cargo;
-
-	/* See #4096 */
-	if (state && !warned_toml && strcmp (LanguageTable [language].def->name, "TOML") == 0)
-	{
-		warned_toml = true;
-		error (WARNING, "The current implementation of the TOML parser is broken.");
-	}
-
-	if (state && !warned_cargo && strcmp (LanguageTable [language].def->name, "Cargo") == 0)
-	{
-		warned_cargo = true;
-		error (WARNING, "Enabling Cargo subparser may enable TOML parser.");
-	}
 }
 
 #ifdef DO_TRACING
@@ -3723,6 +3707,21 @@ static void freePdef (paramDefinition *pdef)
 	eFree (pdef);
 }
 
+static void pre_param_def_flag_version_long (const char* const optflag CTAGS_ATTR_UNUSED,
+											 const char* const param, void* data)
+{
+	paramDefinition *pdef = data;
+
+	if (!isdigit((unsigned char)*param) || !strToUInt (param, 10, &pdef->version))
+		error (FATAL, "Failed to parse the version number for parameter \"%s\": %s",
+			   pdef->name, param);
+}
+
+static flagDefinition PreParamDefFlagDef [] = {
+	{ '\0', "version",  NULL, pre_param_def_flag_version_long,
+	  "VERSION", "in which version of the parser this parameter is added"},
+};
+
 static bool processLangDefineParam (const langType language,
 									const char *const option,
 									const char *const parameter)
@@ -3764,7 +3763,7 @@ static bool processLangDefineParam (const langType language,
 	pdef->name = eStrndup (parameter, name_end - parameter);
 	pdef->desc = desc;
 
-	flagsEval (flags, NULL, 0, pdef);
+	flagsEval (flags, PreParamDefFlagDef, ARRAY_SIZE (PreParamDefFlagDef), pdef);
 
 	parser = LanguageTable + language;
 	defineParam (parser->paramControlBlock, pdef, freePdef);
@@ -5655,6 +5654,7 @@ defineSimplePrintFLagsFunction(Kinddef, PreKindDefFlagDef);
 defineSimplePrintFLagsFunction(Roledef, PreRoleDefFlagDef);
 defineSimplePrintFLagsFunction(Fielddef, FieldDefFlagDef);
 defineSimplePrintFLagsFunction(Extradef, PreXtagDefFlagDef);
+defineSimplePrintFLagsFunction(Paramdef, PreParamDefFlagDef);
 
 extern void printLanguageMultitableStatistics (langType language)
 {

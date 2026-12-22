@@ -1,4 +1,4 @@
 --sort=no
---fields=+S
+--fields=+S{end}
 --extras=+g
 --kinds-SQL=+r

@@ -38,7 +38,7 @@ New option: ``--describe-language=<language>``
 
     Prints the various aspects of the parser implementing the language.
 
-New column, VER in the output of ``--list-{kinds-full,roles,fields,extras,pseudo-tags}`` options
+New column, VER in the output of ``--list-{kinds-full,roles,fields,extras,params,pseudo-tags}`` options
 
     Indicates the versions of ctags output (or the parser) introducing the
     item in the list.
@@ -58,8 +58,18 @@ Messages for broken symlinks are now emitted at NOTICE level instead of
 WARNING.  They are shown by default, but can be suppressed with the
 ``--quiet`` option.
 
+Building with pegof now requires an explicit ``--with-pegof=PATH`` option.
+
 Parser related changes
 ---------------------------------------------------------------------
+TOML and Cargo:
+
+    * Enable both parsers by default again. The TOML parser now stops on
+      malformed UTF-8 and handles multiline strings, non-decimal integers,
+      and keys containing supplementary Unicode characters.
+    * Support TOML 1.1 escapes, times with optional seconds, and multiline
+      inline tables with optional trailing commas.
+
 JavaScript:
 
     * A new field "properties" was added to indicate that a field or
@@ -85,6 +95,10 @@ JavaScript:
       pattern, which made bogus variable tags such as ``1`` and ``a``.
       Definitions after such a pattern could also be missing from the tags
       file.
+    * Parse a class expression passed as a call argument or placed in an
+      array, as in ``customElements.define("x-a", class extends HTMLElement
+      {})``, as a class.  It used to be read as an object literal, so its
+      methods were missing from the tags file.
 
 TypeScript:
 
@@ -124,7 +138,14 @@ Clojure:
 
 SQL:
 
+    * Fill the ``end`` field for table, view, function, and procedure tags.
+    * Tag all names in comma-separated variable declarations inside
+      ``BEGIN ... END`` blocks, not just the first.
+      This syntax is part of SQL/PSM.
+    * Fill typeref field of variables declared in the SQL/PSM, PL/{SQL,pgSQL}
+      syntaxes.
     * Add ``type`` kind to extract ``t`` in "``CREATE TYPE t ...``".
+    * Tag the schema name in SQLite ``ATTACH [DATABASE] ... AS schema`` statements.
 
 QemuHX:
 
@@ -167,6 +188,8 @@ Fortran:
 
 C and C++:
 
+    * In C, recognize function prototypes following an inline struct,
+      union, or enum definition, such as ``struct S { int x; } make_s(void);``.
     * Parse the C23 ``typeof_unqual`` specifier and ``_BitInt`` type, and
       expressions in decltype-like parameters such as ``decltype(a + b)``.
 
@@ -185,6 +208,9 @@ CPreProcessor/C/C++/CUDA:
 
     * Extract files embedded with #embed with newly introduced ``datafile``/``b``
       kind.
+    * Handle the C23 and C++23 ``#elifdef`` and ``#elifndef`` directives as
+      ``#elif``.  Definitions in such a branch after ``#if 0`` were missing
+      from the tags file.
 
 New parsers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~

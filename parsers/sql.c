@@ -23,6 +23,7 @@
 #include "debug.h"
 #include "entry.h"
 #include "keyword.h"
+#include "numarray.h"
 #include "parse.h"
 #include "read.h"
 #include "routines.h"
@@ -73,6 +74,7 @@
  */
 enum eKeywordId {
 	KEYWORD_at,
+	KEYWORD_attach,
 	KEYWORD_begin,
 	KEYWORD_body,
 	KEYWORD_call,
@@ -83,6 +85,7 @@ enum eKeywordId {
 	KEYWORD_constraint,
 	KEYWORD_create,
 	KEYWORD_cursor,
+	KEYWORD_default,
 	KEYWORD_database,
 	KEYWORD_datatype,
 	KEYWORD_declare,
@@ -167,6 +170,7 @@ typedef enum eTokenType {
 	TOKEN_CHARACTER,
 	TOKEN_CLOSE_PAREN,
 	TOKEN_COLON,
+	TOKEN_COLON_EQUAL,
 	TOKEN_SEMICOLON,
 	TOKEN_COMMA,
 	TOKEN_IDENTIFIER,
@@ -299,6 +303,7 @@ static const keywordTable SqlKeywordTable [] = {
 	/* keyword		keyword ID */
 	{ "as",								KEYWORD_is				      },
 	{ "at",								KEYWORD_at				      },
+	{ "attach",							KEYWORD_attach			      },
 	{ "begin",							KEYWORD_begin			      },
 	{ "body",							KEYWORD_body			      },
 	{ "call",							KEYWORD_call			      },
@@ -309,6 +314,7 @@ static const keywordTable SqlKeywordTable [] = {
 	{ "constraint",						KEYWORD_constraint		      },
 	{ "create",							KEYWORD_create				  },
 	{ "cursor",							KEYWORD_cursor			      },
+	{ "default",						KEYWORD_default			      },
 	{ "database",						KEYWORD_database		      },
 	{ "datatype",						KEYWORD_datatype		      },
 	{ "declare",						KEYWORD_declare			      },
@@ -437,6 +443,7 @@ static struct SqlReservedWord SqlReservedWord [SQLKEYWORD_COUNT] = {
 	 * {  0  } means we have not inspect whether the keyword is reserved or not.
 	 */
 	[KEYWORD_at]            = {0 & 0&1&1&1 & 0&1 & 0},
+	[KEYWORD_attach]        = {         0           },
 	[KEYWORD_begin]         = {0 & 0&1&1&1 & 0&1 & 1},
 	[KEYWORD_body]          = {0 & 0&0&0&0 & 0&1 & 0},
 	[KEYWORD_call]          = {1 & 0&1&1&0 & 0&0 & 1},
@@ -447,6 +454,7 @@ static struct SqlReservedWord SqlReservedWord [SQLKEYWORD_COUNT] = {
 	[KEYWORD_constraint]    = {1 & 1&1&1&1 & 0&1 & 1},
 	[KEYWORD_create]        = {1 & 1&1&1&1 & 1&1 & 1},
 	[KEYWORD_cursor]        = {1 & 0&1&1&1 & 0&1 & 1},
+	[KEYWORD_default]       = {1 & 1&1&1&1 & 1&1 & 1},
 	[KEYWORD_database]      = {         0           },
 	[KEYWORD_datatype]      = {0 & 0&0&0&0 & 0&0 & 0},
 	[KEYWORD_declare]       = {1 & 0&1&1&1 & 0&1 & 1},
@@ -527,9 +535,13 @@ static langType Lang_c;
  *	 FUNCTION DECLARATIONS
  */
 
+static void collectorAppend (collector *collector, tokenInfo *const token);
+static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref);
+
 /* Recursive calls */
 static void parseBlock (tokenInfo *const token, const bool local);
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang);
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName);
 static void parseDeclare (tokenInfo *const token, const bool local);
 static void parseKeywords (tokenInfo *const token, enum eKeywordId precedingKeyword);
 static tokenType parseSqlFile (tokenInfo *const token);
@@ -942,8 +954,21 @@ getNextChar:
 				  vStringPut (token->string, c);
 				  break;
 		case ':':
-				  token->type = TOKEN_COLON;
 				  vStringPut (token->string, c);
+				  {
+					  int d = getcFromInputFile ();
+					  if (d == '=')
+					  {
+						  /* := */
+						  vStringPut (token->string, d);
+						  token->type = TOKEN_COLON_EQUAL;
+					  }
+					  else
+					  {
+						  token->type = TOKEN_COLON;
+						  ungetcToInputFile (d);
+					  }
+				  }
 				  break;
 		case ';':
 				  token->type = TOKEN_SEMICOLON;
@@ -1183,36 +1208,41 @@ static void addToScope (tokenInfo* const token, vString* const extra, sqlKind ki
  *	 Scanning functions
  */
 
-static bool isOneOfKeyword (tokenInfo *const token, const keywordId *const keywords, unsigned int count)
+struct stopperSpec {
+	tokenType type;
+	keywordId keyword;
+};
+
+static bool matchStopperSpec (tokenInfo *const token, const struct stopperSpec *const stoppers)
 {
-	unsigned int i;
-	for (i = 0; i < count; i++)
+	for (const struct stopperSpec *s = stoppers; s->type != TOKEN_UNDEFINED; s++)
 	{
-		if (isKeyword (token, keywords[i]))
+		if (isType (token, s->type) &&
+			(s->type != TOKEN_KEYWORD || isKeyword (token, s->keyword)))
 			return true;
 	}
 	return false;
 }
 
-static void findTokenOrKeywords (tokenInfo *const token, const tokenType type,
-				 const keywordId *const keywords,
-				 unsigned int kcount)
+static void findTokenFullV (tokenInfo *const token, collector *collector,
+							const struct stopperSpec *const stoppers)
 {
-	while (! isType (token, type) &&
-	       ! (isType (token, TOKEN_KEYWORD) && isOneOfKeyword (token, keywords, kcount)) &&
-	       ! isType (token, TOKEN_EOF))
+	while (! isType (token, TOKEN_EOF) &&
+		   ! matchStopperSpec (token, stoppers))
 	{
+		if (collector)
+			collectorAppend (collector, token);
 		readToken (token);
 	}
 }
 
+#define findTokenFull(token, collector, ...) \
+	findTokenFullV ((token), (collector), \
+					(const struct stopperSpec []) { __VA_ARGS__, { .type = TOKEN_UNDEFINED } })
+
 static void findToken (tokenInfo *const token, const tokenType type)
 {
-	while (! isType (token, type) &&
-		   ! isType (token, TOKEN_EOF))
-	{
-		readToken (token);
-	}
+	findTokenFull (token, NULL, { .type = type });
 }
 
 static void findCmdTerm (tokenInfo *const token, const bool check_first)
@@ -1340,6 +1370,12 @@ static void skipToMatched (tokenInfo *const token)
 	skipToMatchedFull (token, NULL);
 }
 
+static void copyScope (tokenInfo *const dest, tokenInfo *const src)
+{
+	vStringCopy(dest->scope, src->scope);
+	dest->scopeKind = src->scopeKind;
+}
+
 static void copyToken (tokenInfo *const dest, tokenInfo *const src)
 {
 	dest->lineNumber = src->lineNumber;
@@ -1347,8 +1383,7 @@ static void copyToken (tokenInfo *const dest, tokenInfo *const src)
 	dest->type = src->type;
 	dest->keyword = src->keyword;
 	vStringCopy(dest->string, src->string);
-	vStringCopy(dest->scope, src->scope);
-	dest->scopeKind = src->scopeKind;
+	copyScope (dest, src);
 }
 
 static void skipArgumentListFull (tokenInfo *const token, collector *collector)
@@ -1404,11 +1439,16 @@ static langType getNamedLanguageFromToken (tokenInfo *const token)
 	return lang;
 }
 
-static void fillExtensionFields (tagEntryInfo *e, collector *signature, collector *typeref)
+static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref)
 {
-	if (signature->repr)
+	tagEntryInfo *e = getEntryInCorkQueue (corkIndex);
+
+	if (!e)
+		return;
+
+	if (signature && signature->repr && !vStringIsEmpty(signature->repr))
 		e->extensionFields.signature =  collectorStrdup (signature);
-	if (typeref->repr)
+	if (typeref && typeref->repr && !vStringIsEmpty(typeref->repr))
 	{
 		e->extensionFields.typeRef[0] = eStrdup ("typename");
 		e->extensionFields.typeRef[1] = collectorStrdup (typeref);
@@ -1610,24 +1650,27 @@ static void parseSubProgram (tokenInfo *const token)
 		if (isKeyword (token, KEYWORD_is) ||
 			isKeyword (token, KEYWORD_begin))
 		{
+			int r = CORK_NIL;
+			int fq = CORK_NIL;
 			addToScope(token, name->string, kind);
 			if (isType (name, TOKEN_IDENTIFIER) ||
 				isType (name, TOKEN_STRING) ||
 				isType (name, TOKEN_KEYWORD))
 			{
-				int fq = CORK_NIL;
-				int r = makeSqlTagFull (name, kind, &fq);
+				r = makeSqlTagFull (name, kind, &fq);
 
-				tagEntryInfo *e;
-				e = getEntryInCorkQueue (r);
-				if (e)
-					fillExtensionFields (e, &signature, &typeref);
-				e = getEntryInCorkQueue (fq);
-				if (e)
-					fillExtensionFields (e, &signature, &typeref);
+				fillExtensionFields (r, &signature, &typeref);
+				fillExtensionFields (fq, &signature, &typeref);
 			}
 
-			parseBlockFull (token, true, lang);
+			parseBlockFull (token, true, lang, name);
+			if (isCmdTerm (token))
+			{
+				if (r != CORK_NIL)
+					setTagEndLineToCorkEntry (r, token->lineNumber);
+				if (fq != CORK_NIL)
+					setTagEndLineToCorkEntry (fq, token->lineNumber);
+			}
 			vStringClear (token->scope);
 			token->scopeKind = SQLTAG_COUNT;
 		}
@@ -1853,10 +1896,8 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		   ! isKeyword (token, KEYWORD_end) &&
 		   ! isType (token, TOKEN_EOF))
 	{
-		keywordId stoppers [] = {
-			KEYWORD_begin,
-			KEYWORD_end,
-		};
+		int index = CORK_NIL;
+		int fq = CORK_NIL;
 
 		switch (token->keyword)
 		{
@@ -1870,19 +1911,58 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 			default:
 				if (isType (token, TOKEN_IDENTIFIER))
 				{
-					makeSqlTag (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE);
+					index = makeSqlTagFull (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE,
+										   &fq);
 				}
 				break;
 		}
-		findTokenOrKeywords (token, TOKEN_SEMICOLON, stoppers, ARRAY_SIZE (stoppers));
+
+		/* Fill typeref fields */
+		if (index != CORK_NIL)
+		{
+			collector typeref = { .repr = 0 };
+
+			collectorInit (&typeref, TOKEN_EOF);
+			readToken (token);
+			findTokenFull (token, &typeref,
+						   { TOKEN_SEMICOLON },
+						   { TOKEN_EQUAL },
+						   { TOKEN_COLON_EQUAL },
+						   { TOKEN_KEYWORD, KEYWORD_default },
+						   { TOKEN_KEYWORD, KEYWORD_begin },
+						   { TOKEN_KEYWORD, KEYWORD_end });
+			if (! (token->keyword == KEYWORD_begin
+				   || token->keyword == KEYWORD_end))
+			{
+				fillExtensionFields (index, NULL, &typeref);
+				fillExtensionFields (fq, NULL, &typeref);
+			}
+			collectorFini (&typeref);
+		}
+
+		findTokenFull (token, NULL,
+					   { TOKEN_SEMICOLON },
+					   { TOKEN_KEYWORD, KEYWORD_begin },
+					   { TOKEN_KEYWORD, KEYWORD_end });
 		if (isType (token, TOKEN_SEMICOLON))
 			readToken (token);
+	}
+}
+
+static void fillExtensionFieldsBatch (intArray *a, collector *signature, collector *typeref)
+{
+	for (unsigned int i = 0; i < intArrayCount (a); i++)
+	{
+		int index = intArrayItem (a, i);
+		fillExtensionFields (index, signature, typeref);
 	}
 }
 
 static void parseDeclareANSI (tokenInfo *const token, const bool local)
 {
 	tokenInfo *const type = newToken ();
+	copyScope (type, token);
+
 	/*
 	 * ANSI declares are of this format:
 	 *	 BEGIN
@@ -1923,7 +2003,36 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 		else if (isType (token, TOKEN_IDENTIFIER) ||
 				 isType (token, TOKEN_STRING))
 		{
-			makeSqlTag (token, local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE);
+			intArray *vs = intArrayNew ();
+
+			/* DECLARE name [, name] ... type [DEFAULT expr] */
+			const sqlKind kind = local? SQLTAG_LOCAL_VARIABLE: SQLTAG_VARIABLE;
+			int fq;
+			int index = makeSqlTagFull (token, kind, &fq);
+			intArrayAdd (vs, index);
+			intArrayAdd (vs, fq);
+			while (isType (type, TOKEN_COMMA))
+			{
+				readToken (token);
+				if (!isType (token, TOKEN_IDENTIFIER) && !isType (token, TOKEN_STRING))
+					break;
+				index = makeSqlTagFull (token, kind, &fq);
+				intArrayAdd (vs, index);
+				intArrayAdd (vs, fq);
+				readToken (type);
+			}
+
+			collector typeref = { .repr = 0 };
+			collectorInit (&typeref, TOKEN_EOF);
+			if (!isType (type, TOKEN_COMMA))
+				copyToken (token, type);
+			findTokenFull (token, &typeref,
+						   { TOKEN_SEMICOLON },
+						   { TOKEN_KEYWORD, KEYWORD_default });
+			fillExtensionFieldsBatch (vs, NULL, &typeref);
+			collectorFini (&typeref);
+
+			intArrayDelete (vs);
 		}
 		findToken (token, TOKEN_SEMICOLON);
 		readToken (token);
@@ -2283,7 +2392,7 @@ static void parseStatements (tokenInfo *const token, const bool exit_on_endif )
 
 static void parseBlock (tokenInfo *const token, const bool local)
 {
-	parseBlockFull (token, local, LANG_IGNORE);
+	parseBlockFull (token, local, LANG_IGNORE, NULL);
 }
 
 static void makeSqlTagForInternalFunction (tokenInfo *const token)
@@ -2296,7 +2405,8 @@ static void makeSqlTagForInternalFunction (tokenInfo *const token)
 	makeTagEntry (&foreignEntry);
 }
 
-static void parseBlockFull (tokenInfo *const token, const bool local, langType lang)
+static void parseBlockFull (tokenInfo *const token, const bool local, langType lang,
+							const tokenInfo *subprogramName)
 {
 	int promise = -1;
 
@@ -2408,26 +2518,16 @@ static void parseBlockFull (tokenInfo *const token, const bool local, langType l
 		}
 		token->begin_end_nest_lvl--;
 
-		/*
-		 * Read the next token (we will assume
-		 * it is the command delimiter)
-		 */
+		bool namedEnd = subprogramName && isKeyword (token, KEYWORD_end);
 		readToken (token);
 
-		/*
-		 * Check if the END block is terminated
-		 */
-		if (! isCmdTerm (token))
-		{
-			/*
-			 * Not sure what to do here at the moment.
-			 * I think the routine that calls parseBlock
-			 * must expect the next token has already
-			 * been read since it is possible this
-			 * token is not a command delimiter.
-			 */
-			/* findCmdTerm (token, false); */
-		}
+		/* PL/SQL permits the subprogram name between END and the delimiter. */
+		if (namedEnd && !isCmdTerm (token) &&
+			(isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_KEYWORD) ||
+			 isType (token, TOKEN_STRING)) &&
+			strcasecmp (vStringValue (subprogramName->string),
+						vStringValue (token->string)) == 0)
+			readToken (token);
 	}
 }
 
@@ -2604,6 +2704,7 @@ static bool parseIdAfterIfNotExists (tokenInfo *const name,
 
 static void parseTable (tokenInfo *const token)
 {
+	int index = CORK_NIL;
 	tokenInfo *const name = newToken ();
 	bool emitted = false;
 
@@ -2671,7 +2772,7 @@ static void parseTable (tokenInfo *const token)
 			(isType (name, TOKEN_KEYWORD)
 			 && (!isReservedWord (name))))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 			emitted = true;
 
 			vStringCopy(token->scope, name->string);
@@ -2688,7 +2789,7 @@ static void parseTable (tokenInfo *const token)
 	{
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
-			makeSqlTag (name, SQLTAG_TABLE);
+			index = makeSqlTag (name, SQLTAG_TABLE);
 		}
 	}
 
@@ -2699,7 +2800,7 @@ static void parseTable (tokenInfo *const token)
 		if (isType (name, TOKEN_IDENTIFIER))
 		{
 			if (!emitted)
-				makeSqlTag (name, SQLTAG_TABLE);
+				index = makeSqlTag (name, SQLTAG_TABLE);
 
 			if (isKeyword (token, KEYWORD_is))
 				readToken (token);
@@ -2712,7 +2813,11 @@ static void parseTable (tokenInfo *const token)
 			}
 		}
 	}
+
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
+
 	deleteToken (name);
 }
 
@@ -3070,14 +3175,17 @@ static void parseView (tokenInfo *const token)
 		readToken (token);
 	}
 
+	int index = CORK_NIL;
 	if (isKeyword (token, KEYWORD_is) &&
 		(isType (name, TOKEN_IDENTIFIER) ||
 		 isType (name, TOKEN_STRING)))
 	{
-		makeSqlTag (name, SQLTAG_VIEW);
+		index = makeSqlTag (name, SQLTAG_VIEW);
 	}
 
 	findCmdTerm (token, true);
+	if (index != CORK_NIL && isCmdTerm (token))
+		setTagEndLineToCorkEntry (index, token->lineNumber);
 
 	deleteToken (name);
 }
@@ -3392,10 +3500,36 @@ static void parseDatabase (tokenInfo *const token, enum eKeywordId keyword)
 	findCmdTerm (token, true);
 }
 
+static void parseSqliteAttach (tokenInfo *const token)
+{
+	readToken (token);
+	if (isKeyword (token, KEYWORD_database))
+		readToken (token);
+	if (!isType (token, TOKEN_STRING))
+		return;
+
+	readToken (token);
+	if (!isKeyword (token, KEYWORD_is))
+		return;
+
+	readIdentifier (token);
+	if ((isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_STRING)) &&
+		!vStringIsEmpty (token->string))
+	{
+		tokenInfo *const name = newToken ();
+		copyToken (name, token);
+		readToken (token);
+		if (isCmdTerm (token) || isType (token, TOKEN_EOF))
+			makeSqlTag (name, SQLTAG_SCHEMA);
+		deleteToken (name);
+	}
+}
+
 static void parseKeywords (tokenInfo *const token, enum eKeywordId precedingKeyword)
 {
 		switch (token->keyword)
 		{
+			case KEYWORD_attach:		parseSqliteAttach (token); break;
 			case KEYWORD_begin:			parseBlock (token, false); break;
 			case KEYWORD_inquiry_directive:
 				if (strcasecmp(vStringValue(token->string), "PLSQL_CCFLAGS") == 0)

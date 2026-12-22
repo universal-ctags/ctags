@@ -481,6 +481,8 @@ static optionDescription LongOptionDescription [] = {
  {1,1,"       Output list of flags which can be used in a multitable regex parser definition."},
  {1,1,"  --_list-operators"},
  {1,1,"       Output list of optscript operators."},
+ {1,1,"  --_list-paramdef-flags"},
+ {1,1,"       Output list of flags which can be used with --_paramdef option."},
  {1,1,"  --_list-roledef-flags"},
  {1,1,"       Output list of flags which can be used with --roledef option."},
  {1,0,""},
@@ -498,7 +500,7 @@ static optionDescription LongOptionDescription [] = {
  {0,0,"       Don't make tags file but just print the guessed language name for"},
  {0,0,"       input file."},
  {1,0,"  --quiet[=(yes|no)]"},
- {0,0,"       Don't print NOTICE class messages [no]."},
+ {1,0,"       Don't print NOTICE class messages [no]."},
  {1,0,"  --totals[=(yes|no|extra)]"},
  {1,0,"       Print statistics about input and tag files [no]."},
  {1,0,"  --verbose[=(yes|no)]"},
@@ -1568,7 +1570,6 @@ static void processListFeaturesOption(const char *const option CTAGS_ATTR_UNUSED
 			colprintLineAppendColumnCString (line, Features [i].name);
 			colprintLineAppendColumnCString (line, Features [i].description);
 		}
-
 	}
 
 	colprintTableSort (table, featureCompare);
@@ -2289,6 +2290,7 @@ defineListFunctionForOption (KinddefFlags, printKinddefFlags);
 defineListFunctionForOption (RoledefFlags, printRoledefFlags);
 defineListFunctionForOption (FielddefFlags, printFielddefFlags);
 defineListFunctionForOption (ExtradefFlags, printExtradefFlags);
+defineListFunctionForOption (ParamdefFlags, printParamdefFlags);
 
 defineListFunctionForOption (OutputFormats, printOutputFormats);
 
@@ -2990,10 +2992,10 @@ static void processMaxRecursionDepthOption (const char *const option, const char
 static void processPatternLengthLimit(const char *const option, const char *const parameter)
 {
 	if (parameter == NULL || parameter[0] == '\0')
-		error (FATAL, "A parameter is needed after \"%s\" option", option);
+		error (FATAL, "A positive integer is needed after --%s option", option);
 
 	if (!strToUInt(parameter, 0, &Option.patternLengthLimit))
-		error (FATAL, "-%s: Invalid pattern length limit", option);
+		error (FATAL, "Invalid pattern length limit: %s", parameter);
 }
 
 extern bool ptagMakePatternLengthLimit (ptagDesc *pdesc, langType language CTAGS_ATTR_UNUSED,
@@ -3104,6 +3106,7 @@ static parametricOption ParametricOptions [] = {
 	{ "_list-langdef-flags",    processListLangdefFlagsOption,  true,   STAGE_ANY },
 	{ "_list-mtable-regex-flags", processListMultitableRegexFlagsOption, true, STAGE_ANY },
 	{ "_list-operators",        processListOperators,           true,   STAGE_ANY },
+	{ "_list-paramdef-flags",   processListParamdefFlagsOption, true,   STAGE_ANY },
 	{ "_list-roledef-flags",    processListRoledefFlagsOption,  true,   STAGE_ANY },
 #ifdef DO_TRACING
 	{ "_trace",                 processTraceOption,             false,  STAGE_ANY },

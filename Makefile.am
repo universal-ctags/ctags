@@ -266,7 +266,7 @@ SUFFIXES += .pego
 
 PEGOF_FLAGS = -O all
 .peg.pego:
-	$(pegof_verbose)$(PEGOF) $(PEGOF_FLAGS) -o $(top_builddir)/peg/$(@F) -i "$<"
+	$(pegof_verbose)"$(PEGOF)" $(PEGOF_FLAGS) -o $(top_builddir)/peg/$(@F) -i "$<"
 .pego.c:
 	$(packcc_verbose)$(PACKCC) -o $(top_builddir)/peg/$(*F) $(top_builddir)/peg/$(<F)
 .pego.h:

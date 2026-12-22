@@ -15,6 +15,6 @@
 --_extradef-TEST=shortname,the named only narow scopes{version=10}
 
 
---_paramdef-TEST=debug,enable the debug features
+--_paramdef-TEST=debug,enable the debug features{version=7}
 
 --langdef=EXAMINE{base=TEST}{shared}

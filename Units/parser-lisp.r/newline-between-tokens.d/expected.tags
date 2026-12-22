@@ -1,0 +1,3 @@
+f	input.l	/^ f () 1)$/;"	f
+qualified	input.l	/^  qualified)$/;"	Y	definer:DEFWIDGET
+value	input.l	/^  (setf value) (new) new)$/;"	f
