@@ -37,4 +37,5 @@ SEE ALSO
 :ref:`ctags-lang-asm(7) <ctags-lang-asm(7)>`,
 :ref:`ctags-lang-c(7) <ctags-lang-c(7)>`,
 :ref:`ctags-lang-c++(7) <ctags-lang-c++(7)>`,
+:ref:`ctags-lang-cpreprocessor(7) <ctags-lang-cpreprocessor(7)>`,
 :ref:`ctags-lang-cuda(7) <ctags-lang-cuda(7)>`

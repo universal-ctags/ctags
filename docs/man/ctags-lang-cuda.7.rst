@@ -34,5 +34,6 @@ Change since "0.0"
 SEE ALSO
 --------
 :ref:`ctags(1) <ctags(1)>`,
+:ref:`ctags-lang-cpreprocessor(7) <ctags-lang-cpreprocessor(7)>`,
 :ref:`ctags-lang-ldscript(7) <ctags-lang-ldscript(7)>`,
 `The new C/C++ parser <https://docs.ctags.io/en/latest/parser-cxx.html>`_ (https://docs.ctags.io/en/latest/parser-cxx.html)
