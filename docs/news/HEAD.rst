@@ -25,6 +25,8 @@ Critical bug fixes
 
 Common enhancement
 ---------------------------------------------------------------------
+* In debugging builds, core input and tag traces from ``-d`` go to
+  standard error instead of being mixed into tags written to standard output.
 * Makes ``--_interactive=sandbox`` option work with musl libc.
 * Removes the temporary file used for writing tags to stdout (``-o -``
   and ``--_interactive``) right after creating it, so the file no

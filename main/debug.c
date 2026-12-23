@@ -42,8 +42,10 @@ extern void debugPrintf (
 
 	va_start (ap, format);
 	if (debug (level))
-		vprintf (format, ap);
-	fflush (stdout);
+	{
+		vfprintf (stderr, format, ap);
+		fflush (stderr);
+	}
 	va_end (ap);
 }
 
@@ -51,8 +53,8 @@ extern void debugPutc (const int level, const int c)
 {
 	if (debug (level)  &&  c != EOF)
 	{
-		putchar (c);
-		fflush (stdout);
+		fputc (c, stderr);
+		fflush (stderr);
 	}
 }
 
@@ -82,37 +84,37 @@ extern void debugEntry (const tagEntryInfo *const tag)
 			: tag->extensionFields.scopeLangType;
 		kindDefinition *scopeKindDef = getLanguageKind(lang,
 													   tag->extensionFields.scopeKindIndex);
-		printf ("<#%s%s:%s", scope, getTagKindName(tag), tag->name);
+		fprintf (stderr, "<#%s%s:%s", scope, getTagKindName(tag), tag->name);
 
 		if (tag->extensionFields.scopeKindIndex != KIND_GHOST_INDEX  &&
 				tag->extensionFields.scopeName != NULL)
-			printf (" [%s:%s]", scopeKindDef->name,
+			fprintf (stderr, " [%s:%s]", scopeKindDef->name,
 					tag->extensionFields.scopeName);
 
 		if (isFieldEnabled (FIELD_INHERITANCE) &&
 				tag->extensionFields.inheritance != NULL)
-			printf (" [inherits:%s]", tag->extensionFields.inheritance);
+			fprintf (stderr, " [inherits:%s]", tag->extensionFields.inheritance);
 
 		if (isFieldEnabled (FIELD_FILE_SCOPE) &&
 				tag->isFileScope && ! isInputHeaderFile ())
-			printf (" [file:]");
+			fputs (" [file:]", stderr);
 
 		if (isFieldEnabled (FIELD_ACCESS) &&
 				tag->extensionFields.access != NULL)
-			printf (" [access:%s]", tag->extensionFields.access);
+			fprintf (stderr, " [access:%s]", tag->extensionFields.access);
 
 		if (isFieldEnabled (FIELD_IMPLEMENTATION) &&
 				tag->extensionFields.implementation != NULL)
-			printf (" [imp:%s]", tag->extensionFields.implementation);
+			fprintf (stderr, " [imp:%s]", tag->extensionFields.implementation);
 
 		if (isFieldEnabled (FIELD_TYPE_REF) &&
 				tag->extensionFields.typeRef [0] != NULL  &&
 				tag->extensionFields.typeRef [1] != NULL)
-			printf (" [%s:%s]", tag->extensionFields.typeRef [0],
+			fprintf (stderr, " [%s:%s]", tag->extensionFields.typeRef [0],
 					tag->extensionFields.typeRef [1]);
 
-		printf ("#>");
-		fflush (stdout);
+		fputs ("#>", stderr);
+		fflush (stderr);
 	}
 }
 
