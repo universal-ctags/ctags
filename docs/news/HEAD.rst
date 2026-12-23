@@ -37,6 +37,8 @@ New and extended options and their flags
 New option: ``--describe-language=<language>``
 
     Prints the various aspects of the parser implementing the language.
+    The stack guard status is reported as ``unknown``, ``in-use``,
+    ``recursive-unguarded``, or ``no-recursion``.
 
 New column, VER in the output of ``--list-{kinds-full,roles,fields,extras,params,pseudo-tags}`` options
 

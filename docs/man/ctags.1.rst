@@ -1403,6 +1403,15 @@ Miscellaneous Options
 ``--describe-language=<language>``
 	Prints the various aspects of the parser implementing the language.
 
+	The ``stack guard:`` line reports one of the following values.
+
+	* ``unknown`` means the parser's status has not been classified.
+	* ``in-use`` means the parser uses the stack guard. It may still
+	  have recursive paths that do not use it.
+	* ``recursive-unguarded`` means the parser uses recursion and has
+	  no stack guard.
+	* ``no-recursion`` means the parser does not use recursion.
+
 	(since version 6.3.0)
 
 ``--help``

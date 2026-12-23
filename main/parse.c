@@ -5403,6 +5403,24 @@ extern unsigned int getLanguageVersionAge (const langType language)
 	return lang->versionAge;
 }
 
+static const char *const stackGuardStatusNames [] = {
+	[STACK_GUARD_UNKNOWN] = "unknown",
+	[STACK_GUARD_IN_USE] = "in-use",
+	[STACK_GUARD_RECURSIVE_UNGUARDED] = "recursive-unguarded",
+	[STACK_GUARD_NO_RECURSION] = "no-recursion",
+};
+
+extern const char *getLanguageStackGuardStatusName (const langType language)
+{
+	Assert (0 <= language && language < (int) LanguageCount);
+	size_t status = (size_t) LanguageTable [language].def->stackGuard;
+	if (status < ARRAY_SIZE (stackGuardStatusNames) && stackGuardStatusNames [status])
+		return stackGuardStatusNames [status];
+
+	AssertNotReached ();
+	return stackGuardStatusNames [STACK_GUARD_UNKNOWN];
+}
+
 /*
 *   Copyright (c) 2016, Szymon Tomasz Stefanek
 *
@@ -6216,6 +6234,8 @@ static parserDefinition *CTagsSelfTestParser (void)
 	def->kindTable = CTST_Kinds;
 	def->kindCount = KIND_COUNT;
 	def->parser = createCTSTTags;
+	/* Self-promises are processed by the loop in forcePromises(). */
+	def->stackGuard = STACK_GUARD_NO_RECURSION;
 	def->initialize = initCTST;
 	def->invisible = true;
 	def->useMemoryStreamInput = true;

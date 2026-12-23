@@ -3082,6 +3082,7 @@ extern parserDefinition *VParser (void)
 	def->kindCount = ARRAY_SIZE (VKinds);
 	def->extensions = extensions;
 	def->parser = findVTags;
+	def->stackGuard = STACK_GUARD_RECURSIVE_UNGUARDED;
 	def->initialize = initialize;
 	def->finalize = finalize;
 	def->selectLanguage  = selectors;

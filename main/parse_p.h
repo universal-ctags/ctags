@@ -83,6 +83,7 @@ extern kindDefinition* getLanguageKindForLetter (const langType language, char k
 extern roleDefinition* getLanguageRole(const langType language, int kindIndex, int roleIndex);
 extern unsigned int getLanguageVersionCurrent (const langType language);
 extern unsigned int getLanguageVersionAge (const langType language);
+extern const char *getLanguageStackGuardStatusName (const langType language);
 
 extern int defineLanguageKind (const langType language, kindDefinition *def,
 							   freeKindDefFunc freeKindDef);

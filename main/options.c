@@ -2408,6 +2408,7 @@ static void processDescribeLanguage(const char *const option,
 	printf("version: %u.%u\n",
 		   getLanguageVersionCurrent (language),
 		   getLanguageVersionAge (language));
+	printf("stack guard: %s\n", getLanguageStackGuardStatusName (language));
 
 	puts("");
 	puts("Mappings/rexprs");

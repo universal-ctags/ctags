@@ -70,6 +70,13 @@ typedef enum {
 	CORK_SYMTAB = (1 << 1),
 } corkUsage;
 
+typedef enum {
+	STACK_GUARD_UNKNOWN = 0,
+	STACK_GUARD_IN_USE,
+	STACK_GUARD_RECURSIVE_UNGUARDED,
+	STACK_GUARD_NO_RECURSION,
+} stackGuardStatus;
+
 /* optlib2c requires the declaration here. */
 enum scriptHook {
 	SCRIPT_HOOK_PRELUDE,
@@ -118,6 +125,7 @@ struct sParserDefinition {
 	parserFinalize finalize;       /* finalize routine, if needed */
 	simpleParser parser;           /* simple parser (common case) */
 	rescanParser parser2;          /* rescanning parser (unusual case) */
+	stackGuardStatus stackGuard;   /* defaults to STACK_GUARD_UNKNOWN */
 	selectLanguage* selectLanguage; /* may be used to resolve conflicts */
 	unsigned int method;           /* see METHOD_ definitions above */
 	unsigned int useCork;          /* bit fields of corkUsage */
