@@ -307,7 +307,8 @@ static bool parseRubyOperator (vString* name, const unsigned char** cp,
 /*
 * Emits a tag for the given 'name' of kind 'kind' at the current nesting.
 */
-static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName)
+static int emitRubyTagWithScope (vString* name, rubyKind kind, bool pushLevel, bool clearName,
+								 bool qualified)
 {
 	tagEntryInfo tag;
 	vString* scope;
@@ -336,7 +337,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 		parent_kind =  parent->kindIndex;
 
 	qualified_name = vStringValue (name);
-	unqualified_name = strrchr (qualified_name, SCOPE_SEPARATOR);
+	unqualified_name = qualified ? strrchr (qualified_name, SCOPE_SEPARATOR) : NULL;
 	if (unqualified_name && unqualified_name[1])
 	{
 		if (unqualified_name > qualified_name)
@@ -356,7 +357,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 
 	/* Don't fill the scope field for a tag entry representing
 	 * a global variable. */
-	if (unqualified_name[0] != '$'
+	if ((!qualified || unqualified_name[0] != '$')
 		&& vStringLength (scope) > 0) {
 		Assert (0 <= parent_kind &&
 				(size_t) parent_kind < (ARRAY_SIZE (RubyKinds)));
@@ -382,6 +383,11 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 	vStringDelete (scope);
 
 	return r;
+}
+
+static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName)
+{
+	return emitRubyTagWithScope (name, kind, pushLevel, clearName, true);
 }
 
 static int emitRubyTag (vString* name, rubyKind kind)
@@ -968,6 +974,26 @@ static void readAttrsAndEmitTags (const unsigned char **cp, const unsigned char 
 	vStringDelete (a);
 }
 
+/* The first argument of define_singleton_method is a name, not necessarily
+ * a literal. Do not emit part of an expression or an interpolated name. */
+static bool isLiteralMethodArgument (const unsigned char *start,
+									 const unsigned char *next, const unsigned char *end)
+{
+	if (*start == ':')
+		++start;
+	if (*start == '\'' || *start == '"')
+	{
+		for (const unsigned char *p = start + 1; p < next; ++p)
+		{
+			if (*p == '\\' || (*start == '"' && *p == '#' && p + 1 < next
+								&& (p[1] == '{' || p[1] == '@' || p[1] == '$')))
+				return false;
+		}
+	}
+	skipWhitespace (&next);
+	return *next == ')' || *next == ',' || *next == '{' || canMatchKeyword (&next, end, "do");
+}
+
 /*
  * The following patterns don't make a scope:
  * define_method (:name,...
@@ -1003,9 +1029,15 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 		++*cp;
 
 	skipWhitespace (cp);
+	const unsigned char *nameStart = *cp;
 	if (**cp == ':')
 	{
-		if (K_METHOD != parseIdentifier (cp, end, a, K_METHOD))
+		if (kind == K_SINGLETON && (*cp)[1] != '\'' && (*cp)[1] != '"')
+		{
+			++*cp;
+			parseIdentifier (cp, end, a, K_SINGLETON);
+		}
+		else if (K_METHOD != parseIdentifier (cp, end, a, K_METHOD))
 			vStringClear (a);
 	}
 	else if (**cp == '"' || **cp == '\'')
@@ -1015,11 +1047,12 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 		parseString (cp, b, a);
 	}
 
-	if (vStringLength (a) > 0)
+	if (vStringLength (a) > 0
+		&& (kind != K_SINGLETON || isLiteralMethodArgument (nameStart, *cp, end)))
 	{
 		bool pushLevel = false;
 		skipWhitespace (cp);
-		if (kind == K_METHOD
+		if ((kind == K_METHOD || kind == K_SINGLETON)
 			&& (**cp == ')'
 				 || strncmp((const char *)*cp, "do", 2) == 0)) {
 			if (**cp == ')')
@@ -1027,10 +1060,11 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 			pushLevel = true;
 		}
 
-		r = emitRubyTagFull (a, kind, pushLevel, false);
+		/* A literal singleton method name can contain a dot; it is not a receiver. */
+		r = emitRubyTagWithScope (a, kind, pushLevel, false, kind != K_SINGLETON);
 
 		/* If the name doesn't make a scope, fill the end: field of the tag. */
-		if (kind == K_METHOD && !pushLevel)
+		if ((kind == K_METHOD || kind == K_SINGLETON) && !pushLevel)
 		{
 			tagEntryInfo *e = getEntryInCorkQueue (r);
 			if (e)
@@ -1040,6 +1074,13 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 
 	vStringDelete (a);
 	return r;
+}
+
+static bool readDefinedMethod (const unsigned char **cp, const unsigned char *end, rubyKind kind)
+{
+	int r = readMethodAndEmitTags (cp, end, kind);
+	NestingLevel *nl = nestingLevelsGetCurrent (nesting);
+	return r != CORK_NIL && nl && r == nl->corkIndex;
 }
 
 static int readStringAndEmitTag (const unsigned char **cp, rubyKind kind, int role)
@@ -1361,15 +1402,10 @@ static void findRubyTags (void)
 		else if (canMatchKeywordWithAssign (&cp, lend, "alias_method"))
 			readMethodAndEmitTags (&cp, lend, K_ALIAS);
 		else if (canMatchKeywordWithAssign (&cp, lend, "define_method"))
-		{
-			int r = readMethodAndEmitTags (&cp, lend, K_METHOD);
-			/* "define_method(m)" makes a scope.
-			 * In that case, we know we will see '{' or 'do' soon.
-			 */
-			NestingLevel *nl = nestingLevelsGetCurrent (nesting);
-			if (nl && r == nl->corkIndex)
-				expect_separator = true;
-		}
+			expect_separator |= readDefinedMethod (&cp, lend, K_METHOD);
+		else if (canMatchKeywordWithAssign (&cp, lend, "define_singleton_method")
+				 || canMatchKeywordWithAssign (&cp, lend, "self.define_singleton_method"))
+			expect_separator |= readDefinedMethod (&cp, lend, K_SINGLETON);
 		else if ((canMatchKeywordWithAssign (&cp, lend, "private")
 				  || canMatchKeywordWithAssign (&cp, lend, "protected")
 				  || canMatchKeywordWithAssign (&cp, lend, "public")
@@ -1475,7 +1511,7 @@ static void findRubyTags (void)
 							 * "do" nor "{" is expected; a scope was not
 							 * pushed.
 							 */
-							|| ((e_scope->kindIndex == K_METHOD) &&
+							|| ((e_scope->kindIndex == K_METHOD || e_scope->kindIndex == K_SINGLETON) &&
 								!e_scope->placeholder)))
 				/* Class.new() ... was found but "do" or `{' is not
 				 * found at the end; no block is made. Let's
