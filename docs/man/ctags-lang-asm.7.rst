@@ -185,4 +185,5 @@ SEE ALSO
 --------
 :ref:`ctags(1) <ctags(1)>`,
 :ref:`ctags-lang-asm(7) <ctags-lang-asm(7)>`,
+:ref:`ctags-lang-cpreprocessor(7) <ctags-lang-cpreprocessor(7)>`,
 Info entries for GNU assembler
