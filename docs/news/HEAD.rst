@@ -89,6 +89,12 @@ JavaScript:
       ``if (i-- < n)`` or ``half = n++ / 2``, started a JSX element or a
       regular expression.  Definitions after it could be missing from the
       tags file.
+    * Skip default values in destructuring patterns, as in
+      ``var {c = {a: 1}} = o;`` or ``var [x = [a, 2], y] = o;``.  An object
+      or array literal used as a default value was parsed as a part of the
+      pattern, which made bogus variable tags such as ``1`` and ``a``.
+      Definitions after such a pattern could also be missing from the tags
+      file.
     * Parse a class expression passed as a call argument or placed in an
       array, as in ``customElements.define("x-a", class extends HTMLElement
       {})``, as a class.  It used to be read as an object literal, so its
