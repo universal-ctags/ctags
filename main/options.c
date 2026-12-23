@@ -86,6 +86,11 @@
 	} while (0)
 
 /*
+*   Function declarations
+*/
+static char *makePatternLengthLimitHelpDescription (const char *template);
+
+/*
 *   Data declarations
 */
 
@@ -98,6 +103,7 @@ typedef struct sOptionDescription {
 	int usedByEtags;
 	int experimentalOption;
 	const char *description;
+	char *(*descriptionNew) (const char *template);
 } optionDescription;
 
 typedef void (*parametricOptionHandler) (const char *const option, const char *const parameter);
@@ -334,7 +340,8 @@ static optionDescription LongOptionDescription [] = {
  {1,0,"  --kinds-(<LANG>|all)=[+|-](<kinds>|*)"},
  {1,0,"       Enable/disable tag <kinds> for language <LANG>."},
  {0,0,"  --pattern-length-limit=<N>"},
- {0,0,"      Cutoff patterns of tag entries after <N> characters. Disable by setting to 0. [96]"},
+ {0,0,"      Cutoff patterns of tag entries after <N> characters. Disable by setting to 0. [%u]",
+  makePatternLengthLimitHelpDescription },
  {0,0,"  --pseudo-tags=[+|-](<pseudo-tag>|*)"},
  {0,0,"       Enable/disable emitting pseudo tag named <pseudo-tag>."},
  {0,0,"       if '*' is given, enable emitting all pseudo tags."},
@@ -1652,9 +1659,19 @@ static void processHelpOptionCommon (
 	int i;
 	for (i = 0 ; LongOptionDescription [i].description != NULL ; ++i)
 	{
-		if ((! Option.etags || LongOptionDescription [i].usedByEtags)
-			&& (! LongOptionDescription [i].experimentalOption || includingExperimentalOptions))
-			puts (LongOptionDescription [i].description);
+		optionDescription *longopt = LongOptionDescription + i;
+		if ((! Option.etags || longopt->usedByEtags)
+			&& (! longopt->experimentalOption || includingExperimentalOptions))
+		{
+			if (longopt->descriptionNew)
+			{
+				char *desc = longopt->descriptionNew (longopt->description);
+				puts (desc);
+				eFree (desc);
+			}
+			else
+				puts (longopt->description);
+		}
 	}
 }
 
@@ -2987,6 +3004,15 @@ static void processMaxRecursionDepthOption (const char *const option, const char
 		error (FATAL, "-%s: Invalid maximum recursion depth", option);
 
 	Option.maxRecursionDepth = atol(parameter);
+}
+
+static char *makePatternLengthLimitHelpDescription (const char *template)
+{
+	char *str = NULL;
+	asprintf (&str, template, Option.patternLengthLimit);
+	if (str == NULL)
+		error (FATAL, "out of memory");
+	return str;
 }
 
 static void processPatternLengthLimit(const char *const option, const char *const parameter)
