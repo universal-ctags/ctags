@@ -71,6 +71,13 @@ This makes it possible to keep the original source directory clean.
 
 See also `tmain_run` and `tmain_compare` functions in `misc/units`.
 
+Use the built-in ``CTagsSelfTest`` parser when a test needs to exercise
+the implementation of a language-specific option such as ``--kinds-<LANG>``.
+Use ``CTagsSelfTest`` in place of ``<LANG>``, and pass
+``--language-force=CTagsSelfTest`` if the test needs to parse an input file.
+The parser is for writing test cases only. It is hidden from
+``--list-languages`` and is unsuitable for indexing source code.
+
 If run.sh exits with code 77, the test case is skipped.
 The output to stdout is captured and printed as the reason
 of skipping.
