@@ -70,6 +70,11 @@ TOML and Cargo:
     * Support TOML 1.1 escapes, times with optional seconds, and multiline
       inline tables with optional trailing commas.
 
+GDScript:
+
+    * Record a quoted script path and an optional inner class in inheritance
+      tags, as in ``extends "base.gd".Nested``.
+
 JavaScript:
 
     * A new field "properties" was added to indicate that a field or
