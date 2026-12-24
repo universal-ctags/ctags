@@ -17,6 +17,7 @@ About TEST language
 =======================================================
 enabled: yes
 version: 10.9
+stack guard: unknown
 
 Mappings/rexprs
 -------------------------------------------------------

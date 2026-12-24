@@ -3927,6 +3927,7 @@ extern parserDefinition* JavaScriptParser (void)
 	def->fieldTable = JsFields;
 	def->fieldCount = ARRAY_SIZE (JsFields);
 	def->parser		= findJsTags;
+	def->stackGuard = STACK_GUARD_RECURSIVE_UNGUARDED;
 	def->initialize = initialize;
 	def->finalize   = finalize;
 	def->keywordTable = JsKeywordTable;

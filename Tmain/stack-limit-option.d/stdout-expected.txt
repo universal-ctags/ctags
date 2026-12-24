@@ -1,0 +1,3 @@
+zero restores the default
+a value above the default is capped with a warning
+a negative value is rejected

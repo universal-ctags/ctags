@@ -1,0 +1,3 @@
+CTagsSelfTest: stack guard: no-recursion
+V: stack guard: in-use
+JavaScript: stack guard: recursive-unguarded

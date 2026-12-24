@@ -42,6 +42,9 @@ typedef void (*parserInitialize) (langType language);
 typedef void (*initStatistics) (langType language);
 typedef void (*printStatistics) (langType langType);
 
+/* Used in the stack guard. */
+typedef void (*discardInputFn) (void *);
+
 /* Per language finalizer is called anytime when ctags exits.
    (Exceptions are a kind of options are given when invoked. Here
    options are: --version, --help, --list-*, and so on.)
@@ -69,6 +72,13 @@ typedef enum {
 	CORK_QUEUE  = (1 << 0),
 	CORK_SYMTAB = (1 << 1),
 } corkUsage;
+
+typedef enum {
+	STACK_GUARD_UNKNOWN = 0,
+	STACK_GUARD_IN_USE,
+	STACK_GUARD_RECURSIVE_UNGUARDED,
+	STACK_GUARD_NO_RECURSION,
+} stackGuardStatus;
 
 /* optlib2c requires the declaration here. */
 enum scriptHook {
@@ -118,6 +128,7 @@ struct sParserDefinition {
 	parserFinalize finalize;       /* finalize routine, if needed */
 	simpleParser parser;           /* simple parser (common case) */
 	rescanParser parser2;          /* rescanning parser (unusual case) */
+	stackGuardStatus stackGuard;   /* defaults to STACK_GUARD_UNKNOWN */
 	selectLanguage* selectLanguage; /* may be used to resolve conflicts */
 	unsigned int method;           /* see METHOD_ definitions above */
 	unsigned int useCork;          /* bit fields of corkUsage */
@@ -157,6 +168,8 @@ struct sParserDefinition {
 
 	initStatistics initStats;
 	printStatistics printStats;
+
+	discardInputFn discardInput;
 
 	/* used internally */
 	langType id;		    /* id assigned to language */
@@ -223,5 +236,8 @@ extern void anonConcatFull   (vString *buffer, langType lang, int kind);
 extern vString *anonGenerateNewFull (const char *prefix, langType lang, int kind);
 #define anonGenerateNew(P,K) anonGenerateNewFull((P), LANG_AUTO, (K))
 extern void anonHashString (const char *filename, char buf[9]);
+
+/* Return false if unsafe. */
+extern bool stackGuardCheck (void *dataForDiscardFunc);
 
 #endif  /* CTAGS_MAIN_PARSE_H */

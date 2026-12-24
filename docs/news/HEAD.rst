@@ -34,9 +34,16 @@ Common enhancement
 New and extended options and their flags
 ---------------------------------------------------------------------
 
+New option: ``--stack-limit=<bytes>``
+
+    Limits stack usage in parsers that support the stack guard.
+    The V parser uses the stack guard.
+
 New option: ``--describe-language=<language>``
 
     Prints the various aspects of the parser implementing the language.
+    The stack guard status is reported as ``unknown``, ``in-use``,
+    ``recursive-unguarded``, or ``no-recursion``.
 
 New column, VER in the output of ``--list-{kinds-full,roles,fields,extras,params,pseudo-tags}`` options
 
