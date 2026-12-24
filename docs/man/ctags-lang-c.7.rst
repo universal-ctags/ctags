@@ -20,33 +20,6 @@ DESCRIPTION
 -----------
 This man page gathers random notes about tagging C source code.
 
-EXPANDING MACROS DEFINED IN THE INPUT FILE
-------------------------------------------
-The experimental ``--param-CPreProcessor._expand=1`` option expands
-macros defined in the same input file. The parser uses macro
-definition tags to obtain the macro definitions, so the following
-kind and fields must remain enabled for expansion to work:
-
-* ``--kinds-C=+d`` (macro definitions)
-* ``--fields=+{signature}`` (macro parameters)
-* ``--fields-C=+{macrodef}`` (macro replacement text)
-
-Macro definition tags in non-header files are also marked as file
-scope. Keep the ``fileScope`` extra enabled when processing such files.
-
-For example:
-
-.. code-block:: console
-
-   $ ctags --param-CPreProcessor._expand=1 \
-       --kinds-C=+d --fields=+'{signature}' --fields-C=+'{macrodef}' \
-       --extras=+'{fileScope}' -o - input.c
-
-Disabling these settings to hide macro tags or their fields can
-therefore prevent tags from being extracted from macro invocations.
-See the C/C++ parser documentation linked below for the limitations
-of this experimental feature.
-
 VERSIONS
 --------
 
