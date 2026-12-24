@@ -205,11 +205,11 @@ trimIdentifier (enum rakuKind kind, const char **ps, int len)
     const char *s = *ps;
     /* Trim the front if possible: */
     s += (kindMayHaveMethodPrefix & (1 << kind)) &&
-         validMethodPrefix[(int)*s];
+         validMethodPrefix[(unsigned char)*s];
     /* Record the start of identifier: */
     *ps = s;
     /* Continuous string of valid characters: */
-    while (s < end && validRakuIdentifier[(int)*s])
+    while (s < end && validRakuIdentifier[(unsigned char)*s])
         ++s;
     /* sub multi infix:<...>        -- we want the "infix" only */
     while (s - *ps > 0 && ':' == s[-1])
