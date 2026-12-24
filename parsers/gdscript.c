@@ -703,24 +703,24 @@ static bool skipOverPair (tokenInfo *const token, int tOpen, int tClose,
 	return token->type == tClose;
 }
 
-static void readQualifiedName (tokenInfo *const nameToken)
+static void readQualifiedName (tokenInfo *const nameToken, bool allowScriptPath)
 {
 	readToken (nameToken);
 
-	if (nameToken->type == TOKEN_IDENTIFIER ||
-		nameToken->type == '.')
+	if (nameToken->type == TOKEN_IDENTIFIER || nameToken->type == '.' ||
+		(allowScriptPath && nameToken->type == TOKEN_STRING))
 	{
 		vString *qualifiedName = vStringNew ();
 		tokenInfo *token = newToken ();
 
-		while (nameToken->type == TOKEN_IDENTIFIER ||
-			   nameToken->type == '.')
+		do
 		{
 			vStringCat (qualifiedName, nameToken->string);
 			copyToken (token, nameToken);
 
 			readToken (nameToken);
 		}
+		while (nameToken->type == TOKEN_IDENTIFIER || nameToken->type == '.');
 		/* put the last, non-matching, token back */
 		ungetToken (nameToken);
 
@@ -883,7 +883,7 @@ static bool parseClassOrDef (tokenInfo *const token,
 	}
 	else if (token->type == TOKEN_KEYWORD && token->keyword == KEYWORD_extends)
 	{
-		readToken (token);
+		readQualifiedName (token, true);
 		if (token->type == TOKEN_IDENTIFIER)
 		{
 			makeSimpleGDScriptRefTag (token, K_CLASS, GDSCRIPT_CLASS_EXTENDED, XTAG_UNKNOWN);
@@ -1038,7 +1038,7 @@ static bool parseClassName (tokenInfo *const token)
 		if (token->type == TOKEN_KEYWORD
 			&& token->keyword == KEYWORD_extends)
 		{
-			readToken (token);
+			readQualifiedName (token, true);
 			if (token->type == TOKEN_IDENTIFIER)
 			{
 				makeSimpleGDScriptRefTag (token, K_CLASS,
@@ -1074,7 +1074,7 @@ static bool parseExtends (tokenInfo *const token)
 {
 	if (token->keyword == KEYWORD_extends)
 	{
-		readQualifiedName (token);
+		readQualifiedName (token, true);
 		if (token->type == TOKEN_IDENTIFIER)
 		{
 			makeSimpleGDScriptRefTag (token, K_CLASS, GDSCRIPT_CLASS_EXTENDED, XTAG_UNKNOWN);
@@ -1331,7 +1331,7 @@ static void findGDScriptTags (void)
 				 GDScriptFields[F_ANNOTATIONS].enabled)
 		{
 			/* collect decorators */
-			readQualifiedName (token);
+			readQualifiedName (token, false);
 			if (token->type != TOKEN_IDENTIFIER
 				&& (token->keyword != KEYWORD_modifier))
 				readNext = false;
