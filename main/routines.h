@@ -60,6 +60,7 @@ extern int strnuppercmp (const char *s1, const char *s2, size_t n);
 extern char* strrstr (const char *str, const char *substr);
 extern char* eStrdup (const char* str);
 extern char* eStrndup (const char* str, size_t len);
+extern int xAsprintf (char **strp, const char *fmt, ...) CTAGS_ATTR_PRINTF (2, 3);
 extern void toLowerString (char* str);
 extern void toUpperString (char* str);
 extern char* newLowerString (const char* str);

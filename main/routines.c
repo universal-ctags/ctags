@@ -13,6 +13,7 @@
 #include "general.h"  /* must always come first */
 
 #include <stdlib.h>  /* to declare malloc (), realloc (), mbcs() */
+#include <stdarg.h>
 #include <ctype.h>
 #include <string.h>
 #include <stdio.h>  /* to declare tempnam(), and SEEK_SET (hopefully) */
@@ -324,6 +325,53 @@ extern char* eStrndup (const char* str, size_t len)
 	strncpy (result, str, len);
 	result [len] = '\0';
 	return result;
+}
+
+/* Some versions of MinGW are missing _vscprintf's declaration, although they
+ * still provide the symbol in the import library.
+ */
+#ifdef __MINGW32__
+_CRTIMP int _vscprintf(const char *format, va_list argptr);
+#endif
+
+#ifndef va_copy
+#define va_copy(dest, src) (dest = src)
+#endif
+
+extern int xAsprintf (char **strp, const char *fmt, ...)
+{
+	va_list args;
+	va_list args_copy;
+	int length;
+	size_t size;
+
+	va_start (args, fmt);
+	va_copy (args_copy, args);
+
+#ifdef _WIN32
+	/* We need to use _vscprintf to calculate the length as vsnprintf returns -1
+	 * if the number of characters to write is greater than count.
+	 */
+	length = _vscprintf (fmt, args_copy);
+#else
+	char dummy;
+	length = vsnprintf (&dummy, sizeof dummy, fmt, args_copy);
+#endif
+
+	va_end (args_copy);
+
+	if (length < 0)
+	{
+		va_end (args);
+		error (FATAL, "failed to format string");
+	}
+
+	size = (size_t) length + 1;
+	*strp = xMalloc (size, char);
+	vsnprintf (*strp, size, fmt, args);
+	va_end (args);
+
+	return length;
 }
 
 extern void toLowerString (char* str)
