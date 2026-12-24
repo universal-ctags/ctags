@@ -13,7 +13,7 @@ Message3	input.proto	/^message Message3 {$/;"	kind:message	package:TestPackage	e
 field5	input.proto	/^    required Message2.NestedMessage field5 = 5;$/;"	kind:field	message:TestPackage.Message3	typeref:typename:Message2.NestedMessage
 field6	input.proto	/^    required .TestPackage.Message2.Enum1 field6 = 6;$/;"	kind:field	message:TestPackage.Message3	typeref:typename:.TestPackage.Message2.Enum1
 Message3	input.proto	/^extend Message3 {$/;"	kind:message	package:TestPackage	end:65
-field7	input.proto	/^    optional Message2 . NestedMessage field7 = 7;$/;"	kind:field	message:TestPackage.Message3	typeref:typename:Message2.NestedMessage
-field8	input.proto	/^    repeated int32 field8 = 8 [packed=true];$/;"	kind:field	message:TestPackage.Message3	typeref:typename:int32
+field7	input.proto	/^    optional Message2 . NestedMessage field7 = 7;$/;"	kind:field	package:TestPackage	typeref:typename:Message2.NestedMessage
+field8	input.proto	/^    repeated int32 field8 = 8 [packed=true];$/;"	kind:field	package:TestPackage	typeref:typename:int32
 Service1	input.proto	/^service Service1 {$/;"	kind:service	package:TestPackage	end:69
 Method1	input.proto	/^    rpc Method1(Message1) returns(Message2);$/;"	kind:rpc	service:TestPackage.Service1	typeref:typename:Message2	signature:Message1

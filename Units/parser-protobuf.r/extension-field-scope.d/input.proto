@@ -1,0 +1,16 @@
+syntax = "proto2";
+package demo;
+
+message Target {
+  extensions 100 to max;
+}
+
+message Container {
+  extend Target {
+    optional group Details = 100 {
+      optional string label = 1;
+    }
+    optional int32 after_group = 101;
+  }
+  optional bool ordinary = 1;
+}

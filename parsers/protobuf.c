@@ -568,6 +568,20 @@ static void parseSyntax (void)
 	}
 }
 
+/* The extend reference tracks the block's braces but is not the lexical
+ * parent of its fields.  Keep the original parent until a group field
+ * closes, so its closing brace still returns to the extend block. */
+static void finishExtensionField (tagEntryInfo *e)
+{
+	if (e && e->kindIndex == PK_FIELD)
+	{
+		tagEntryInfo *scope = getEntryInCorkQueue (e->extensionFields.scopeIndex);
+		if (scope && scope->kindIndex == PK_MESSAGE
+			&& isRoleAssigned (scope, R_MESSAGE_EXTENSION))
+			e->extensionFields.scopeIndex = scope->extensionFields.scopeIndex;
+	}
+}
+
 static void findProtobufTags0 (bool oneshot, int originalScopeCorkIndex)
 {
 	int scopeCorkIndex = originalScopeCorkIndex;
@@ -639,8 +653,11 @@ static void findProtobufTags0 (bool oneshot, int originalScopeCorkIndex)
 			{
 				scopeCorkIndex = e->extensionFields.scopeIndex;
 				setTagEndLine (e, getInputLineNumber ());
+				finishExtensionField (e);
 			}
 		}
+		else if (corkIndex != CORK_NIL)
+			finishExtensionField (getEntryInCorkQueue (corkIndex));
 		nextToken ();
 
 		if (oneshot && scopeCorkIndex == originalScopeCorkIndex)

@@ -1,0 +1,7 @@
+demo	input.proto	/^package demo;$/;"	p
+Target	input.proto	/^message Target {$/;"	m	package:demo	end:6
+Container	input.proto	/^message Container {$/;"	m	package:demo	end:16
+Details	input.proto	/^    optional group Details = 100 {$/;"	f	message:demo.Container	typeref:typename:group	end:12
+label	input.proto	/^      optional string label = 1;$/;"	f	field:demo.Container.Details	typeref:typename:string
+after_group	input.proto	/^    optional int32 after_group = 101;$/;"	f	message:demo.Container	typeref:typename:int32
+ordinary	input.proto	/^  optional bool ordinary = 1;$/;"	f	message:demo.Container	typeref:typename:bool

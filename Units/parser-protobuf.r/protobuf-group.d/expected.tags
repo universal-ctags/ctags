@@ -36,15 +36,15 @@ OtherBase	input.proto	/^message OtherBase {$/;"	m	package:my.test	roles:def	end:
 name	input.proto	/^  optional string name = 1;$/;"	f	message:my.test.OtherBase	typeref:typename:string	roles:def
 ReplyExtensions	input.proto	/^message ReplyExtensions {$/;"	m	package:my.test	roles:def	end:116
 Reply	input.proto	/^  extend Reply {$/;"	m	message:my.test.ReplyExtensions	roles:extension	end:112
-time	input.proto	/^    optional double time = 101;$/;"	f	message:my.test.ReplyExtensions.Reply	typeref:typename:double	roles:def
-carrot	input.proto	/^    optional ReplyExtensions carrot = 105;$/;"	f	message:my.test.ReplyExtensions.Reply	typeref:typename:ReplyExtensions	roles:def
+time	input.proto	/^    optional double time = 101;$/;"	f	message:my.test.ReplyExtensions	typeref:typename:double	roles:def
+carrot	input.proto	/^    optional ReplyExtensions carrot = 105;$/;"	f	message:my.test.ReplyExtensions	typeref:typename:ReplyExtensions	roles:def
 OtherBase	input.proto	/^  extend OtherBase {$/;"	m	message:my.test.ReplyExtensions	roles:extension	end:115
-donut	input.proto	/^    optional ReplyExtensions donut = 101;$/;"	f	message:my.test.ReplyExtensions.OtherBase	typeref:typename:ReplyExtensions	roles:def
+donut	input.proto	/^    optional ReplyExtensions donut = 101;$/;"	f	message:my.test.ReplyExtensions	typeref:typename:ReplyExtensions	roles:def
 OtherReplyExtensions	input.proto	/^message OtherReplyExtensions {$/;"	m	package:my.test	roles:def	end:120
 key	input.proto	/^  optional int32 key = 1;$/;"	f	message:my.test.OtherReplyExtensions	typeref:typename:int32	roles:def
 Reply	input.proto	/^extend Reply {$/;"	m	package:my.test	roles:extension	end:127
-tag	input.proto	/^  optional string tag = 103;$/;"	f	message:my.test.Reply	typeref:typename:string	roles:def
-donut	input.proto	/^  optional OtherReplyExtensions donut = 106;$/;"	f	message:my.test.Reply	typeref:typename:OtherReplyExtensions	roles:def
+tag	input.proto	/^  optional string tag = 103;$/;"	f	package:my.test	typeref:typename:string	roles:def
+donut	input.proto	/^  optional OtherReplyExtensions donut = 106;$/;"	f	package:my.test	typeref:typename:OtherReplyExtensions	roles:def
 OldReply	input.proto	/^message OldReply {$/;"	m	package:my.test	roles:def	end:133
 Communique	input.proto	/^message Communique {$/;"	m	package:my.test	roles:def	end:155
 make_me_cry	input.proto	/^  optional bool make_me_cry = 1;$/;"	f	message:my.test.Communique	typeref:typename:bool	roles:def
