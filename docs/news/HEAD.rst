@@ -168,6 +168,8 @@ QemuHX:
 Go:
 
     * Add ``receiver`` field to ``func`` kind tags.
+    * Fix a bug in ``type ( ... )`` declarations: the types after an alias were
+      tagged as aliases, without their members and methods.
 
 Rust:
 
