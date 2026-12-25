@@ -12,6 +12,7 @@
  */
 #include "general.h"        /* must always come first */
 
+#include "collector.h"
 #include "debug.h"
 #include "entry.h"
 #include "keyword.h"
@@ -88,11 +89,6 @@ typedef struct sTokenInfo {
 	MIOPos filePosition;		/* file position of line containing name */
 	int c;						/* Used in AppendTokenToVString */
 } tokenInfo;
-
-typedef struct sCollector {
-	vString *str;
-	size_t last_len;
-} collector;
 
 /*
 *   DATA DEFINITIONS
@@ -289,67 +285,23 @@ static void parseIdentifier (vString *const string, const int firstChar)
 	ungetcToInputFile (c);		/* always unget, LF might add a semicolon */
 }
 
-static bool collectorIsEmpty(const collector *collector)
+static void goCollectorPut (collector *collector, char c)
 {
-	return !vStringLength(collector->str);
-}
-
-static bool collectorCanAppend (const collector *collector,
-								size_t n_to_append)
-{
-	size_t current_len = vStringLength (collector->str);
-	if (current_len >= MAX_COLLECTOR_LENGTH)
-		return false;
-	if (n_to_append == 0)
-		return true;
-	if (n_to_append > MAX_COLLECTOR_LENGTH)
-		return false;
-	return n_to_append <= MAX_COLLECTOR_LENGTH - current_len;
-}
-
-static void collectorPut (collector *collector, char c)
-{
-	if ((vStringLength(collector->str) > 2)
-		&& strcmp (vStringValue (collector->str) + (vStringLength(collector->str) - 3),
+	if ((vStringLength(collector->repr) > 2)
+		&& strcmp (vStringValue (collector->repr) + (vStringLength(collector->repr) - 3),
 				  "...") == 0
 		&& c == ' ')
 		return;
 
-	if (vStringLength(collector->str) > 0)
+	if (vStringLength(collector->repr) > 0)
 	{
-		if (vStringLast(collector->str) == '(' && c == ' ')
+		if (vStringLast(collector->repr) == '(' && c == ' ')
 			return;
-		if (vStringLast(collector->str) == ' ' && c == ')')
-			vStringChop(collector->str);
+		if (vStringLast(collector->repr) == ' ' && c == ')')
+			vStringChop(collector->repr);
 	}
 
-	if (!collectorCanAppend (collector, 1))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringPut (collector->str, c);
-}
-
-static void collectorCatS (collector *collector, const char *cstr)
-{
-	size_t cstr_len = strlen (cstr);
-	if (cstr_len == 0)
-		return;
-
-	if (!collectorCanAppend (collector, cstr_len))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringNCatSUnsafe (collector->str, cstr, cstr_len);
-}
-
-static void collectorCat (collector *collector, const vString *str)
-{
-	if (!collectorCanAppend (collector, vStringLength (str)))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringCat (collector->str, str);
+	collectorPut (collector, c);
 }
 
 static void collectorAppendToken (collector *collector, const tokenInfo *const token)
@@ -363,41 +315,25 @@ static void collectorAppendToken (collector *collector, const tokenInfo *const t
 		if (!collectorCanAppend (collector,
 								 vStringLength (token->string) + 2))
 			return;
-		collector->last_len = vStringLength (collector->str);
-		vStringPut(collector->str, '`');
-		vStringCat(collector->str, token->string);
-		vStringPut(collector->str, '`');
+		collector->lastLen = vStringLength (collector->repr);
+		vStringPut(collector->repr, '`');
+		vStringCat(collector->repr, token->string);
+		vStringPut(collector->repr, '`');
 	}
 	else if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		collectorCat (collector, token->string);
 	else if (token->type == TOKEN_3DOTS)
 	{
-		if ((vStringLength (collector->str) > 0)
-			&& vStringLast(collector->str) != ' ')
-			collectorPut (collector, ' ');
+		if ((vStringLength (collector->repr) > 0)
+			&& vStringLast(collector->repr) != ' ')
+			goCollectorPut (collector, ' ');
 		collectorCatS (collector, "...");
 	}
 	else if (token->c != EOF)
-		collectorPut (collector, token->c);
+		goCollectorPut (collector, token->c);
 }
 
-static void collectorTruncate (collector *collector, bool dropLast)
-{
-	if (dropLast)
-		vStringTruncate (collector->str, collector->last_len);
-
-	vStringStripLeading (collector->str);
-	vStringStripTrailing (collector->str);
-}
-
-static void collectorReset (collector *collector)
-{
-	if (collector->str)
-		vStringClear (collector->str);
-	collector->last_len = 0;
-}
-
-#define COLLECTOR(VSTR) { .str = VSTR, .last_len = 0, }
+#define COLLECTOR(VSTR) { .repr = VSTR, .lastLen = 0, .lenLimit = MAX_COLLECTOR_LENGTH, .xdata = TOKEN_NONE, .initial_xdata = TOKEN_NONE, }
 
 static void readTokenFull (tokenInfo *const token, collector *collector)
 {
@@ -430,7 +366,7 @@ getNextChar:
 		if (collector && whitespace && firstWhitespace)
 		{
 			firstWhitespace = false;
-			collectorPut (collector, ' ');
+			goCollectorPut (collector, ' ');
 		}
 	}
 	while (whitespace);
@@ -910,7 +846,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		skipType (token, &collector);
 
 		// Neither "{" nor " {".
-		if (!(isType (token, TOKEN_OPEN_CURLY) && collector.last_len < 2))
+		if (!(isType (token, TOKEN_OPEN_CURLY) && collector.lastLen < 2))
 		{
 			collectorTruncate(&collector, isType (token, TOKEN_OPEN_CURLY));
 			if (e)
@@ -968,7 +904,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 	collector term = COLLECTOR (buf);
 
 	if (!collectorIsEmpty (inherits))
-		collectorPut (inherits, ',');
+		goCollectorPut (inherits, ',');
 	if (headToken)
 		collectorAppendToken (&term, headToken);
 
@@ -987,7 +923,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 		if (!isType (token, TOKEN_PIPE))
 			break;
 
-		collectorPut (inherits, '|');
+		goCollectorPut (inherits, '|');
 		collectorReset (&term);
 		readToken (token);
 	}
@@ -1028,14 +964,14 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				collector rcol = COLLECTOR (NULL);
 
 				// Parameters
-				collectorPut (&pcol, '(');
+				goCollectorPut (&pcol, '(');
 				skipToMatched (token, &pcol);
 				collectorTruncate(&pcol, true);
 
 				if (!isType (token, TOKEN_SEMICOLON))
 				{
 					rbuf = vStringNew ();
-					rcol.str = rbuf;
+					rcol.repr = rbuf;
 
 					collectorAppendToken (&rcol, token);
 					skipType (token, &rcol);

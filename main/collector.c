@@ -14,6 +14,8 @@
 #include "collector.h"
 #include "routines.h"
 
+#include <string.h>
+
 /*
 *   FUNCTION DEFINITIONS
 */
@@ -22,7 +24,9 @@ void collectorInit (collector *collector, int xdata)
 {
 	collector->repr = vStringNew ();
 	collector->lastLen = 0;
+	collector->lenLimit = 0;
 	collector->xdata = xdata;
+	collector->initial_xdata = xdata;
 }
 
 void collectorFini (collector *collector)
@@ -38,26 +42,82 @@ void collectorStamp (collector *collector, int xdata)
 
 char *collectorStrdup (collector *collector)
 {
-
 	return eStrdup (vStringValue (collector->repr));
 }
 
 void collectorPut (collector *collector, char c)
 {
+	if (!collectorCanAppend (collector, 1))
+		return;
+
+	collector->lastLen = vStringLength (collector->repr);
 	vStringPut (collector->repr, c);
 }
 
 void collectorCat (collector *collector, vString *vstr)
 {
+	if (!collectorCanAppend (collector, vStringLength (vstr)))
+		return;
+
+	collector->lastLen = vStringLength (collector->repr);
 	vStringCat (collector->repr, vstr);
 }
 
-void collectorCatS (collector *collector, const char *str)
+void collectorCatS (collector *collector, const char *cstr)
 {
-	vStringCatS (collector->repr, str);
+	size_t cstr_len = strlen (cstr);
+	if (cstr_len == 0)
+		return;
+
+	if (!collectorCanAppend (collector, cstr_len))
+		return;
+
+	collector->lastLen = vStringLength (collector->repr);
+	vStringNCatSUnsafe (collector->repr, cstr, cstr_len);
 }
 
 void collectorJoin (collector *collector, char c, vString *vstr)
 {
+	if (!collectorCanAppend (collector, 1 + vStringLength (vstr)))
+		return;
+
 	vStringJoin (collector->repr, c, vstr);
+}
+
+bool collectorIsEmpty(const collector *collector)
+{
+	return !vStringLength(collector->repr);
+}
+
+bool collectorCanAppend (const collector *collector, size_t n_to_append)
+{
+	if (collector->lenLimit == 0)
+		return true;
+
+	size_t current_len = vStringLength (collector->repr);
+	if (current_len >= collector->lenLimit)
+		return false;
+	if (n_to_append == 0)
+		return true;
+	if (n_to_append > collector->lenLimit)
+		return false;
+	return n_to_append <= collector->lenLimit - current_len;
+}
+
+void collectorTruncate (collector *collector, bool dropLast)
+{
+	if (dropLast)
+		vStringTruncate (collector->repr, collector->lastLen);
+
+	vStringStripLeading (collector->repr);
+	vStringStripTrailing (collector->repr);
+}
+
+void collectorReset (collector *collector)
+{
+	if (collector->repr)
+		vStringClear (collector->repr);
+
+	collector->lastLen = 0;
+	collector->xdata = collector->initial_xdata;
 }
