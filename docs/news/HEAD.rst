@@ -175,6 +175,9 @@ Go:
       the tags file, and names in the function body could be tagged.
     * Fix a bug where methods after a struct type term in an interface, as in
       ``~struct { Code string }``, were missing from the tags file.
+    * Fix a bug where names on the line after a trailing ``|`` in a
+      parenthesized ``var`` or ``const`` declaration were tagged as if they
+      were declared there.
 
 Rust:
 

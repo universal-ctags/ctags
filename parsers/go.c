@@ -75,6 +75,7 @@ typedef enum eTokenType {
 	TOKEN_DOT,
 	TOKEN_COMMA,
 	TOKEN_EQUAL,
+	TOKEN_PIPE,
 	TOKEN_3DOTS,
 	TOKEN_EOF
 } tokenType;
@@ -568,6 +569,10 @@ getNextChar:
 
 		case '=':
 			token->type = TOKEN_EQUAL;
+			break;
+
+		case '|':
+			token->type = TOKEN_PIPE;
 			break;
 
 		default:
