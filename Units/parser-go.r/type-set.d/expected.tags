@@ -1,3 +1,10 @@
 constraints	input.go	/^package constraints$/;"	kind:package
-Record	input.go	/^type Record interface {$/;"	kind:interface	scope:package:constraints	end:8
+Float	input.go	/^type Float interface{ ~float32 | ~float64 }$/;"	kind:interface	scope:package:constraints	inherits:~float32|~float64	end:9
+Closer	input.go	/^type Closer interface{ Close() error }$/;"	kind:interface	scope:package:constraints	end:11
+Close	input.go	/^type Closer interface{ Close() error }$/;"	kind:methodSpec	scope:interface:constraints.Closer	typeref:typename:error	signature:()
+Mixed	input.go	/^type Mixed interface {$/;"	kind:interface	scope:package:constraints	inherits:Closer,time.Duration|*io.PipeWriter,io.Writer	end:19
+CloseWithError	input.go	/^	CloseWithError(error) error$/;"	kind:methodSpec	scope:interface:constraints.Mixed	typeref:typename:error	signature:(error)
+Record	input.go	/^type Record interface {$/;"	kind:interface	scope:package:constraints	inherits:~struct { Code string; }	end:27
+Times	input.go	/^	Times() iter.Seq[time.Duration]$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:iter.Seq	signature:()
 Name	input.go	/^	Name() string$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:string	signature:()
+Composite	input.go	/^type Composite interface {$/;"	kind:interface	scope:package:constraints	inherits:iter.Seq2[string, error]|[]byte|map[string]int|chan<- int|func(int) string,interface{ Close() error },comparable	end:33

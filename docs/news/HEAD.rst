@@ -178,6 +178,9 @@ Go:
     * Fix a bug where names on the line after a trailing ``|`` in a
       parenthesized ``var`` or ``const`` declaration were tagged as if they
       were declared there.
+    * Include type terms in the ``inherits`` field of ``interface`` kind tags.
+      The terms of a union are separated by ``|``: an interface with
+      ``~float32 | ~float64`` has ``inherits:~float32|~float64``.
 
 Rust:
 

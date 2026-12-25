@@ -958,12 +958,52 @@ static void attachTypeRefField (int scope, intArray *corks, const char *const ty
 	}
 }
 
+static void parseTypeElement (tokenInfo *const token, const tokenInfo *const headToken,
+							  collector *inherits)
+{
+	// TypeElem       = TypeTerm { "|" TypeTerm } .
+	// TypeTerm       = Type | UnderlyingType .
+	// UnderlyingType = "~" Type .
+
+	/* If the element starts with an identifier, it is in headToken. */
+
+	vString *buf = vStringNew ();
+	collector term = COLLECTOR (buf);
+
+	if (!collectorIsEmpty (inherits))
+		collectorPut (inherits, ',');
+	if (headToken)
+		collectorAppendToken (&term, headToken);
+
+	while (true)
+	{
+		collectorAppendToken (&term, token);
+		while (!isType (token, TOKEN_PIPE) && !isType (token, TOKEN_SEMICOLON)
+				&& !isType (token, TOKEN_CLOSE_CURLY) && !isType (token, TOKEN_EOF))
+		{
+			skipToMatchedNoRead (token, &term);
+			readTokenFull (token, &term);
+		}
+		collectorTruncate (&term, true);
+		collectorCat (inherits, buf);
+
+		if (!isType (token, TOKEN_PIPE))
+			break;
+
+		collectorPut (inherits, '|');
+		collectorReset (&term);
+		readToken (token);
+	}
+
+	vStringDelete (buf);
+}
+
 static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 {
-	// InterfaceType      = "interface" "{" { MethodSpec ";" } "}" .
-	// MethodSpec         = MethodName Signature | InterfaceTypeName .
-	// MethodName         = identifier .
-	// InterfaceTypeName  = TypeName .
+	// InterfaceType  = "interface" "{" { InterfaceElem ";" } "}" .
+	// InterfaceElem  = MethodElem | TypeElem .
+	// MethodElem     = MethodName Signature .
+	// MethodName     = identifier .
 
 	vString *inheritsBuf = vStringNew ();
 	collector inherits = COLLECTOR (inheritsBuf);
@@ -981,29 +1021,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 			copyToken (headToken, token);
 
 			readToken (token);
-			if(isType (token, TOKEN_DOT))
-			{
-				if (!collectorIsEmpty(&inherits))
-					collectorPut (&inherits, ',');
-				collectorAppendToken (&inherits, headToken);
-				readTokenFull (token, NULL);
-				if (isType (token, TOKEN_IDENTIFIER))
-				{
-					collectorPut (&inherits, '.');
-					collectorAppendToken (&inherits, token);
-					readToken (token);
-				}
-				/* If the token is not an identifier, the input
-				   may be wrong. */
-			}
-			else if (isType (token, TOKEN_SEMICOLON))
-			{
-				if (!collectorIsEmpty(&inherits))
-					collectorPut (&inherits, ',');
-				collectorAppendToken (&inherits, headToken);
-				readToken (token);
-			}
-			else if (isType (token, TOKEN_OPEN_PAREN))
+			if (isType (token, TOKEN_OPEN_PAREN))
 			{
 				// => Signature
 				// Signature      = Parameters [ Result ] .
@@ -1034,14 +1052,18 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				if (rbuf)
 					vStringDelete (rbuf);
 				vStringDelete (pbuf);
+
+				// skipType stops before the type arguments of a result.
+				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 			}
+			else
+				parseTypeElement (token, headToken, &inherits);
 			deleteToken (headToken);
 		}
-		else
-		{
-			skipToMatchedNoRead (token, NULL);
+		else if (isType (token, TOKEN_SEMICOLON))
 			readToken (token);
-		}
+		else
+			parseTypeElement (token, NULL, &inherits);
 	}
 
 	if (!collectorIsEmpty(&inherits))
