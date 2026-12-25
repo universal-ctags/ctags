@@ -1,0 +1,10 @@
+main	input.go	/^package main$/;"	p
+Name	input.go	/^	Name = string$/;"	a	package:main	typeref:typename:string	end:4
+User	input.go	/^	User struct {$/;"	s	package:main	end:8
+ID	input.go	/^		ID   int$/;"	m	struct:main.User	typeref:typename:int
+Name	input.go	/^		Name Name$/;"	m	struct:main.User	typeref:typename:Name
+Store	input.go	/^	Store interface {$/;"	i	package:main	end:11
+Find	input.go	/^		Find(id int) User$/;"	n	interface:main.Store	typeref:typename:User
+Count	input.go	/^	Count int$/;"	t	package:main	typeref:typename:int	end:12
+Total	input.go	/^	Total = int$/;"	a	package:main	typeref:typename:int	end:13
+Limit	input.go	/^	Limit int$/;"	t	package:main	typeref:typename:int	end:14

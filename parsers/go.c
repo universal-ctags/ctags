@@ -1225,9 +1225,11 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 					typeToken = newToken ();
 					copyToken (typeToken, token);
 					readToken (token);
+					goKind typeKind = kind;
 					if (isType (token, TOKEN_EQUAL))
 					{
-						kind = GOTAG_TALIAS;
+						// Only this spec is an alias, not the ones after it.
+						typeKind = GOTAG_TALIAS;
 						readToken (token);
 					}
 
@@ -1238,7 +1240,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 						member_scope = makeTag (typeToken, GOTAG_INTERFACE,
 												scope, NULL, NULL);
 					else
-						member_scope = makeTag (typeToken, kind,
+						member_scope = makeTag (typeToken, typeKind,
 												scope, NULL, NULL);
 
 					if (member_scope != CORK_NIL)
