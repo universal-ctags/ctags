@@ -1050,7 +1050,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 					vStringDelete (rbuf);
 				vStringDelete (pbuf);
 
-				// skipType stops before the type arguments of a result.
+				// skipType() stops before the type arguments of a result.
 				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 			}
 			else
