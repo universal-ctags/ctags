@@ -168,6 +168,11 @@ QemuHX:
 Go:
 
     * Add ``receiver`` field to ``func`` kind tags.
+    * Fix a bug where the parser lost track of the end of a value in a
+      parenthesized ``var`` or ``const`` declaration when one bracketed part
+      directly followed another, as in ``f(x)(y)``, ``m["k"](x)``,
+      ``f[T]()``, or ``func() { ... }``.  Names after it could be missing from
+      the tags file, and names in the function body could be tagged.
 
 Rust:
 
