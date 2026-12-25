@@ -29,4 +29,7 @@ func double(n int) int {
 const (
 	size            = len([3]int{1, 2, 3})
 	afterConversion = 5
+
+	mask = size |
+		afterConversion
 )

@@ -10,3 +10,4 @@ afterGenericCall	input.go	/^	afterGenericCall = 4$/;"	v	package:values
 double	input.go	/^func double(n int) int {$/;"	f	package:values	typeref:typename:int
 size	input.go	/^	size            = len([3]int{1, 2, 3})$/;"	c	package:values
 afterConversion	input.go	/^	afterConversion = 5$/;"	c	package:values
+mask	input.go	/^	mask = size |$/;"	c	package:values

@@ -175,6 +175,14 @@ Go:
       directly followed another, as in ``f(x)(y)``, ``m["k"](x)``,
       ``f[T]()``, or ``func() { ... }``.  Names after it could be missing from
       the tags file, and names in the function body could be tagged.
+    * Fix a bug where methods after a struct type term in an interface, as in
+      ``~struct { Code string }``, were missing from the tags file.
+    * Fix a bug where names on the line after a trailing ``|`` in a
+      parenthesized ``var`` or ``const`` declaration were tagged as if they
+      were declared there.
+    * Include type terms in the ``inherits`` field of ``interface`` kind tags.
+      The terms of a union are separated by ``|``: an interface with
+      ``~float32 | ~float64`` has ``inherits:~float32|~float64``.
 
 Rust:
 
