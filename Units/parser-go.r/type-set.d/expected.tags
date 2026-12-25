@@ -1,0 +1,3 @@
+constraints	input.go	/^package constraints$/;"	kind:package
+Record	input.go	/^type Record interface {$/;"	kind:interface	scope:package:constraints	end:8
+Name	input.go	/^	Name() string$/;"	kind:methodSpec	scope:interface:constraints.Record	typeref:typename:string	signature:()

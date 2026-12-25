@@ -173,6 +173,8 @@ Go:
       directly followed another, as in ``f(x)(y)``, ``m["k"](x)``,
       ``f[T]()``, or ``func() { ... }``.  Names after it could be missing from
       the tags file, and names in the function body could be tagged.
+    * Fix a bug where methods after a struct type term in an interface, as in
+      ``~struct { Code string }``, were missing from the tags file.
 
 Rust:
 

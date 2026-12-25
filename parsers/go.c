@@ -1033,7 +1033,10 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 			deleteToken (headToken);
 		}
 		else
+		{
+			skipToMatchedNoRead (token, NULL);
 			readToken (token);
+		}
 	}
 
 	if (!collectorIsEmpty(&inherits))
