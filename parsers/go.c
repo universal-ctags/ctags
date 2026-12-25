@@ -12,6 +12,7 @@
  */
 #include "general.h"        /* must always come first */
 
+#include "collector.h"
 #include "debug.h"
 #include "entry.h"
 #include "keyword.h"
@@ -89,11 +90,6 @@ typedef struct sTokenInfo {
 	int c;						/* Used in AppendTokenToVString */
 } tokenInfo;
 
-typedef struct sCollector {
-	vString *str;
-	size_t last_len;
-} collector;
-
 /*
 *   DATA DEFINITIONS
 */
@@ -117,6 +113,7 @@ typedef enum {
 	GOTAG_PACKAGE_NAME,
 	GOTAG_TALIAS,
 	GOTAG_RECEIVER,
+	GOTAG_TPARAM,
 } goKind;
 
 typedef enum {
@@ -152,6 +149,7 @@ static kindDefinition GoKinds[] = {
 	{true, 'P', "packageName", "name for specifying imported package"},
 	{true, 'a', "talias", "type aliases"},
 	{false,'R', "receiver", "receivers"},
+	{false,'Z', "tparam", "type parameters", .version = 2, },
 };
 
 static const keywordTable GoKeywordTable[] = {
@@ -172,6 +170,7 @@ typedef enum {
 	F_PACKAGE_NAME,
 	F_HOW_IMPORTED,
 	F_RECEIVER,
+	F_TPARAMS,
 } goField;
 
 static fieldDefinition GoFields [] = {
@@ -195,7 +194,13 @@ static fieldDefinition GoFields [] = {
 		.description = "the name of the receiver",
 		.enabled = false,
 		.version = 1,
-	}
+	},
+	{
+		.name = "tparams",
+		.description = "the type parameters",
+		.enabled = false,
+		.version = 2,
+	},
 };
 
 
@@ -289,71 +294,35 @@ static void parseIdentifier (vString *const string, const int firstChar)
 	ungetcToInputFile (c);		/* always unget, LF might add a semicolon */
 }
 
-static bool collectorIsEmpty(const collector *collector)
+static void goCollectorPut (collector *collector, char c)
 {
-	return !vStringLength(collector->str);
-}
-
-static bool collectorCanAppend (const collector *collector,
-								size_t n_to_append)
-{
-	size_t current_len = vStringLength (collector->str);
-	if (current_len >= MAX_COLLECTOR_LENGTH)
-		return false;
-	if (n_to_append == 0)
-		return true;
-	if (n_to_append > MAX_COLLECTOR_LENGTH)
-		return false;
-	return n_to_append <= MAX_COLLECTOR_LENGTH - current_len;
-}
-
-static void collectorPut (collector *collector, char c)
-{
-	if ((vStringLength(collector->str) > 2)
-		&& strcmp (vStringValue (collector->str) + (vStringLength(collector->str) - 3),
+	if ((vStringLength(collector->repr) > 2)
+		&& strcmp (vStringValue (collector->repr) + (vStringLength(collector->repr) - 3),
 				  "...") == 0
 		&& c == ' ')
 		return;
 
-	if (vStringLength(collector->str) > 0)
+	if (vStringLength(collector->repr) > 0)
 	{
-		if (vStringLast(collector->str) == '(' && c == ' ')
+		if (vStringLast(collector->repr) == '(' && c == ' ')
 			return;
-		if (vStringLast(collector->str) == ' ' && c == ')')
-			vStringChop(collector->str);
+		if (vStringLast(collector->repr) == ' ' && c == ' ')
+			return;
+		if (vStringLast(collector->repr) == ' ' && c == ')')
+			vStringChop(collector->repr);
 	}
 
-	if (!collectorCanAppend (collector, 1))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringPut (collector->str, c);
-}
-
-static void collectorCatS (collector *collector, const char *cstr)
-{
-	size_t cstr_len = strlen (cstr);
-	if (cstr_len == 0)
-		return;
-
-	if (!collectorCanAppend (collector, cstr_len))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringNCatSUnsafe (collector->str, cstr, cstr_len);
-}
-
-static void collectorCat (collector *collector, const vString *str)
-{
-	if (!collectorCanAppend (collector, vStringLength (str)))
-		return;
-
-	collector->last_len = vStringLength (collector->str);
-	vStringCat (collector->str, str);
+	collectorPut (collector, c);
 }
 
 static void collectorAppendToken (collector *collector, const tokenInfo *const token)
 {
+	if ((isType (token, TOKEN_IDENTIFIER) || isType (token, TOKEN_KEYWORD))
+		&& (collector->xdata == TOKEN_IDENTIFIER || collector->xdata == TOKEN_KEYWORD))
+		goCollectorPut (collector, ' ');
+
+	collectorStamp (collector, token->type);
+
 	if (token->type == TOKEN_LEFT_ARROW)
 		collectorCatS (collector, "<-");
 	else if (token->type == TOKEN_STRING)
@@ -363,41 +332,25 @@ static void collectorAppendToken (collector *collector, const tokenInfo *const t
 		if (!collectorCanAppend (collector,
 								 vStringLength (token->string) + 2))
 			return;
-		collector->last_len = vStringLength (collector->str);
-		vStringPut(collector->str, '`');
-		vStringCat(collector->str, token->string);
-		vStringPut(collector->str, '`');
+		collector->lastLen = vStringLength (collector->repr);
+		vStringPut(collector->repr, '`');
+		vStringCat(collector->repr, token->string);
+		vStringPut(collector->repr, '`');
 	}
 	else if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		collectorCat (collector, token->string);
 	else if (token->type == TOKEN_3DOTS)
 	{
-		if ((vStringLength (collector->str) > 0)
-			&& vStringLast(collector->str) != ' ')
-			collectorPut (collector, ' ');
+		if ((vStringLength (collector->repr) > 0)
+			&& vStringLast(collector->repr) != ' ')
+			goCollectorPut (collector, ' ');
 		collectorCatS (collector, "...");
 	}
 	else if (token->c != EOF)
-		collectorPut (collector, token->c);
+		goCollectorPut (collector, token->c);
 }
 
-static void collectorTruncate (collector *collector, bool dropLast)
-{
-	if (dropLast)
-		vStringTruncate (collector->str, collector->last_len);
-
-	vStringStripLeading (collector->str);
-	vStringStripTrailing (collector->str);
-}
-
-static void collectorReset (collector *collector)
-{
-	if (collector->str)
-		vStringClear (collector->str);
-	collector->last_len = 0;
-}
-
-#define COLLECTOR(VSTR) { .str = VSTR, .last_len = 0, }
+#define COLLECTOR(VSTR) { .repr = VSTR, .lastLen = 0, .lenLimit = MAX_COLLECTOR_LENGTH, .xdata = TOKEN_NONE, .initial_xdata = TOKEN_NONE, }
 
 static void readTokenFull (tokenInfo *const token, collector *collector)
 {
@@ -430,7 +383,7 @@ getNextChar:
 		if (collector && whitespace && firstWhitespace)
 		{
 			firstWhitespace = false;
-			collectorPut (collector, ' ');
+			goCollectorPut (collector, ' ');
 		}
 	}
 	while (whitespace);
@@ -666,7 +619,7 @@ static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
 
 static bool skipType (tokenInfo *const token, collector *collector)
 {
-	// Type      = TypeName | TypeLit | "(" Type ")" .
+	// Type      = TypeName [ TypeArgs ] | TypeLit | "(" Type ")" .
 	// Skips also function multiple return values "(" Type {"," Type} ")"
 	if (isType (token, TOKEN_OPEN_PAREN))
 	{
@@ -686,6 +639,8 @@ static bool skipType (tokenInfo *const token, collector *collector)
 			if (isType (token, TOKEN_IDENTIFIER))
 				readTokenFull (token, collector);
 		}
+		if (isType (token, TOKEN_OPEN_SQUARE))
+			skipToMatched (token, collector);
 		return true;
 	}
 
@@ -754,7 +709,8 @@ static int makeTagFull (tokenInfo *const token, const goKind kind,
 	tagEntryInfo e;
 
 	/* Don't record `_' placeholder variable  */
-	if (kind == GOTAG_VAR && name[0] == '_' && name[1] == '\0')
+	if ((kind == GOTAG_VAR || kind == GOTAG_TPARAM)
+		&& name[0] == '_' && name[1] == '\0')
 		return CORK_NIL;
 
 	initRefTagEntry (&e, name, kind, role);
@@ -842,12 +798,171 @@ static tokenInfo * parseReceiver (tokenInfo *const token, int *corkIndex)
 	return receiver_type_token;
 }
 
+static void attachConstraint (intArray *tparams_indexes, collector *constraint)
+{
+	collectorTruncate (constraint, false);
+	if (collectorIsEmpty (constraint))
+		return;
+
+	const char *constraint_cstr = vStringValue (constraint->repr);
+	for (unsigned int i = intArrayCount (tparams_indexes); i > 0; i--)
+	{
+		int index = intArrayItem (tparams_indexes, i - 1);
+		tagEntryInfo *e = getEntryInCorkQueue (index);
+		if (!e)
+			continue;			/* Maybe "_" */
+
+		if (e->extensionFields.typeRef [0])
+			return;
+
+		e->extensionFields.typeRef [0] = eStrdup ("constraint");
+		e->extensionFields.typeRef [1] = eStrdup (constraint_cstr);
+	}
+}
+
+/*
+ * Distinguish an array length expression (e.g. "type A [N]byte") from a type
+ * parameter list (e.g. "type S[T any] struct{}").
+ *
+ * This is a heuristic: without resolving whether identifiers are constants or
+ * types, local syntax alone cannot distinguish all cases, such as
+ * "type P [T *M]Bar" (array) vs "type S[T *M]Bar" (pointer constraint).
+ */
+static bool isArraySpec (intArray *corks, vString *tparams_str)
+{
+	const char *cstr = vStringValue (tparams_str);
+	size_t cstr_len = vStringLength (tparams_str);
+
+	if (intArrayCount (corks) == 0)
+		return true;
+
+	if (intArrayCount (corks) > 1 ||
+		(cstr_len > 2
+		 && cstr
+		 && cstr [cstr_len - 1] == ']'
+		 && cstr [cstr_len - 2] == ','))
+		return false;
+
+	for (unsigned int i = 0; i < intArrayCount (corks); i++)
+	{
+		int cork = intArrayItem (corks, i);
+		tagEntryInfo *e = getEntryInCorkQueue (cork);
+		if (!e)
+			return false;		/* Maybe "_" in the array. */
+
+		if (e->extensionFields.typeRef [0])
+		{
+			const char *c = e->extensionFields.typeRef [1];
+			/* Operators cannot start a TypeConstraint, except "~", "*"
+			 * (pointer type), and "<-" (channel type). */
+			if (c && (strchr ("+-/%>&^|!", c[0])
+					  || (c[0] == '<' && c[1] != '-')
+					  || (c[0] == '*' && isdigit ((unsigned char) c[1]))))
+				return true;	/* looks like an array length expression */
+			return false;		/* a constraint is given */
+		}
+	}
+
+	return true;
+}
+
+static intArray * parseTypeParameters (tokenInfo *const token, collector *tparams)
+{
+	// TypeParameters = "[" TypeParamList [ "," ] "]" .
+	// TypeParamList  = TypeParamDecl { "," TypeParamDecl } .
+	// TypeParamDecl  = IdentifierList TypeConstraint .
+
+	/* Now the token points to "[". */
+
+	int nest_level = 1;
+	bool expecting_param = true;
+	intArray *tparams_indexes = intArrayNew ();
+	bool expecting_constraint = false;
+
+	vString *buffer = vStringNew ();
+	collector constraint = COLLECTOR (buffer);
+
+	while (nest_level > 0 && !isType (token, TOKEN_EOF))
+	{
+		readTokenFull (token, tparams);
+		if (isType (token, TOKEN_OPEN_PAREN)
+			|| isType (token, TOKEN_OPEN_CURLY)
+			|| isType (token, TOKEN_OPEN_SQUARE))
+		{
+			nest_level++;
+			collectorAppendToken (&constraint, token);
+		}
+		else if (isType (token, TOKEN_CLOSE_PAREN)
+				 || isType (token, TOKEN_CLOSE_CURLY)
+				 || isType (token, TOKEN_CLOSE_SQUARE))
+		{
+			nest_level--;
+			if (nest_level == 0)
+			{
+				attachConstraint (tparams_indexes, &constraint);
+				collectorReset (&constraint);
+				continue;
+			}
+			collectorAppendToken (&constraint, token);
+		}
+		else if (nest_level == 1
+				 && isType (token, TOKEN_IDENTIFIER)
+				 && expecting_param)
+		{
+			attachConstraint (tparams_indexes, &constraint);
+			collectorReset (&constraint);
+
+			expecting_param = false;
+			expecting_constraint = true;
+			int index = makeTag (token, GOTAG_TPARAM, CORK_NIL, NULL, NULL);
+			intArrayAdd (tparams_indexes, index);
+		}
+		else if (nest_level == 1
+				 && isType (token, TOKEN_COMMA))
+		{
+			expecting_param = true;
+			expecting_constraint = false;
+		}
+		else if (expecting_constraint)
+			collectorAppendToken (&constraint, token);
+	}
+
+	vStringDelete (buffer);
+
+	/* Read the next token as the other parser* functions do.
+	 * However, don't put the token to the collector. */
+	readToken (token);
+
+	if (isArraySpec (tparams_indexes, tparams->repr))
+	{
+		markCorkEntryAsPlaceholderInBatch (tparams_indexes, true);
+		intArrayDelete (tparams_indexes);
+		tparams_indexes = NULL;
+	}
+
+	return tparams_indexes;
+}
+
+static void fillScopeAndNthFields (int scope, intArray *corks)
+{
+	for (unsigned int i = 0; i < intArrayCount (corks); i++)
+	{
+		int cork = intArrayItem (corks, i);
+		tagEntryInfo *e = getEntryInCorkQueue (cork);
+		if (!e)
+			continue;
+
+		e->extensionFields.scopeIndex = scope;
+		e->extensionFields.nth = i;
+	}
+}
+
 static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 {
 	int receiver_cork = CORK_NIL;
 	tokenInfo *receiver_type_token = NULL;
 
-	// FunctionDecl = "func" identifier Signature [ Body ] .
+	// FunctionDecl = "func" identifier [ TypeParameters ] Signature [ Body ] .
 	// Body         = Block.
 	//
 	// MethodDecl   = "func" Receiver MethodName Signature [ Body ] .
@@ -871,9 +986,21 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		// Start recording signature
 		vString *buffer = vStringNew ();
 		collector collector = COLLECTOR (buffer);
+		char *tparams = NULL;
+		intArray *tparams_indexes = NULL;
 
-		// Skip over parameters.
 		readTokenFull (token, &collector);
+		if (isType (token, TOKEN_OPEN_SQUARE))
+		{
+			// Skip over type parameters.
+			tparams_indexes = parseTypeParameters (token, &collector);
+			collectorTruncate (&collector, false);
+			tparams = vStringStrdup (buffer);
+
+			collectorReset (&collector);
+			collectorAppendToken (&collector, token);
+		}
+		// Skip over parameters.
 		skipToMatchedNoRead (token, &collector);
 
 		collectorTruncate (&collector, false);
@@ -898,6 +1025,18 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 				receiver->extensionFields.scopeIndex = cork;
 				attachParserField (e, GoFields [F_RECEIVER].ftype, receiver->name);
 			}
+
+			if (tparams)
+				attachParserField (e, GoFields [F_TPARAMS].ftype, tparams);
+			if (tparams_indexes)
+				fillScopeAndNthFields (cork, tparams_indexes);
+		}
+		intArrayDelete (tparams_indexes); /* NULL is acceptable. */
+		tparams_indexes = NULL;
+		if (tparams)
+		{
+			eFree (tparams);
+			tparams = NULL;
 		}
 
 		deleteToken (functionToken);
@@ -910,7 +1049,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		skipType (token, &collector);
 
 		// Neither "{" nor " {".
-		if (!(isType (token, TOKEN_OPEN_CURLY) && collector.last_len < 2))
+		if (!(isType (token, TOKEN_OPEN_CURLY) && collector.lastLen < 2))
 		{
 			collectorTruncate(&collector, isType (token, TOKEN_OPEN_CURLY));
 			if (e)
@@ -968,7 +1107,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 	collector term = COLLECTOR (buf);
 
 	if (!collectorIsEmpty (inherits))
-		collectorPut (inherits, ',');
+		goCollectorPut (inherits, ',');
 	if (headToken)
 		collectorAppendToken (&term, headToken);
 
@@ -987,7 +1126,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 		if (!isType (token, TOKEN_PIPE))
 			break;
 
-		collectorPut (inherits, '|');
+		goCollectorPut (inherits, '|');
 		collectorReset (&term);
 		readToken (token);
 	}
@@ -1028,14 +1167,14 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				collector rcol = COLLECTOR (NULL);
 
 				// Parameters
-				collectorPut (&pcol, '(');
+				goCollectorPut (&pcol, '(');
 				skipToMatched (token, &pcol);
 				collectorTruncate(&pcol, true);
 
 				if (!isType (token, TOKEN_SEMICOLON))
 				{
 					rbuf = vStringNew ();
-					rcol.str = rbuf;
+					rcol.repr = rbuf;
 
 					collectorAppendToken (&rcol, token);
 					skipType (token, &rcol);
@@ -1050,7 +1189,6 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 					vStringDelete (rbuf);
 				vStringDelete (pbuf);
 
-				// skipType() stops before the type arguments of a result.
 				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 			}
 			else
@@ -1223,7 +1361,9 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 	// IdentifierList = identifier { "," identifier } .
 	// ExpressionList = Expression { "," Expression } .
 	// TypeDecl     = "type" ( TypeSpec | "(" { TypeSpec ";" } ")" ) .
-	// TypeSpec     = identifier [ "=" ] Type .
+	// TypeSpec     = AliasDecl | TypeDef .
+	// AliasDecl    = identifier [ TypeParameters ] "=" Type .
+	// TypeDef      = identifier [ TypeParameters ] Type .
 	// VarDecl     = "var" ( VarSpec | "(" { VarSpec ";" } ")" ) .
 	// VarSpec     = IdentifierList ( Type [ "=" ExpressionList ] | "=" ExpressionList ) .
 	bool usesParens = false;
@@ -1243,15 +1383,30 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 		tokenInfo *typeToken = NULL;
 		int member_scope = scope;
 
+		char *array_spec = NULL;
+
 		while (!isType (token, TOKEN_EOF))
 		{
 			if (isType (token, TOKEN_IDENTIFIER))
 			{
 				if (kind == GOTAG_TYPE)
 				{
+					vString *buffer = vStringNew ();
+					collector collector = COLLECTOR (buffer);
+					char *tparams = NULL;
+					intArray *tparams_indexes = NULL;
+
 					typeToken = newToken ();
 					copyToken (typeToken, token);
-					readToken (token);
+					readTokenFull (token, &collector);
+					if (isType (token, TOKEN_OPEN_SQUARE))
+					{
+						tparams_indexes = parseTypeParameters (token, &collector);
+						collectorTruncate (&collector, false);
+						tparams = vStringStrdup (buffer);
+					}
+					vStringDelete (buffer);
+
 					goKind typeKind = kind;
 					if (isType (token, TOKEN_EQUAL))
 					{
@@ -1271,7 +1426,29 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 												scope, NULL, NULL);
 
 					if (member_scope != CORK_NIL)
+					{
+						tagEntryInfo *e = getEntryInCorkQueue (member_scope);
+						if (e && tparams_indexes)
+						{
+							fillScopeAndNthFields (member_scope, tparams_indexes);
+							if (tparams)
+								attachParserField (e, GoFields [F_TPARAMS].ftype, tparams);
+						}
+
 						registerEntry (member_scope);
+					}
+
+					if (tparams_indexes)
+					{
+						intArrayDelete (tparams_indexes); /* NULL is acceptable. */
+						tparams_indexes = NULL;
+						if (tparams)
+							eFree (tparams);
+					}
+					else
+						array_spec = tparams;
+					tparams = NULL;
+
 					break;
 				}
 				else
@@ -1296,7 +1473,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 			else
 			{
 				/* Filling "typeref:" field of typeToken. */
-				vString *buffer = vStringNew ();
+				vString *buffer = vStringNewInit (array_spec ? array_spec : "");
 				collector collector = COLLECTOR(buffer);
 
 				collectorAppendToken (&collector, token);
@@ -1314,6 +1491,12 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 				}
 				else
 					vStringDelete (buffer);
+			}
+
+			if (array_spec)
+			{
+				eFree (array_spec);
+				array_spec = NULL;
 			}
 			deleteToken (typeToken);
 		}
@@ -1496,7 +1679,7 @@ extern parserDefinition *GoParser (void)
 	def->fieldCount = ARRAY_SIZE (GoFields);
 	def->useCork = CORK_QUEUE | CORK_SYMTAB;
 	def->requestAutomaticFQTag = true;
-	def->versionCurrent = 1;
-	def->versionAge = 1;
+	def->versionCurrent = 2;
+	def->versionAge = 2;
 	return def;
 }

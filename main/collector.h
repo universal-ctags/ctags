@@ -18,15 +18,20 @@
 *   DATA DECLARATIONS
 */
 
-/* vString based string collector.
+/* vString-based string collector.
  *
- * This data type is for building values for signature and typeref fields
- * from tokens.
+ * This data type is for building values for typeref and signature fields
+ * from tokens, tailored for token-based parsers.  Basically, it wraps a
+ * vString buffer that dynamically appends characters and strings.  Its main
+ * feature is the ability to drop the last appended character or string after
+ * appending it (using lastLen and collectorTruncate()).
  */
 struct sCollector {
 	vString *repr;
 	size_t lastLen;
+	size_t lenLimit;			/* Only used in collectorCanAppend. 0 means no limit. */
 	int xdata;
+	int initial_xdata;
 };
 typedef struct sCollector collector;
 
@@ -39,6 +44,12 @@ void collectorStamp (collector *collector, int xdata);
 char *collectorStrdup (collector *collector);
 void collectorPut (collector *collector, char c);
 void collectorCat (collector *collector, vString *vstr);
-void collectorCatS (collector *collector, const char *str);
+void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
+
+bool collectorIsEmpty(const collector *collector);
+bool collectorCanAppend (const collector *collector, size_t n_to_append);
+void collectorTruncate (collector *collector, bool dropLast);
+void collectorReset (collector *collector);
+
 #endif	/* CTAGS_MAIN_COLLECTOR_H */
