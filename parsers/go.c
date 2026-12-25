@@ -659,11 +659,8 @@ static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
 	while (!isType (token, TOKEN_SEMICOLON) && !isType (token, closer)
 			&& !isType (token, TOKEN_EOF))
 	{
-		if (isType (token, TOKEN_OPEN_PAREN) || isType (token, TOKEN_OPEN_CURLY) ||
-			isType (token, TOKEN_OPEN_SQUARE))
-			skipToMatched (token, NULL);
-		else
-			readToken (token);
+		skipToMatchedNoRead (token, NULL);
+		readToken (token);
 	}
 }
 
@@ -1053,7 +1050,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 					vStringDelete (rbuf);
 				vStringDelete (pbuf);
 
-				// skipType stops before the type arguments of a result.
+				// skipType() stops before the type arguments of a result.
 				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
 			}
 			else
