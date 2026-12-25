@@ -1990,6 +1990,12 @@ extern void markCorkEntryAsPlaceholder (int index, bool placeholder)
 		markTagAsPlaceholder(e, placeholder);
 }
 
+extern void markCorkEntryAsPlaceholderInBatch (intArray *indices, bool placeholder)
+{
+	for (unsigned int i = 0; i < intArrayCount (indices); i++)
+		markCorkEntryAsPlaceholder (intArrayItem (indices, i), placeholder);
+}
+
 extern int makePlaceholder (const char *const name)
 {
 	tagEntryInfo e;

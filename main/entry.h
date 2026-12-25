@@ -22,6 +22,7 @@
 #include "xtag.h"
 #include "mio.h"
 #include "ptrarray.h"
+#include "numarray.h"
 #include "nestlevel.h"
 
 /*
@@ -359,6 +360,7 @@ extern const char* getParserFieldValueForType (const tagEntryInfo *const tag, fi
 extern int makePlaceholder (const char *const name);
 extern void markTagAsPlaceholder (tagEntryInfo *e, bool placeholder);
 extern void markCorkEntryAsPlaceholder (int index, bool placeholder);
+extern void markCorkEntryAsPlaceholderInBatch (intArray *indices, bool placeholder);
 
 /* Marking all tag entries entries under the scope specified
  * with index recursively.
