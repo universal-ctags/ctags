@@ -74,6 +74,17 @@ void collectorCat (collector *collector, vString *vstr)
 	vStringCat (collector->repr, vstr);
 }
 
+void collectorCatCol (collector *dst, const collector *src)
+{
+	if (collectorIsEmpty (src))
+	{
+		dst->lastLen = vStringLength (dst->repr);
+		return;
+	}
+
+	collectorCat (dst, src->repr);
+}
+
 void collectorCatS (collector *collector, const char *cstr)
 {
 	size_t cstr_len = strlen (cstr);

@@ -47,6 +47,7 @@ void collectorPut (collector *collector, char c);
  * already end with c. */
 void collectorPutSeparator (collector *collector, char c);
 void collectorCat (collector *collector, vString *vstr);
+void collectorCatCol (collector *dst, const collector *src);
 void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
 
