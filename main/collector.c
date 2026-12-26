@@ -78,7 +78,10 @@ void collectorCatS (collector *collector, const char *cstr)
 {
 	size_t cstr_len = strlen (cstr);
 	if (cstr_len == 0)
+	{
+		collector->lastLen = vStringLength (collector->repr);
 		return;
+	}
 
 	if (!collectorCanAppend (collector, cstr_len))
 		return;
@@ -149,6 +152,7 @@ void collectorCompact (collector *collector, bool dropLast)
 
 	vStringStripLeading (collector->repr);
 	vStringStripTrailing (collector->repr);
+	collector->lastLen = vStringLength (collector->repr);
 }
 
 void collectorReset (collector *collector)
