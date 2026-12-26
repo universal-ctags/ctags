@@ -1,0 +1,4 @@
+first	input.mtable	/^first second$/;"	s	line:1	end:1
+second	input.mtable	/^first second$/;"	s	line:1	end:2
+third	input.mtable	/^third fourth$/;"	s	line:3	end:3
+fourth	input.mtable	/^third fourth$/;"	s	line:3	end:3
