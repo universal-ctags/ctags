@@ -156,6 +156,12 @@ bool collectorCanAppend (const collector *collector, size_t n_to_append)
 	return n_to_append <= collector->lenLimit - current_len;
 }
 
+void collectorChop (collector *collector)
+{
+	vStringChop (collector->repr);
+	collector->lastLen = vStringLength (collector->repr);
+}
+
 void collectorCompact (collector *collector, bool dropLast)
 {
 	if (dropLast)

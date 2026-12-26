@@ -305,7 +305,7 @@ static void goCollectorPut (collector *collector, char c)
 	if (last == ' ' && c == ' ')
 		return;
 	if (last == ' ' && c == ')')
-		vStringChop(collector->repr);
+		collectorChop (collector);
 
 	collectorPut (collector, c);
 }
