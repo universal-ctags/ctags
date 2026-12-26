@@ -76,6 +76,7 @@ typedef struct sInputLineFposMap {
 	compoundPos *pos;
 	unsigned int count;
 	unsigned int size;
+	int nextCrAdjustment;
 } inputLineFposMap;
 
 typedef struct sAreaInfo {
@@ -417,7 +418,8 @@ extern MIOPos getInputFilePositionForLine (unsigned int line)
 extern long getInputFileOffsetForLine (unsigned int line)
 {
 	compoundPos *cpos = getInputFileCompoundPosForLine (line);
-	long r = cpos->offset - (File.bomFound? 3: 0) - cpos->crAdjustment;
+	bool base_bom = isAreaStacked () ? BackupFile.bomFound : File.bomFound;
+	long r = cpos->offset - (base_bom? 3: 0) - cpos->crAdjustment;
 	Assert (r >= 0);
 	return r;
 }
@@ -558,6 +560,7 @@ static void freeLineFposMap (inputLineFposMap *lineFposMap)
 		lineFposMap->pos = NULL;
 		lineFposMap->count = 0;
 		lineFposMap->size = 0;
+		lineFposMap->nextCrAdjustment = 0;
 	}
 }
 
@@ -567,19 +570,19 @@ static void allocLineFposMap (inputLineFposMap *lineFposMap)
 	lineFposMap->pos = xCalloc (INITIAL_lineFposMap_LEN, compoundPos);
 	lineFposMap->size = INITIAL_lineFposMap_LEN;
 	lineFposMap->count = 0;
+	lineFposMap->nextCrAdjustment = 0;
 }
 
 static void resetLineFposMap (inputLineFposMap *lineFposMap)
 {
 	memset(lineFposMap->pos, 0, sizeof(compoundPos) * lineFposMap->size);
 	lineFposMap->count = 0;
+	lineFposMap->nextCrAdjustment = 0;
 }
 
 static void appendLineFposMap (inputLineFposMap *lineFposMap, compoundPos *pos,
 							   bool crAdjustment, size_t posInAllLines)
 {
-	int lastCrAdjustment = 0;
-
 	if (lineFposMap->size == lineFposMap->count)
 	{
 		lineFposMap->size *= 2;
@@ -589,17 +592,17 @@ static void appendLineFposMap (inputLineFposMap *lineFposMap, compoundPos *pos,
 	}
 
 	if (lineFposMap->count != 0)
-	{
 		lineFposMap->pos [lineFposMap->count - 1].open = false;
-		lastCrAdjustment = lineFposMap->pos [lineFposMap->count - 1].crAdjustment;
-	}
 
 	lineFposMap->pos [lineFposMap->count] = *pos;
 	lineFposMap->pos [lineFposMap->count].open = true;
 	lineFposMap->pos [lineFposMap->count].crAdjustment
-		= lastCrAdjustment + ((crAdjustment)? 1: 0);
+		= lineFposMap->nextCrAdjustment;
 	lineFposMap->pos [lineFposMap->count].posInAllLines = posInAllLines;
 	lineFposMap->count++;
+
+	if (crAdjustment)
+		lineFposMap->nextCrAdjustment++;
 }
 
 static int compoundPosForOffset (const void* oft, const void *p)
@@ -622,7 +625,7 @@ extern unsigned long getInputLineNumberForFileOffset(long offset)
 {
 	compoundPos *p;
 
-	if (File.bomFound)
+	if (isAreaStacked () ? BackupFile.bomFound : File.bomFound)
 		offset += 3;
 
 	p = bsearch (&offset, File.lineFposMap.pos, File.lineFposMap.count, sizeof (compoundPos),
