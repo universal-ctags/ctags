@@ -537,7 +537,7 @@ static langType Lang_c;
 
 #define SQL_COLLECTOR(VSTR) COLLECTOR ((VSTR), 0, TOKEN_EOF)
 
-static void collectorAppend (collector *collector, tokenInfo *const token);
+static void sqlCollectorAppend (collector *collector, tokenInfo *const token);
 static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref);
 
 /* Recursive calls */
@@ -1233,7 +1233,7 @@ static void findTokenFullV (tokenInfo *const token, collector *collector,
 		   ! matchStopperSpec (token, stoppers))
 	{
 		if (collector)
-			collectorAppend (collector, token);
+			sqlCollectorAppend (collector, token);
 		readToken (token);
 	}
 }
@@ -1264,7 +1264,7 @@ static void findCmdTerm (tokenInfo *const token, const bool check_first)
 			 ! isType (token, TOKEN_EOF));
 }
 
-static void collectorAppend (collector *collector, tokenInfo *const token)
+static void sqlCollectorAppend (collector *collector, tokenInfo *const token)
 {
 	if (vStringIsEmpty (token->string))
 		return;
@@ -1349,7 +1349,7 @@ static void skipToMatchedFull (tokenInfo *const token, collector *collector)
 		{
 			readToken (token);
 			if (collector)
-				collectorAppend (collector, token);
+				sqlCollectorAppend (collector, token);
 			if (isType (token, open_token))
 			{
 				nest_level++;
@@ -1399,7 +1399,7 @@ static void skipArgumentListFull (tokenInfo *const token, collector *collector)
 	if (isType (token, TOKEN_OPEN_PAREN))	/* arguments? */
 	{
 		if (collector)
-			collectorAppend (collector, token);
+			sqlCollectorAppend (collector, token);
 		skipToMatchedFull (token, collector);
 	}
 }
@@ -1574,7 +1574,7 @@ static void parseSubProgram (tokenInfo *const token)
 			while (isType (token, TOKEN_IDENTIFIER)
 				   || isType (token, TOKEN_PERIOD))
 			{
-				collectorAppend (&typeref, token);
+				sqlCollectorAppend (&typeref, token);
 				readToken (token);
 			}
 
@@ -1585,7 +1585,7 @@ static void parseSubProgram (tokenInfo *const token)
 			}
 			else if (isType (token, TOKEN_OPEN_SQUARE))
 			{
-				collectorAppend (&typeref, token);
+				sqlCollectorAppend (&typeref, token);
 				skipToMatchedFull (token, &typeref);
 			}
 		}
