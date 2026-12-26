@@ -1,0 +1,4 @@
+--sort=no
+--extras=+g
+--fields=+lne
+--mline-regex-RDoc=/^# (=+ [A-Za-z]+)/rd-ml-\1/c/{mgroup=1}

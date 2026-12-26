@@ -1098,7 +1098,7 @@ static void fileNewline (bool crAdjustment)
 {
 	File.filePosition = StartOfLine;
 
-	if (BackupFile.mio == NULL)
+	if (BackupFile.mio == NULL && File.input.lineNumber == File.lineFposMap.count)
 		appendLineFposMap (&File.lineFposMap, &File.filePosition,
 						   crAdjustment);
 
