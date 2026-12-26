@@ -59,6 +59,12 @@ Extend ``--map-<LANG>=`` and ``--langmap=`` options to choose a parser using reg
 
 	``--list-maps`` has also been extended to include regular-expression-based mappings.
 
+Readtags expression help
+
+    ``readtags -H`` now describes the ``roles`` and ``inherits`` fields as
+    strings (or ``#f`` when absent), rather than lists. The field values
+    themselves have not changed.
+
 Incompatible changes
 ---------------------------------------------------------------------
 Messages for broken symlinks are now emitted at NOTICE level instead of
