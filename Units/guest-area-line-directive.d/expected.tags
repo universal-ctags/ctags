@@ -1,0 +1,4 @@
+a	fake.c	100;"	v	line:3	language:C	typeref:typename:int
+b	fake2.c	200;"	v	line:5	language:C	typeref:typename:int
+a	input-0.myh	3;"	v	line:3	language:C	typeref:typename:int
+b	input-0.myh	4;"	v	line:4	language:C	typeref:typename:int

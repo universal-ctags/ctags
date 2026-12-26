@@ -734,6 +734,13 @@ static void setInputFileParameters (vString *const fileName, const langType lang
 
 static void setSourceFileParameters (vString *const fileName, const langType language)
 {
+	if (isAreaStacked ())
+	{
+		if (File.source.name == BackupFile.source.name)
+			File.source.name = NULL;
+		if (File.source.tagPath == BackupFile.source.tagPath)
+			File.source.tagPath = NULL;
+	}
 	setInputFileParametersCommon (&File.source, fileName,
 				      language, File.sourceTagPathHolder);
 	sourceLang = language;
@@ -1573,6 +1580,11 @@ extern void   popArea  (void)
 		verbose ("CLEARING thin flag(%d)\n", File.thinDepth);
 		return;
 	}
+	if (File.source.name != BackupFile.source.name)
+		vStringDelete (File.source.name);
+	if (File.source.tagPath != BackupFile.source.tagPath
+		&& File.source.tagPath != NULL)
+		stringListAdd (File.sourceTagPathHolder, File.source.tagPath);
 	mio_unref (File.mio);
 	File = BackupFile;
 	memset (&BackupFile, 0, sizeof (BackupFile));
