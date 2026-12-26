@@ -1551,7 +1551,7 @@ static void parseSubProgram (tokenInfo *const token)
 	if (isType (token, TOKEN_OPEN_PAREN))
 	{
 		/* Reads to the next token after the TOKEN_CLOSE_PAREN */
-		collectorInit (&signature, TOKEN_EOF);
+		collectorInit (&signature, 0, TOKEN_EOF);
 		collectParameterList (token, &signature);
 	}
 
@@ -1562,7 +1562,7 @@ static void parseSubProgram (tokenInfo *const token)
 		{
 			/* Read datatype */
 			readToken (token);
-			collectorInit (&typeref, TOKEN_EOF);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			collectorCat (&typeref, token->string);
 
 			/*
@@ -1921,7 +1921,7 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		{
 			collector typeref = SQL_COLLECTOR (NULL);
 
-			collectorInit (&typeref, TOKEN_EOF);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			readToken (token);
 			findTokenFull (token, &typeref,
 						   { TOKEN_SEMICOLON },
@@ -2022,7 +2022,7 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 			}
 
 			collector typeref = SQL_COLLECTOR (NULL);
-			collectorInit (&typeref, TOKEN_EOF);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			if (!isType (type, TOKEN_COMMA))
 				copyToken (token, type);
 			findTokenFull (token, &typeref,

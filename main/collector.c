@@ -20,11 +20,11 @@
 *   FUNCTION DEFINITIONS
 */
 
-void collectorInit (collector *collector, int xdata)
+void collectorInit (collector *collector, size_t lenLimit, int xdata)
 {
 	collector->repr = vStringNew ();
 	collector->lastLen = 0;
-	collector->lenLimit = 0;
+	collector->lenLimit = lenLimit;
 	collector->xdata = xdata;
 	collector->initial_xdata = xdata;
 }

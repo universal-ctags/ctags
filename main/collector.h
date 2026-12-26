@@ -42,7 +42,9 @@ typedef struct sCollector collector;
 /*
 *   FUNCTION PROTOTYPES
 */
-void collectorInit (collector *collector, int xdata);
+/* Initialize collector with a new vString buffer.
+ * lenLimit == 0 means no limit. */
+void collectorInit (collector *collector, size_t lenLimit, int xdata);
 void collectorFini (collector *collector);
 /* Finish collector and return ownership of its internal vString. */
 vString *collectorFiniSteal (collector *collector);
