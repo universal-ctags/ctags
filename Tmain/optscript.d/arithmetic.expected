@@ -16,3 +16,11 @@
 (-3 abs)
 3
 (3 abs)
+/rangecheck
+(1 0 idiv)
+/rangecheck
+(1 0 mod)
+/rangecheck
+(INT_MIN -1 idiv)
+/rangecheck
+(INT_MIN -1 mod)

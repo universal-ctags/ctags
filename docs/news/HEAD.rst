@@ -22,6 +22,9 @@ Critical bug fixes
   always fills the vacated bits with zero, so a right shift of a
   negative integer no longer keeps the sign: ``-8 -1 bitshift`` gives
   2147483644 instead of -4.
+* fixes a crash (SIGFPE) in the ``idiv`` and ``mod`` operators of
+  optscript when the divisor is 0, or when the dividend is the smallest
+  integer and the divisor is -1. These cases now raise ``/rangecheck``.
 
 Common enhancement
 ---------------------------------------------------------------------
