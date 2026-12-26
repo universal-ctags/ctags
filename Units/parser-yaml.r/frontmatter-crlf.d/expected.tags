@@ -1,0 +1,4 @@
+Title	input.md	/^# Title$/;"	c	line:6	language:Markdown
+a1	input.md	/^foo: &a1 1$/;"	a	line:2	language:Yaml
+a2	input.md	/^bar: &a2 2$/;"	a	line:3	language:Yaml
+a3	input.md	/^baz: &a3 3/;"	a	line:4	language:Yaml

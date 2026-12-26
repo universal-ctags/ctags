@@ -81,6 +81,7 @@ typedef struct sInputLineFposMap {
 
 typedef struct sAreaInfo {
 	long startOffset;
+	long startCanonOffset;
 	unsigned long startLine;
 	long startColumn;
 	unsigned long endLine;
@@ -137,6 +138,7 @@ static void     langStackPush (langStack *langStack, langType type);
 static langType langStackPop  (langStack *langStack);
 static void     langStackClear(langStack *langStack);
 
+static compoundPos* getInputFileCompoundPosForLine (unsigned int line);
 static MIOPos getInputFilePositionForLineFull (unsigned int line, enum areaCoord areaCoord);
 static MIOPos getInputFilePositionForFileOffset (long offset);
 static unsigned long getAreaStartLineNumber (void);
@@ -219,7 +221,7 @@ long getAreaStartOffset (void)
 
 extern long translateFileOffset (unsigned long offset)
 {
-	return getAreaStartOffset () + offset;
+	return File.areaInfo.startCanonOffset + offset;
 }
 
 extern int getInputColumnNumber (void)
@@ -305,7 +307,7 @@ extern int getInputColumnNumber (void)
 		 *                 +-----------------+
 		 *
 		 * O => getAreaStartOffset ()
-		 * P => mio_tell (File.mio) - (File.bomFound? 3: 0)
+		 * P => mio_tell (File.mio)
 		 *
 		 * input file ---> +-----------------+
 		 *                 |<================|
@@ -316,14 +318,15 @@ extern int getInputColumnNumber (void)
 		 *                 |                 |
 		 *                 +-----------------+
 		 *
-		 * Q => getInputFileOffsetForLine(File.input.lineNumber)
+		 * Q => raw file offset of File.input.lineNumber (cpos->offset)
 		 *
 		 * dz = O + P - Q
 		 */
 		unsigned long ln = getInputLineNumber ();
+		compoundPos *cpos = getInputFileCompoundPosForLine (ln);
 		ret = getAreaStartOffset ()
-			+ mio_tell (File.mio) - (File.bomFound? 3: 0)
-			- getInputFileOffsetForLine(ln)
+			+ mio_tell (File.mio)
+			- cpos->offset
 			- File.ungetchIdx;
 	}
 	else
@@ -397,10 +400,12 @@ static MIOPos getInputFilePositionForLineFull (unsigned int line, enum areaCoord
 
 	if (isAreaStacked() && (posAreaCoord == AREA_COORD_CURRENT))
 	{
-		unsigned long area_start_ln = getAreaStartLineNumber ();
-		long abs_offset = getInputFileOffsetForLine (line);
-		long area_start_offset = getInputFileOffsetForLine (area_start_ln);
-		long rela_offset = abs_offset - area_start_offset;
+		compoundPos *cpos = getInputFileCompoundPosForLine (line);
+		long rela_offset = cpos->offset - File.areaInfo.startOffset;
+
+		if (rela_offset < 0)
+			rela_offset = 0;
+
 		MIOPos rela_pos = getInputFilePositionForFileOffset (rela_offset);
 		return rela_pos;
 	}
@@ -1486,6 +1491,16 @@ extern void   pushArea (
 		mio_seek (File.mio, endColumn, SEEK_CUR);
 	q = mio_tell (File.mio);
 
+	/* Parsers see CR-LF as one character, so endColumn can point between them. */
+	if (endColumn > 0
+		&& mio_seek (File.mio, q - 1, SEEK_SET) == 0
+		&& mio_getc (File.mio) == '\r'
+		&& mio_getc (File.mio) == '\n')
+	{
+		q++;
+		endColumn++;
+	}
+
 	mio_setpos (File.mio, &original);
 
 	invalidatePatternCache();
@@ -1501,11 +1516,16 @@ extern void   pushArea (
 				  mio_memory_get_data (subio, NULL),
 				  size);
 
+	compoundPos *start_cpos = getInputFileCompoundPosForLine (startLine);
+	long start_canon_offset = p - (File.bomFound? 3: 0) - start_cpos->crAdjustment;
+	Assert (start_canon_offset >= 0);
+
 	BackupFile = File;
 
 	File.mio = subio;
 	File.bomFound = false;
 	File.areaInfo.startOffset = p;
+	File.areaInfo.startCanonOffset = start_canon_offset;
 	File.areaInfo.startLine = startLine;
 	File.areaInfo.startColumn = startColumn;
 	File.areaInfo.endLine = endLine;
