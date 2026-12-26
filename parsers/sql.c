@@ -535,7 +535,9 @@ static langType Lang_c;
  *	 FUNCTION DECLARATIONS
  */
 
-static void collectorAppend (collector *collector, tokenInfo *const token);
+#define SQL_COLLECTOR(VSTR) COLLECTOR ((VSTR), 0, TOKEN_EOF)
+
+static void sqlCollectorAppend (collector *collector, tokenInfo *const token);
 static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref);
 
 /* Recursive calls */
@@ -1231,7 +1233,7 @@ static void findTokenFullV (tokenInfo *const token, collector *collector,
 		   ! matchStopperSpec (token, stoppers))
 	{
 		if (collector)
-			collectorAppend (collector, token);
+			sqlCollectorAppend (collector, token);
 		readToken (token);
 	}
 }
@@ -1262,14 +1264,13 @@ static void findCmdTerm (tokenInfo *const token, const bool check_first)
 			 ! isType (token, TOKEN_EOF));
 }
 
-static void collectorAppend (collector *collector, tokenInfo *const token)
+static void sqlCollectorAppend (collector *collector, tokenInfo *const token)
 {
 	if (vStringIsEmpty (token->string))
 		return;
 
 
-	int lastType = collector->xdata;
-	collectorStamp (collector, token->type);
+	int lastType = collectorStamp (collector, token->type);
 
 	vString *str;
 	vString *strrepr = NULL;
@@ -1348,7 +1349,7 @@ static void skipToMatchedFull (tokenInfo *const token, collector *collector)
 		{
 			readToken (token);
 			if (collector)
-				collectorAppend (collector, token);
+				sqlCollectorAppend (collector, token);
 			if (isType (token, open_token))
 			{
 				nest_level++;
@@ -1398,7 +1399,7 @@ static void skipArgumentListFull (tokenInfo *const token, collector *collector)
 	if (isType (token, TOKEN_OPEN_PAREN))	/* arguments? */
 	{
 		if (collector)
-			collectorAppend (collector, token);
+			sqlCollectorAppend (collector, token);
 		skipToMatchedFull (token, collector);
 	}
 }
@@ -1446,9 +1447,9 @@ static void fillExtensionFields (int corkIndex, collector *signature, collector 
 	if (!e)
 		return;
 
-	if (signature && signature->repr && !vStringIsEmpty(signature->repr))
+	if (!collectorIsEmpty (signature))
 		e->extensionFields.signature =  collectorStrdup (signature);
-	if (typeref && typeref->repr && !vStringIsEmpty(typeref->repr))
+	if (!collectorIsEmpty (typeref))
 	{
 		e->extensionFields.typeRef[0] = eStrdup ("typename");
 		e->extensionFields.typeRef[1] = collectorStrdup (typeref);
@@ -1461,8 +1462,8 @@ static void parseSubProgram (tokenInfo *const token)
 	vString * saveScope = vStringNew ();
 	sqlKind saveScopeKind;
 
-	collector signature = { .repr = 0 };
-	collector typeref = { .repr = 0 };
+	collector signature = SQL_COLLECTOR (NULL);
+	collector typeref = SQL_COLLECTOR (NULL);
 
 	/*
 	 * This must handle both prototypes and the body of
@@ -1550,7 +1551,7 @@ static void parseSubProgram (tokenInfo *const token)
 	if (isType (token, TOKEN_OPEN_PAREN))
 	{
 		/* Reads to the next token after the TOKEN_CLOSE_PAREN */
-		collectorInit (&signature, TOKEN_EOF);
+		collectorInit (&signature, 0, TOKEN_EOF);
 		collectParameterList (token, &signature);
 	}
 
@@ -1561,7 +1562,7 @@ static void parseSubProgram (tokenInfo *const token)
 		{
 			/* Read datatype */
 			readToken (token);
-			collectorInit (&typeref, TOKEN_EOF);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			collectorCat (&typeref, token->string);
 
 			/*
@@ -1573,7 +1574,7 @@ static void parseSubProgram (tokenInfo *const token)
 			while (isType (token, TOKEN_IDENTIFIER)
 				   || isType (token, TOKEN_PERIOD))
 			{
-				collectorAppend (&typeref, token);
+				sqlCollectorAppend (&typeref, token);
 				readToken (token);
 			}
 
@@ -1584,7 +1585,7 @@ static void parseSubProgram (tokenInfo *const token)
 			}
 			else if (isType (token, TOKEN_OPEN_SQUARE))
 			{
-				collectorAppend (&typeref, token);
+				sqlCollectorAppend (&typeref, token);
 				skipToMatchedFull (token, &typeref);
 			}
 		}
@@ -1677,10 +1678,8 @@ static void parseSubProgram (tokenInfo *const token)
 	}
 	vStringCopy(token->scope, saveScope);
 	token->scopeKind = saveScopeKind;
-	if (typeref.repr)
-		collectorFini (&typeref);	/* NULL is acceptable. */
-	if (signature.repr)
-		collectorFini (&signature);	/* NULL is acceptable. */
+	collectorFini (&typeref);	/* NULL is acceptable. */
+	collectorFini (&signature);	/* NULL is acceptable. */
 	deleteToken (name);
 	vStringDelete(saveScope);
 }
@@ -1920,9 +1919,9 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		/* Fill typeref fields */
 		if (index != CORK_NIL)
 		{
-			collector typeref = { .repr = 0 };
+			collector typeref = SQL_COLLECTOR (NULL);
 
-			collectorInit (&typeref, TOKEN_EOF);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			readToken (token);
 			findTokenFull (token, &typeref,
 						   { TOKEN_SEMICOLON },
@@ -2022,8 +2021,8 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 				readToken (type);
 			}
 
-			collector typeref = { .repr = 0 };
-			collectorInit (&typeref, TOKEN_EOF);
+			collector typeref = SQL_COLLECTOR (NULL);
+			collectorInit (&typeref, 0, TOKEN_EOF);
 			if (!isType (type, TOKEN_COMMA))
 				copyToken (token, type);
 			findTokenFull (token, &typeref,

@@ -360,6 +360,122 @@ writes parsers. tokenInfo API is the first fruit of my study.
 
 TBW
 
+.. _collector:
+
+collector API
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+The ``collector`` API (``main/collector.[ch]``) is a ``vString``-based
+helper for building ``typeref`` and ``signature`` field values from
+tokens in token-based parsers. It originated as a generalization of
+the Python parser's ``reprCat()`` helper.
+
+Its key feature is recording the buffer length before each append
+(``lastLen``) so a parser can roll back the last appended token with
+``collectorCompact(collector, true)`` after reading past the end of a
+construct. It also supports an optional length limit (``lenLimit``,
+where ``0`` means no limit) and an integer ``xdata`` slot for
+parser-specific state such as the previous token type.
+
+Invariants and safety
+......................................................................
+
+* Do not modify ``collector->repr`` directly; mutating it outside the
+  ``collector`` API breaks ``lastLen`` consistency.
+* ``collectorIsEmpty()``, ``collectorValue()``, and
+  ``collectorLength()`` accept ``NULL`` and uninitialized collectors
+  (where ``repr == NULL``), returning ``true``, ``""``, and ``0``
+  respectively.
+* ``collectorFini()`` accepts an uninitialized collector because it
+  delegates to ``vStringDelete()``.
+* Mutating helpers (``collectorPut()``, ``collectorCat()``,
+  ``collectorCatCol()``, ``collectorCatWrapped()``,
+  ``collectorCatS()``, ``collectorJoin()``, ``collectorTruncate()``,
+  ``collectorChop()``, and ``collectorCompact()``) keep ``lastLen``
+  consistent with the buffer length.
+
+Initialization and cleanup
+......................................................................
+
+Use ``collectorInit()`` when the collector owns a new ``vString``
+buffer, or the ``COLLECTOR()`` macro when initializing a stack variable
+with an existing ``vString`` or ``NULL``:
+
+.. code-block:: c
+
+    collector c;
+    collectorInit (&c, 0, TOKEN_NONE);
+    /* ... */
+    collectorFini (&c);
+
+    collector c2 = COLLECTOR (NULL, MAX_COLLECTOR_LENGTH, TOKEN_NONE);
+
+Use ``collectorFiniSteal()`` instead of ``collectorFini()`` when
+transferring ownership of the internal ``vString`` to the caller
+without copying.
+
+Parser-side naming convention
+......................................................................
+
+Parsers that build a wrapper around ``collector`` follow this naming
+convention:
+
+* ``<LANG>_COLLECTOR(VSTR)`` (optional): parser-local initializer macro
+  wrapping ``COLLECTOR()`` with the parser's default ``lenLimit`` and
+  initial ``xdata``.
+* ``<lang>CollectorPut(collector, c)`` (optional): parser-local
+  single-character append helper.
+* ``<lang>CollectorAppend(collector, token)``: parser-local
+  token-append helper.
+
+API summary
+......................................................................
+
+============================================== =====================================================
+Function / Macro                               Description
+============================================== =====================================================
+``COLLECTOR(REPR, LEN_LIMIT, XDATA)``          Initializer macro for ``collector``
+``collectorInit(c, lenLimit, xdata)``          Allocate a new ``vString`` buffer and initialize
+``collectorFini(c)``                           Release the internal ``vString`` buffer
+``collectorFiniSteal(c)``                      Finish and return ownership of the internal
+                                               ``vString`` without copying
+``collectorReset(c)``                          Clear the buffer, reset ``lastLen`` and ``xdata``
+``collectorStamp(c, xdata)``                   Record ``lastLen``, update ``xdata``, and return
+                                               the previous ``xdata``
+``collectorStrdup(c)``                         Return a newly allocated copy of the buffer string
+``collectorPut(c, ch)``                        Append a character if within ``lenLimit``
+``collectorPutSeparator(c, ch)``               Append ``ch`` only if non-empty and not already
+                                               ending with ``ch``
+``collectorCat(c, vstr)``                      Append a ``vString``
+``collectorCatCol(dst, src)``                  Append another collector's contents
+``collectorCatWrapped(c, open, vstr, close)``  Append ``open + vstr + close`` as a single unit
+``collectorCatS(c, cstr)``                     Append a C string
+``collectorJoin(c, sep, vstr)``                Join ``vstr`` with ``sep`` using ``vStringJoin()``
+``collectorValue(c)``                          Return the C string (or ``""`` if NULL/uninit)
+``collectorLength(c)``                         Return the length (or ``0`` if NULL/uninit)
+``collectorIsEmpty(c)``                        Return ``true`` if NULL, uninit, or empty
+``collectorLastSafe(c)``                       Return the last character, or ``0`` if empty
+``collectorDoesEndWith(c, suffix)``            Return whether the buffer ends with ``suffix``
+``collectorCanAppend(c, n)``                   Check whether ``n`` bytes fit within ``lenLimit``
+``collectorTruncate(c, len)``                  Truncate to ``len`` bytes (no-op if longer)
+``collectorChop(c)``                           Remove the last character if non-empty
+``collectorCompact(c, dropLast)``              Optionally revert to ``lastLen`` and strip
+                                               leading/trailing whitespace
+============================================== =====================================================
+
+Reference parsers
+......................................................................
+
+* ``parsers/go.c`` (``GO_COLLECTOR()``, ``goCollectorPut()``,
+  ``goCollectorAppend()``)
+* ``parsers/sql.c`` (``SQL_COLLECTOR()``, ``sqlCollectorAppend()``)
+* ``parsers/python.c`` (``collectorInit()``, ``pythonCollectorAppend()``,
+  ``collectorFiniSteal()``)
+* ``parsers/gdscript.c`` (``collectorInit()``,
+  ``gdscriptCollectorAppend()``, ``collectorFiniSteal()``)
+* ``parsers/odin.c`` (``odinCollectorPut()``, ``odinCollectorAppend()``,
+  ``collectorCatWrapped()``)
+
 Multiple parsers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
