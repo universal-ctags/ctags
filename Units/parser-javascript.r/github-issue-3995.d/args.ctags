@@ -1,0 +1,4 @@
+--excmd=combine
+--sort=no
+--fields=rZKs
+--extras=+r

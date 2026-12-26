@@ -1,0 +1,3 @@
+T4	input.js	1;/^class T4 {$/;"	class	roles:def
+r4.i4	input.js	2;/^    "r4.i4" = 42$/;"	field	scope:class:T4	roles:def
+r4.f4	input.js	3;/^    "r4.f4"() { return 43; }$/;"	method	scope:class:T4	roles:def
