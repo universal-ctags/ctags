@@ -1676,10 +1676,8 @@ static void parseSubProgram (tokenInfo *const token)
 	}
 	vStringCopy(token->scope, saveScope);
 	token->scopeKind = saveScopeKind;
-	if (typeref.repr)
-		collectorFini (&typeref);	/* NULL is acceptable. */
-	if (signature.repr)
-		collectorFini (&signature);	/* NULL is acceptable. */
+	collectorFini (&typeref);	/* NULL is acceptable. */
+	collectorFini (&signature);	/* NULL is acceptable. */
 	deleteToken (name);
 	vStringDelete(saveScope);
 }
