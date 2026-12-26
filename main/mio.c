@@ -1284,6 +1284,7 @@ int mio_setpos (MIO *mio, MIOPos *pos)
 		{
 			mio->impl.mem.ungetch = EOF;
 			mio->impl.mem.pos = pos->impl.mem;
+			mio->impl.mem.eof = false;
 			rv = 0;
 		}
 	}
