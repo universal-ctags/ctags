@@ -1,0 +1,7 @@
+--sort=no
+--extras=+g
+--fields=+n
+--regex-Ruby=/^def ([a-z]+)/rb-inline-\1/m/
+--regex-Ruby=/^def ([a-z]+)/rb-post-\1/m/{postrun}
+--regex-RDoc=/^# (=+ .*)/rd-inline-\1/c/
+--regex-RDoc=/^# (=+ .*)/rd-post-\1/c/{postrun}
