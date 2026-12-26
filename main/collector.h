@@ -24,7 +24,7 @@
  * from tokens, tailored for token-based parsers.  Basically, it wraps a
  * vString buffer that dynamically appends characters and strings.  Its main
  * feature is the ability to drop the last appended character or string after
- * appending it (using lastLen and collectorTruncate()).
+ * appending it (using lastLen and collectorCompact()).
  */
 struct sCollector {
 	vString *repr;
@@ -59,7 +59,9 @@ bool collectorIsEmpty(const collector *collector);
 char collectorLastSafe (const collector *collector);
 bool collectorDoesEndWith (const collector *collector, const char *suffix);
 bool collectorCanAppend (const collector *collector, size_t n_to_append);
-void collectorTruncate (collector *collector, bool dropLast);
+/* Drop the last appended character or string (when dropLast is true) and
+ * strip leading and trailing whitespace. */
+void collectorCompact (collector *collector, bool dropLast);
 void collectorReset (collector *collector);
 
 #endif	/* CTAGS_MAIN_COLLECTOR_H */

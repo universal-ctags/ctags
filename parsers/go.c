@@ -798,7 +798,7 @@ static tokenInfo * parseReceiver (tokenInfo *const token, int *corkIndex)
 
 static void attachConstraint (intArray *tparams_indexes, collector *constraint)
 {
-	collectorTruncate (constraint, false);
+	collectorCompact (constraint, false);
 	if (collectorIsEmpty (constraint))
 		return;
 
@@ -992,7 +992,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		{
 			// Skip over type parameters.
 			tparams_indexes = parseTypeParameters (token, &collector);
-			collectorTruncate (&collector, false);
+			collectorCompact (&collector, false);
 			tparams = vStringStrdup (buffer);
 
 			collectorReset (&collector);
@@ -1001,7 +1001,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		// Skip over parameters.
 		skipToMatchedNoRead (token, &collector);
 
-		collectorTruncate (&collector, false);
+		collectorCompact (&collector, false);
 		if (receiver_type_token)
 		{
 			func_scope = anyEntryInScope (scope, vStringValue (receiver_type_token->string), false);
@@ -1049,7 +1049,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 		// Neither "{" nor " {".
 		if (!(isType (token, TOKEN_OPEN_CURLY) && collector.lastLen < 2))
 		{
-			collectorTruncate(&collector, isType (token, TOKEN_OPEN_CURLY));
+			collectorCompact (&collector, isType (token, TOKEN_OPEN_CURLY));
 			if (e)
 			{
 				e->extensionFields.typeRef [0] = eStrdup ("typename");
@@ -1118,7 +1118,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 			skipToMatchedNoRead (token, &term);
 			readTokenFull (token, &term);
 		}
-		collectorTruncate (&term, true);
+		collectorCompact (&term, true);
 		collectorCat (inherits, buf);
 
 		if (!isType (token, TOKEN_PIPE))
@@ -1167,7 +1167,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				// Parameters
 				goCollectorPut (&pcol, '(');
 				skipToMatched (token, &pcol);
-				collectorTruncate(&pcol, true);
+				collectorCompact (&pcol, true);
 
 				if (!isType (token, TOKEN_SEMICOLON))
 				{
@@ -1176,7 +1176,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 
 					collectorAppendToken (&rcol, token);
 					skipType (token, &rcol);
-					collectorTruncate(&rcol, true);
+					collectorCompact (&rcol, true);
 				}
 
 				makeTag (headToken, GOTAG_METHODSPEC, scope,
@@ -1323,7 +1323,7 @@ static void parseStructMembers (tokenInfo *const token, const int scope)
 
 			collectorAppendToken (&collector, token);
 			skipType (token, &collector);
-			collectorTruncate (&collector, true);
+			collectorCompact (&collector, true);
 
 			if (memberCandidate)
 				makeTag (memberCandidate, GOTAG_MEMBER, scope, NULL,
@@ -1400,7 +1400,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 					if (isType (token, TOKEN_OPEN_SQUARE))
 					{
 						tparams_indexes = parseTypeParameters (token, &collector);
-						collectorTruncate (&collector, false);
+						collectorCompact (&collector, false);
 						tparams = vStringStrdup (buffer);
 					}
 					vStringDelete (buffer);
@@ -1476,7 +1476,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 
 				collectorAppendToken (&collector, token);
 				skipType (token, &collector);
-				collectorTruncate (&collector, true);
+				collectorCompact (&collector, true);
 
 				if ((member_scope != CORK_NIL) && !vStringIsEmpty (buffer))
 				{
@@ -1505,7 +1505,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 
 			collectorAppendToken (&collector, token);
 			skipType (token, &collector);
-			collectorTruncate (&collector, true);
+			collectorCompact (&collector, true);
 
 			if (!vStringIsEmpty (buffer))
 				attachTypeRefField (scope, corks, vStringValue (buffer));
