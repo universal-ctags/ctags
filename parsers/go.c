@@ -802,7 +802,7 @@ static void attachConstraint (intArray *tparams_indexes, collector *constraint)
 	if (collectorIsEmpty (constraint))
 		return;
 
-	const char *constraint_cstr = vStringValue (constraint->repr);
+	const char *constraint_cstr = collectorValue (constraint);
 	for (unsigned int i = intArrayCount (tparams_indexes); i > 0; i--)
 	{
 		int index = intArrayItem (tparams_indexes, i - 1);
