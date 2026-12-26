@@ -1694,7 +1694,7 @@ static unsigned long getInputLineNumberInRegPType (enum regexParserType regptype
 												   off_t offset)
 {
 	return (regptype == REG_PARSER_MULTI_LINE || regptype == REG_PARSER_MULTI_TABLE)
-		? getInputLineNumberForFileOffset (offset)
+		? getInputLineNumberForFileOffset (translateFileOffset (offset))
 		: getInputLineNumber ();
 }
 
@@ -1810,7 +1810,7 @@ static void matchTagPattern (struct lregexControlBlock *lcb,
 		if ((patbuf->regptype == REG_PARSER_MULTI_LINE)
 			|| (patbuf->regptype == REG_PARSER_MULTI_TABLE))
 		{
-			ln = getInputLineNumberForFileOffset (offset);
+			ln = getInputLineNumberForFileOffset (translateFileOffset (offset));
 			pos = getInputFilePositionForLine (ln);
 		}
 
@@ -1945,7 +1945,7 @@ static bool isGuestRequestConsistent (struct guestRequest *guest_req)
 			< guest_req->boundary[GUEST_BOUNDARY_END].offset);
 }
 
-static bool fillGuestRequest (const char *start,
+static bool fillGuestRequest (off_t base_offset,
 							  const char *current,
 							  regmatch_t pmatch [BACK_REFERENCE_COUNT],
 							  struct guestSpec *guest_spec,
@@ -1992,9 +1992,9 @@ static bool fillGuestRequest (const char *start,
 		struct boundaryInRequest *boundary = guest_req->boundary + i;
 		if (!boundary_spec->placeholder)
 		{
-			boundary->offset =  current - start + (boundary_spec->fromStartOfGroup
-												   ? pmatch [boundary_spec->patternGroup].rm_so
-												   : pmatch [boundary_spec->patternGroup].rm_eo);
+			boundary->offset =  base_offset + (boundary_spec->fromStartOfGroup
+											   ? pmatch [boundary_spec->patternGroup].rm_so
+											   : pmatch [boundary_spec->patternGroup].rm_eo);
 			boundary->offset_set = true;
 		}
 	}
@@ -2054,8 +2054,20 @@ static bool matchRegexPattern (struct lregexControlBlock *lcb,
 			if (guest->lang.type != GUEST_LANG_UNKNOWN)
 			{
 				unsigned long ln = getInputLineNumber ();
-				long current = getInputFileOffsetForLine (ln);
-				if (fillGuestRequest (vStringValue (line) - current,
+				off_t base_offset;
+
+				if (isAreaStacked ())
+				{
+					unsigned long startLine;
+					getAreaInfo (&startLine, NULL, NULL, NULL);
+					base_offset = (ln == startLine)
+						? 0
+						: getInputFileOffsetForLine (ln) - translateFileOffset (0);
+				}
+				else
+					base_offset = getInputFileOffsetForLine (ln);
+
+				if (fillGuestRequest (base_offset,
 									  vStringValue (line), pmatch, guest, lcb->guest_req))
 				{
 					Assert (lcb->guest_req->lang != LANG_AUTO);
@@ -2154,7 +2166,7 @@ static bool matchMultilineRegexPattern (struct lregexControlBlock *lcb,
 			break;
 		}
 
-		if (fillGuestRequest (start, current, pmatch, guest, lcb->guest_req))
+		if (fillGuestRequest (current - start, current, pmatch, guest, lcb->guest_req))
 		{
 			Assert (lcb->guest_req->lang != LANG_AUTO);
 			if (isGuestRequestConsistent(lcb->guest_req))
@@ -2852,7 +2864,7 @@ static void printInputLine(FILE* vfp, const char *c, const off_t offset)
 
 	fprintf (vfp, "\ninput : \"%s\" L%lu\n",
 			 vStringValue (v),
-			 getInputLineNumberForFileOffset(offset));
+			 getInputLineNumberForFileOffset (translateFileOffset (offset)));
 	vStringDelete(v);
 }
 
@@ -2879,7 +2891,7 @@ static void printMultitableMessage(const langType language,
 		   index,
 		   vStringValue (msg),
 		   getInputFileName (),
-		   getInputLineNumberForFileOffset (offset));
+		   getInputLineNumberForFileOffset (translateFileOffset (offset)));
 
 	vStringDelete (msg);
 }
@@ -3016,7 +3028,7 @@ static struct regexTable * matchMultitableRegexTable (struct lregexControlBlock 
 					printMultitableMessage (lcb->owner, table->name, i, ptrn,
 											*offset, current, pmatch);
 
-				if (fillGuestRequest (cstart, current, pmatch, guest, lcb->guest_req))
+				if (fillGuestRequest (current - cstart, current, pmatch, guest, lcb->guest_req))
 				{
 					Assert (lcb->guest_req->lang != LANG_AUTO);
 					if (isGuestRequestConsistent(lcb->guest_req))
@@ -3139,7 +3151,7 @@ static struct regexTable * matchMultitableRegexTable (struct lregexControlBlock 
 		static int apop_count = 0;
 		next = ptrArrayLast(lcb->tstack);
 		verbose("result: no match - autopop<%d> from {%s} to {%s} @ %lu\n", apop_count++, table->name, next->name,
-				getInputLineNumberForFileOffset(*offset));
+				getInputLineNumberForFileOffset (translateFileOffset (*offset)));
 		ptrArrayRemoveLast (lcb->tstack);
 	}
 	return next;
@@ -3254,18 +3266,20 @@ static int  makePromiseForAreaSpecifiedWithOffsets (const char *parser,
 													off_t startOffset,
 													off_t endOffset)
 {
-	unsigned long startLine = getInputLineNumberForFileOffset(startOffset);
-	unsigned long endLine = getInputLineNumberForFileOffset(endOffset);
-	unsigned long startLineOffset = getInputFileOffsetForLine (startLine);
-	unsigned long endLineOffset = getInputFileOffsetForLine (endLine);
+	long absStartOffset = translateFileOffset (startOffset);
+	long absEndOffset = translateFileOffset (endOffset);
+	unsigned long startLine = getInputLineNumberForFileOffset (absStartOffset);
+	unsigned long endLine = getInputLineNumberForFileOffset (absEndOffset);
+	long startLineOffset = getInputFileOffsetForLine (startLine);
+	long endLineOffset = getInputFileOffsetForLine (endLine);
 
-	Assert(startOffset >= startLineOffset);
-	Assert(endOffset >= endLineOffset);
+	Assert (absStartOffset >= startLineOffset);
+	Assert (absEndOffset >= endLineOffset);
 
 	return makePromise (parser,
-						startLine, startOffset - startLineOffset,
-						endLine, endOffset - endLineOffset,
-						startOffset - startLineOffset);
+						startLine, absStartOffset - startLineOffset,
+						endLine, absEndOffset - endLineOffset,
+						startLine);
 }
 
 static struct guestRequest *guestRequestNew (void)
@@ -3786,7 +3800,7 @@ static matchLoc *make_mloc (scriptWindow *window, int group, bool start)
 		mloc->delta = (start
 					   ? window->pmatch [group].rm_so
 					   : window->pmatch [group].rm_eo);
-		mloc->line = getInputLineNumberForFileOffset (mloc->base + mloc->delta);
+		mloc->line = getInputLineNumberForFileOffset (translateFileOffset (mloc->base + mloc->delta));
 		mloc->pos  = getInputFilePositionForLine (mloc->line);
 	}
 	return mloc;
