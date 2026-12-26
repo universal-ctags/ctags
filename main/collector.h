@@ -48,6 +48,8 @@ void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
 
 bool collectorIsEmpty(const collector *collector);
+char collectorLastSafe (const collector *collector);
+bool collectorDoesEndWith (const collector *collector, const char *suffix);
 bool collectorCanAppend (const collector *collector, size_t n_to_append);
 void collectorTruncate (collector *collector, bool dropLast);
 void collectorReset (collector *collector);

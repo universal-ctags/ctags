@@ -90,6 +90,22 @@ bool collectorIsEmpty(const collector *collector)
 	return !vStringLength(collector->repr);
 }
 
+char collectorLastSafe (const collector *collector)
+{
+	return vStringLastSafe (collector->repr);
+}
+
+bool collectorDoesEndWith (const collector *collector, const char *suffix)
+{
+	size_t suffix_len = strlen (suffix);
+	size_t len = vStringLength (collector->repr);
+
+	if (len < suffix_len)
+		return false;
+
+	return strcmp (vStringValue (collector->repr) + (len - suffix_len), suffix) == 0;
+}
+
 bool collectorCanAppend (const collector *collector, size_t n_to_append)
 {
 	if (collector->lenLimit == 0)

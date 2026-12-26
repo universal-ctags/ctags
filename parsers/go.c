@@ -296,21 +296,16 @@ static void parseIdentifier (vString *const string, const int firstChar)
 
 static void goCollectorPut (collector *collector, char c)
 {
-	if ((vStringLength(collector->repr) > 2)
-		&& strcmp (vStringValue (collector->repr) + (vStringLength(collector->repr) - 3),
-				  "...") == 0
-		&& c == ' ')
+	if (c == ' ' && collectorDoesEndWith (collector, "..."))
 		return;
 
-	if (vStringLength(collector->repr) > 0)
-	{
-		if (vStringLast(collector->repr) == '(' && c == ' ')
-			return;
-		if (vStringLast(collector->repr) == ' ' && c == ' ')
-			return;
-		if (vStringLast(collector->repr) == ' ' && c == ')')
-			vStringChop(collector->repr);
-	}
+	char last = collectorLastSafe (collector);
+	if (last == '(' && c == ' ')
+		return;
+	if (last == ' ' && c == ' ')
+		return;
+	if (last == ' ' && c == ')')
+		vStringChop(collector->repr);
 
 	collectorPut (collector, c);
 }
@@ -341,8 +336,8 @@ static void collectorAppendToken (collector *collector, const tokenInfo *const t
 		collectorCat (collector, token->string);
 	else if (token->type == TOKEN_3DOTS)
 	{
-		if ((vStringLength (collector->repr) > 0)
-			&& vStringLast(collector->repr) != ' ')
+		char last = collectorLastSafe (collector);
+		if (last != 0 && last != ' ')
 			goCollectorPut (collector, ' ');
 		collectorCatS (collector, "...");
 	}
