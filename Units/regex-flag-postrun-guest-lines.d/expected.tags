@@ -1,0 +1,33 @@
+inline-a	input.l	/ int a;$/;"	v	line:1
+sub-inline-a	input.l	/ int a;$/;"	m	line:1
+a	input.l	/ int a;$/;"	v	line:1	typeref:typename:int
+inline-empty	input.l	/^$/;"	v	line:2
+inline-b	input.l	/^int b;$/;"	v	line:3
+sub-inline-b	input.l	/^int b;$/;"	m	line:3
+b	input.l	/^int b;$/;"	v	line:3	typeref:typename:int
+post-a	input.l	/ int a;$/;"	v	line:1
+sub-post-a	input.l	/ int a;$/;"	m	line:1
+post-empty	input.l	/^$/;"	v	line:2
+post-b	input.l	/^int b;$/;"	v	line:3
+sub-post-b	input.l	/^int b;$/;"	m	line:3
+inline-empty	input.l	/$/;"	v	line:6
+inline-c	input.l	/^int c;$/;"	v	line:7
+sub-inline-c	input.l	/^int c;$/;"	m	line:7
+c	input.l	/^int c;$/;"	v	line:7	typeref:typename:int
+inline-d	input.l	/^int d;$/;"	v	line:8
+sub-inline-d	input.l	/^int d;$/;"	m	line:8
+d	input.l	/^int d;$/;"	v	line:8	typeref:typename:int
+post-empty	input.l	/$/;"	v	line:6
+post-c	input.l	/^int c;$/;"	v	line:7
+sub-post-c	input.l	/^int c;$/;"	m	line:7
+post-d	input.l	/^int d;$/;"	v	line:8
+sub-post-d	input.l	/^int d;$/;"	m	line:8
+inline-a	input-0.html	/ var a;$/;"	v	line:2
+a	input-0.html	/ var a;$/;"	v	line:2
+inline-b	input-0.html	/^var b;/;"	v	line:3
+b	input-0.html	/^var b;/;"	v	line:3
+post-a	input-0.html	/ var a;$/;"	v	line:2
+post-b	input-0.html	/^var b;/;"	v	line:3
+inline-c	input-0.html	/^var c;/;"	v	line:7
+c	input-0.html	/^var c;/;"	v	line:7
+post-c	input-0.html	/^var c;/;"	v	line:7
