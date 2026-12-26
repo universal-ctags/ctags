@@ -1445,9 +1445,9 @@ static void fillExtensionFields (int corkIndex, collector *signature, collector 
 	if (!e)
 		return;
 
-	if (signature && signature->repr && !vStringIsEmpty(signature->repr))
+	if (!collectorIsEmpty (signature))
 		e->extensionFields.signature =  collectorStrdup (signature);
-	if (typeref && typeref->repr && !vStringIsEmpty(typeref->repr))
+	if (!collectorIsEmpty (typeref))
 	{
 		e->extensionFields.typeRef[0] = eStrdup ("typename");
 		e->extensionFields.typeRef[1] = collectorStrdup (typeref);

@@ -50,6 +50,7 @@ void collectorCat (collector *collector, vString *vstr);
 void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
 
+/* Return true when collector is NULL, uninitialized (repr == NULL), or empty. */
 bool collectorIsEmpty(const collector *collector);
 char collectorLastSafe (const collector *collector);
 bool collectorDoesEndWith (const collector *collector, const char *suffix);

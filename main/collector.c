@@ -98,7 +98,7 @@ void collectorJoin (collector *collector, char c, vString *vstr)
 
 bool collectorIsEmpty(const collector *collector)
 {
-	return !vStringLength(collector->repr);
+	return !(collector && collector->repr && vStringLength(collector->repr));
 }
 
 char collectorLastSafe (const collector *collector)
