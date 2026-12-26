@@ -1,0 +1,8 @@
+--sort=no
+--extras=+g
+--fields=+ln
+--line-directives=yes
+--excmd=number
+--langdef=MyHost
+--map-MyHost=+.myh
+--mline-regex-MyHost=/BEGIN([[:print:][:space:]]*)END//{_guest=C,1start,1end}

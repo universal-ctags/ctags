@@ -1,0 +1,5 @@
+pad1
+pad2
+BEGIN int a;
+int b;
+END
