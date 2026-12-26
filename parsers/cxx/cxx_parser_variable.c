@@ -735,10 +735,17 @@ got_identifier:
 					);
 
 				CXXToken * pScopeId = cxxTokenChainExtractRange(pScopeStart,pPartEnd->pPrev,0);
+				// A qualified definition can name a namespace variable or a static
+				// member. Keep the class fallback for unknown qualifiers.
+				int iNamespace = CORK_NIL;
+				if(cxxParserCurrentLanguageIsCPP() && cxxScopeGetType() == CXXScopeTypeNamespace)
+					iNamespace = anyKindEntryInScope(cxxScopeGetDefTag(),
+							vStringValue(pScopeId->pszWord), CXXTagCPPKindNAMESPACE, true);
+				if(iNamespace != CORK_NIL)
+					cxxTagUseTokenAsPartOfDefTag(iNamespace, pScopeId);
 				cxxScopePush(
 						pScopeId,
-						CXXScopeTypeClass,
-						// WARNING: We don't know if it's really a class! (FIXME?)
+						iNamespace != CORK_NIL ? CXXScopeTypeNamespace : CXXScopeTypeClass,
 						CXXScopeAccessUnknown
 					);
 
