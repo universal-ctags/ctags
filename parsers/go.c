@@ -345,7 +345,7 @@ static void collectorAppendToken (collector *collector, const tokenInfo *const t
 		goCollectorPut (collector, token->c);
 }
 
-#define COLLECTOR(VSTR) { .repr = VSTR, .lastLen = 0, .lenLimit = MAX_COLLECTOR_LENGTH, .xdata = TOKEN_NONE, .initial_xdata = TOKEN_NONE, }
+#define GO_COLLECTOR(VSTR) COLLECTOR ((VSTR), MAX_COLLECTOR_LENGTH, TOKEN_NONE)
 
 static void readTokenFull (tokenInfo *const token, collector *collector)
 {
@@ -878,7 +878,7 @@ static intArray * parseTypeParameters (tokenInfo *const token, collector *tparam
 	bool expecting_constraint = false;
 
 	vString *buffer = vStringNew ();
-	collector constraint = COLLECTOR (buffer);
+	collector constraint = GO_COLLECTOR (buffer);
 
 	while (nest_level > 0 && !isType (token, TOKEN_EOF))
 	{
@@ -983,7 +983,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 
 		// Start recording signature
 		vString *buffer = vStringNew ();
-		collector collector = COLLECTOR (buffer);
+		collector collector = GO_COLLECTOR (buffer);
 		char *tparams = NULL;
 		intArray *tparams_indexes = NULL;
 
@@ -1102,7 +1102,7 @@ static void parseTypeElement (tokenInfo *const token, const tokenInfo *const hea
 	/* If the element starts with an identifier, it is in headToken. */
 
 	vString *buf = vStringNew ();
-	collector term = COLLECTOR (buf);
+	collector term = GO_COLLECTOR (buf);
 
 	if (!collectorIsEmpty (inherits))
 		goCollectorPut (inherits, ',');
@@ -1140,7 +1140,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 	// MethodName     = identifier .
 
 	vString *inheritsBuf = vStringNew ();
-	collector inherits = COLLECTOR (inheritsBuf);
+	collector inherits = GO_COLLECTOR (inheritsBuf);
 
 	readToken (token);
 	if (!isType (token, TOKEN_OPEN_CURLY))
@@ -1160,9 +1160,9 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				// => Signature
 				// Signature      = Parameters [ Result ] .
 				vString *pbuf = vStringNew ();
-				collector pcol = COLLECTOR (pbuf);
+				collector pcol = GO_COLLECTOR (pbuf);
 				vString *rbuf = NULL;
-				collector rcol = COLLECTOR (NULL);
+				collector rcol = GO_COLLECTOR (NULL);
 
 				// Parameters
 				goCollectorPut (&pcol, '(');
@@ -1319,7 +1319,7 @@ static void parseStructMembers (tokenInfo *const token, const int scope)
 		else
 		{
 			vString *typeForMember = vStringNew ();
-			collector collector = COLLECTOR (typeForMember);
+			collector collector = GO_COLLECTOR (typeForMember);
 
 			collectorAppendToken (&collector, token);
 			skipType (token, &collector);
@@ -1390,7 +1390,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 				if (kind == GOTAG_TYPE)
 				{
 					vString *buffer = vStringNew ();
-					collector collector = COLLECTOR (buffer);
+					collector collector = GO_COLLECTOR (buffer);
 					char *tparams = NULL;
 					intArray *tparams_indexes = NULL;
 
@@ -1472,7 +1472,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 			{
 				/* Filling "typeref:" field of typeToken. */
 				vString *buffer = vStringNewInit (array_spec ? array_spec : "");
-				collector collector = COLLECTOR(buffer);
+				collector collector = GO_COLLECTOR(buffer);
 
 				collectorAppendToken (&collector, token);
 				skipType (token, &collector);
@@ -1501,7 +1501,7 @@ static void parseConstTypeVar (tokenInfo *const token, goKind kind, const int sc
 		else if (corks)
 		{
 			vString *buffer = vStringNew ();
-			collector collector = COLLECTOR (buffer);
+			collector collector = GO_COLLECTOR (buffer);
 
 			collectorAppendToken (&collector, token);
 			skipType (token, &collector);

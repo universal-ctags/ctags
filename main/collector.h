@@ -35,6 +35,10 @@ struct sCollector {
 };
 typedef struct sCollector collector;
 
+#define COLLECTOR(REPR, LEN_LIMIT, XDATA) \
+	{ .repr = (REPR), .lastLen = 0, .lenLimit = (LEN_LIMIT), \
+	  .xdata = (XDATA), .initial_xdata = (XDATA) }
+
 /*
 *   FUNCTION PROTOTYPES
 */

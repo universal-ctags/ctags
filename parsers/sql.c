@@ -535,6 +535,8 @@ static langType Lang_c;
  *	 FUNCTION DECLARATIONS
  */
 
+#define SQL_COLLECTOR(VSTR) COLLECTOR ((VSTR), 0, TOKEN_EOF)
+
 static void collectorAppend (collector *collector, tokenInfo *const token);
 static void fillExtensionFields (int corkIndex, collector *signature, collector *typeref);
 
@@ -1460,8 +1462,8 @@ static void parseSubProgram (tokenInfo *const token)
 	vString * saveScope = vStringNew ();
 	sqlKind saveScopeKind;
 
-	collector signature = { .repr = 0 };
-	collector typeref = { .repr = 0 };
+	collector signature = SQL_COLLECTOR (NULL);
+	collector typeref = SQL_COLLECTOR (NULL);
 
 	/*
 	 * This must handle both prototypes and the body of
@@ -1917,7 +1919,7 @@ static void parseDeclare (tokenInfo *const token, const bool local)
 		/* Fill typeref fields */
 		if (index != CORK_NIL)
 		{
-			collector typeref = { .repr = 0 };
+			collector typeref = SQL_COLLECTOR (NULL);
 
 			collectorInit (&typeref, TOKEN_EOF);
 			readToken (token);
@@ -2019,7 +2021,7 @@ static void parseDeclareANSI (tokenInfo *const token, const bool local)
 				readToken (type);
 			}
 
-			collector typeref = { .repr = 0 };
+			collector typeref = SQL_COLLECTOR (NULL);
 			collectorInit (&typeref, TOKEN_EOF);
 			if (!isType (type, TOKEN_COMMA))
 				copyToken (token, type);
