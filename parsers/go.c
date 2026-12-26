@@ -619,6 +619,9 @@ static void skipToEndOfSpec (tokenInfo *const token, const tokenType closer)
 
 static bool skipType (tokenInfo *const token, collector *collector)
 {
+	if (!stackGuardCheck (token))
+		return false;
+
 	// Type      = TypeName [ TypeArgs ] | TypeLit | "(" Type ")" .
 	// Skips also function multiple return values "(" Type {"," Type} ")"
 	if (isType (token, TOKEN_OPEN_PAREN))
@@ -1654,6 +1657,16 @@ static void parseGoFile (tokenInfo *const token)
 	} while (token->type != TOKEN_EOF);
 }
 
+static void discardInput (void *data)
+{
+	tokenInfo *token = data;
+
+	/* Skip lexing while the stack usage is already over the limit. */
+	while (getcFromInputFile () != EOF)
+		;
+	token->type = TOKEN_EOF;
+}
+
 static void findGoTags (void)
 {
 	tokenInfo *const token = newToken ();
@@ -1671,6 +1684,8 @@ extern parserDefinition *GoParser (void)
 	def->kindCount = ARRAY_SIZE (GoKinds);
 	def->extensions = extensions;
 	def->parser = findGoTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initialize;
 	def->finalize = finalize;
 	def->keywordTable = GoKeywordTable;

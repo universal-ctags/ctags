@@ -37,7 +37,10 @@ New and extended options and their flags
 New option: ``--stack-limit=<bytes>``
 
     Limits stack usage in parsers that support the stack guard.
-    The V parser uses the stack guard.
+    The following parsers use it:
+
+    * V
+    * Go
 
 New option: ``--describe-language=<language>``
 
