@@ -568,7 +568,7 @@ Registering a ``subparser var`` to a base parser is enough for the
 bottom up choice. For handling the top down choice (e.g. specifying
 ``--language-force=<subparser>`` in a command line), more code is needed.
 
-In the top down choice, the subparser must call ``scheduleRunningBasepaser``,
+In the top down choice, the subparser must call ``scheduleRunningBaseparser``,
 declared in ``main/subparser.h``, in its ``parser`` method.
 Here, ``parser`` method means a function assigned to the ``parser`` member of
 the ``parserDefinition`` of the subparser.
@@ -768,7 +768,7 @@ Via calling callback functions defined in subparsers, their base parser
 gives chance to them making tag entries.
 
 The m4 parser calls ``newMacroNotify`` method when it finds an m4 macro is used.
-The Autoconf parser connects ``newMacroCallback`` function defined in ``parser/autoconf.c``.
+The Autoconf parser connects ``newMacroCallback`` function defined in ``parsers/autoconf.c``.
 
 
 ``parsers/autoconf.c``:
@@ -972,7 +972,7 @@ Universal Ctags supports null tags cautiously.
 See the description for ``nulltag``/``z`` extra in :ref:`ctags(1) <ctags(1)>`.
 
 If you want to make a null tag, set 1 to ``allowNullTag`` of
-``tagEtnryInfo`` before calling ``makeTagEntry``.  ``makeTagEntry``
+``tagEntryInfo`` before calling ``makeTagEntry``.  ``makeTagEntry``
 evaluates the member. The following pseudo code doesn't work:
 
 .. code-block:: C

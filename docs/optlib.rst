@@ -1991,7 +1991,7 @@ To add your optlib file, ``foo.ctags``, into ctags do the following steps;
 
 * copy ``foo.ctags`` file on ``optlib/`` directory
 * add ``foo.ctags`` on ``OPTLIB2C_INPUT`` variable in ``source.mak``
-* add ``fooParser`` on ``PARSER_LIST`` macro variable in ``main/parser_p.h``
+* add ``fooParser`` on ``PARSER_LIST`` macro variable in ``main/parsers_p.h``
 
 You are encouraged to submit your :file:`.ctags` file to our repository on
 github through a pull request. See ":ref:`contributions`" for more details.
