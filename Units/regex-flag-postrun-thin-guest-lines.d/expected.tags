@@ -1,0 +1,12 @@
+rb-inline-foo	input.rb	/^def foo$/;"	m	line:2
+foo	input.rb	/^def foo$/;"	f	line:2
+rb-inline-bar	input.rb	/^def bar$/;"	m	line:5
+bar	input.rb	/^def bar$/;"	f	line:5
+rb-post-foo	input.rb	/^def foo$/;"	m	line:2
+rb-post-bar	input.rb	/^def bar$/;"	m	line:5
+rd-inline-= Title	input.rb	/^# = Title$/;"	c	line:1
+Title	input.rb	/^# = Title$/;"	h	line:1
+rd-inline-== Sub	input.rb	/^# == Sub$/;"	c	line:4
+Sub	input.rb	/^# == Sub$/;"	i	line:4	L1Header:Title
+rd-post-= Title	input.rb	/^# = Title$/;"	c	line:1
+rd-post-== Sub	input.rb	/^# == Sub$/;"	c	line:4

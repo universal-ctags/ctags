@@ -69,7 +69,6 @@ typedef struct sComputPos {
 	long    offset;
 	bool open;
 	int crAdjustment;
-	size_t posInAllLines;
 } compoundPos;
 
 typedef struct sInputLineFposMap {
@@ -114,6 +113,7 @@ typedef struct sInputFile {
 	stringList  * sourceTagPathHolder;
 	inputLineFposMap lineFposMap;
 	vString *allLines;
+	bool runPostRun;
 	int thinDepth;
 	time_t mtime;
 } inputFile;
@@ -576,7 +576,7 @@ static void resetLineFposMap (inputLineFposMap *lineFposMap)
 }
 
 static void appendLineFposMap (inputLineFposMap *lineFposMap, compoundPos *pos,
-							   bool crAdjustment, size_t posInAllLines)
+							   bool crAdjustment)
 {
 	int lastCrAdjustment = 0;
 
@@ -598,7 +598,6 @@ static void appendLineFposMap (inputLineFposMap *lineFposMap, compoundPos *pos,
 	lineFposMap->pos [lineFposMap->count].open = true;
 	lineFposMap->pos [lineFposMap->count].crAdjustment
 		= lastCrAdjustment + ((crAdjustment)? 1: 0);
-	lineFposMap->pos [lineFposMap->count].posInAllLines = posInAllLines;
 	lineFposMap->count++;
 }
 
@@ -1041,10 +1040,6 @@ extern void resetInputFile (const langType language, bool resetLineFposMap_)
 	vStringClear (File.line);
 	File.ungetchIdx = 0;
 
-	if (hasLanguageMultilineRegexPatterns (language)
-		|| hasLanguagePostRunRegexPatterns (language))
-		File.allLines = vStringNew ();
-
 	if (resetLineFposMap_)
 		resetLineFposMap(&File.lineFposMap);
 
@@ -1052,6 +1047,12 @@ extern void resetInputFile (const langType language, bool resetLineFposMap_)
 	File.input.lineNumber = File.input.lineNumberOrigin;
 	sourceLang = language;
 	File.source.lineNumber = File.source.lineNumberOrigin;
+
+	vStringDelete (File.allLines);
+	File.allLines = NULL;
+	if (hasLanguageMultilineRegexPatterns (language))
+		File.allLines = vStringNew ();
+	File.runPostRun = hasLanguagePostRunRegexPatterns (language);
 }
 
 extern void closeInputFile (void)
@@ -1068,6 +1069,9 @@ extern void closeInputFile (void)
 			fileStatus *status = eStat (vStringValue (File.input.name));
 			addTotals (0, getInputLineNumber () - 1L, status->size);
 		}
+		vStringDelete (File.allLines);
+		File.allLines = NULL;
+		File.runPostRun = false;
 		mio_unref (File.mio);
 		File.mio = NULL;
 		freeLineFposMap (&File.lineFposMap);
@@ -1081,13 +1085,13 @@ extern void *getInputFileUserData(void)
 
 /*  Action to take for each encountered input newline.
  */
-static void fileNewline (bool crAdjustment, size_t posInAllLines)
+static void fileNewline (bool crAdjustment)
 {
 	File.filePosition = StartOfLine;
 
 	if (BackupFile.mio == NULL)
 		appendLineFposMap (&File.lineFposMap, &File.filePosition,
-						   crAdjustment, posInAllLines);
+						   crAdjustment);
 
 	File.input.lineNumber++;
 	File.source.lineNumber++;
@@ -1176,7 +1180,7 @@ static vString *iFileGetLine (bool chop_newline)
 	if (vStringLength (File.line) > 0)
 	{
 		/* Use StartOfLine from previous iFileGetLine() call */
-		fileNewline (eol == eol_cr_nl, File.allLines? vStringLength(File.allLines): 0);
+		fileNewline (eol == eol_cr_nl);
 		/* Store StartOfLine for the next iFileGetLine() call */
 		mio_getpos (File.mio, &StartOfLine.pos);
 		StartOfLine.offset = mio_tell (File.mio);
@@ -1203,72 +1207,50 @@ static vString *iFileGetLine (bool chop_newline)
 			matchLanguageMultilineRegex (lang, File.allLines);
 			matchLanguageMultitableRegex (lang, File.allLines);
 
-			if (hasLanguagePostRunRegexPatterns (lang))
-			{
-
-				unsigned input_ln = File.input.lineNumber;
-				unsigned source_ln = File.source.lineNumber;
-				MIOPos pos = File.filePosition.pos;
-
-				vString *line = vStringNew();
-
-				if (isAreaStacked())
-				{
-					unsigned long area_startLine;
-					long area_startColumn;
-					unsigned long area_endLine;
-					long area_endColumn;
-					getAreaInfo (&area_startLine, &area_startColumn,
-								 &area_endLine, &area_endColumn);
-
-					Assert(area_startLine > 0);
-					for (size_t i = area_startLine - 1; i < area_endLine; i++)
-					{
-						File.input.lineNumber = i + 1;
-						File.source.lineNumber = File.input.lineNumber;
-						File.filePosition.pos = File.lineFposMap.pos[i].pos;
-
-						vStringNCopySUnsafe(line,
-											vStringValue(File.allLines) +
-											File.lineFposMap.pos[i].posInAllLines
-											- File.lineFposMap.pos[area_startLine - 1].posInAllLines,
-											(((i + 1) < File.lineFposMap.count)
-											 ? (File.lineFposMap.pos[i+1].posInAllLines
-												- File.lineFposMap.pos[i].posInAllLines)
-											 : area_endLine));
-						matchLanguageRegex (lang, line, true);
-					}
-				}
-				else
-				{
-					for (size_t i = 0; i < File.lineFposMap.count; i++)
-					{
-						File.input.lineNumber = i + 1;
-						File.source.lineNumber = File.input.lineNumber;
-						File.filePosition.pos = File.lineFposMap.pos[i].pos;
-
-						vStringNCopySUnsafe(line,
-											vStringValue(File.allLines) +
-											File.lineFposMap.pos[i].posInAllLines,
-											(((i + 1) < File.lineFposMap.count)
-											 ? File.lineFposMap.pos[i+1].posInAllLines
-											 : vStringLength (File.allLines))
-											- File.lineFposMap.pos[i].posInAllLines);
-						matchLanguageRegex (lang, line, true);
-					}
-				}
-
-				vStringDelete(line);
-
-				File.filePosition.pos = pos;
-				File.input.lineNumber = input_ln;
-				File.source.lineNumber = source_ln;
-			}
-
 			/* To limit the execution of multiline/multitable parser(s) only
 			   ONCE, clear File.allLines field. */
 			vStringDelete (File.allLines);
 			File.allLines = NULL;
+		}
+
+		if (File.runPostRun)
+		{
+			/* To limit the execution of postrun parser(s) only ONCE,
+			   clear File.runPostRun field. */
+			File.runPostRun = false;
+
+			if (hasLanguagePostRunRegexPatterns (lang))
+			{
+				unsigned long input_ln = File.input.lineNumber;
+				unsigned long source_ln = File.source.lineNumber;
+				MIOPos pos = File.filePosition.pos;
+				MIOPos mio_pos;
+
+				vString *line = vStringNew();
+
+				mio_getpos (File.mio, &mio_pos);
+				rewindInputFile (&File);
+				File.input.lineNumber = File.input.lineNumberOrigin;
+				File.source.lineNumber = File.source.lineNumberOrigin;
+				for (;;)
+				{
+					mio_getpos (File.mio, &File.filePosition.pos);
+					readLine (line, File.mio);
+					if (vStringIsEmpty (line))
+						break;
+					File.input.lineNumber++;
+					File.source.lineNumber++;
+					vStringStripNewline (line);
+					matchLanguageRegex (lang, line, true);
+				}
+
+				vStringDelete(line);
+
+				mio_setpos (File.mio, &mio_pos);
+				File.filePosition.pos = pos;
+				File.input.lineNumber = input_ln;
+				File.source.lineNumber = source_ln;
+			}
 		}
 		return NULL;
 	}
@@ -1501,6 +1483,8 @@ extern void   pushArea (
 	BackupFile = File;
 
 	File.mio = subio;
+	File.allLines = NULL;
+	File.runPostRun = false;
 	File.bomFound = false;
 	File.areaInfo.startOffset = p;
 	File.areaInfo.startLine = startLine;
@@ -1545,6 +1529,8 @@ extern void   popArea  (void)
 		verbose ("CLEARING thin flag(%d)\n", File.thinDepth);
 		return;
 	}
+	vStringDelete (File.allLines);
+	File.allLines = NULL;
 	mio_unref (File.mio);
 	File = BackupFile;
 	memset (&BackupFile, 0, sizeof (BackupFile));

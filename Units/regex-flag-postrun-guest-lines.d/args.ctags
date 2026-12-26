@@ -1,0 +1,14 @@
+--sort=no
+--extras=+g
+--fields=+n
+--langdef=TestCSub{base=C}
+--kinddef-TestCSub=m,myvar,myvars
+--regex-C=/int ([a-z]+);/inline-\1/v/
+--regex-C=/int ([a-z]+);/post-\1/v/{postrun}
+--regex-C=/^$/inline-empty/v/
+--regex-C=/^$/post-empty/v/{postrun}
+--regex-C=/int ([a-z]+);[[:space:]]/post-sp-\1/v/{postrun}
+--regex-TestCSub=/int ([a-z]+);/sub-inline-\1/m/
+--regex-TestCSub=/int ([a-z]+);/sub-post-\1/m/{postrun}
+--regex-JavaScript=/var ([a-z]+);/inline-\1/v/
+--regex-JavaScript=/var ([a-z]+);/post-\1/v/{postrun}
