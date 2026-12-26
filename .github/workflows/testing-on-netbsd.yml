@@ -1,4 +1,4 @@
-name: run units target on NetBSD
+name: run tests on NetBSD
 
 on:
   push:

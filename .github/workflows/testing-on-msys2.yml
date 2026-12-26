@@ -1,4 +1,4 @@
-name: run units target on MSYS2
+name: run tests on MSYS2
 
 on:
   push:

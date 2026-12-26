@@ -1,4 +1,4 @@
-name: run units target on AlpineLinux
+name: run tests on AlpineLinux
 
 on:
   push:

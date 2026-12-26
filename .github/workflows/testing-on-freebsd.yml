@@ -1,4 +1,4 @@
-name: run units target on FreeBSD
+name: run tests on FreeBSD
 
 on:
   push:

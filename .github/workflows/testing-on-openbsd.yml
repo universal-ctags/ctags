@@ -1,4 +1,4 @@
-name: run units target on OpenBSD
+name: run tests on OpenBSD
 
 on:
   push:
