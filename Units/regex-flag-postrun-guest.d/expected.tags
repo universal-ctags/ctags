@@ -1,0 +1,2 @@
+abc	input.l	/ int abc; /;"	v	typeref:typename:int
+post-abc	input.l	/ int abc; /;"	v
