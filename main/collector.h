@@ -60,6 +60,9 @@ bool collectorIsEmpty(const collector *collector);
 char collectorLastSafe (const collector *collector);
 bool collectorDoesEndWith (const collector *collector, const char *suffix);
 bool collectorCanAppend (const collector *collector, size_t n_to_append);
+/* Truncate collected string to len bytes (no-op if len >= current length)
+ * and keep lastLen consistent. */
+void collectorTruncate (collector *collector, size_t len);
 /* Remove the last character if non-empty and keep lastLen consistent. */
 void collectorChop (collector *collector);
 /* Drop the last appended character or string (when dropLast is true) and
