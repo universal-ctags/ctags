@@ -34,10 +34,14 @@ void collectorFini (collector *collector)
 	vStringDelete (collector->repr);
 }
 
-void collectorStamp (collector *collector, int xdata)
+int collectorStamp (collector *collector, int xdata)
 {
+	int last_xdata = collector->xdata;
+
 	collector->lastLen = vStringLength (collector->repr);
 	collector->xdata = xdata;
+
+	return last_xdata;
 }
 
 char *collectorStrdup (collector *collector)

@@ -1268,8 +1268,7 @@ static void collectorAppend (collector *collector, tokenInfo *const token)
 		return;
 
 
-	int lastType = collector->xdata;
-	collectorStamp (collector, token->type);
+	int lastType = collectorStamp (collector, token->type);
 
 	vString *str;
 	vString *strrepr = NULL;

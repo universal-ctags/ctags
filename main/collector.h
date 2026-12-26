@@ -40,7 +40,7 @@ typedef struct sCollector collector;
 */
 void collectorInit (collector *collector, int xdata);
 void collectorFini (collector *collector);
-void collectorStamp (collector *collector, int xdata);
+int collectorStamp (collector *collector, int xdata);
 char *collectorStrdup (collector *collector);
 void collectorPut (collector *collector, char c);
 void collectorCat (collector *collector, vString *vstr);
