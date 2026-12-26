@@ -1,0 +1,10 @@
+--sort=no
+--extras=+g
+--fields=+lne
+--mline-regex-C=/int ([a-z]+);/mline-\1/v/{mgroup=1}{{
+	. 1@ _matchloc2line end:
+}}
+--regex-C=/int (c);/reloc-\1/v/{{
+	. 3 line:
+}}
+--regex-JavaScript=/\/\* C: (.*)\*\///{_guest=C,1start,1end}

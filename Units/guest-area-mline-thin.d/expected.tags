@@ -1,0 +1,6 @@
+foo	input.rb	/^def foo$/;"	f	line:2	language:Ruby	end:3
+bar	input.rb	/^def bar$/;"	f	line:5	language:Ruby	end:6
+Title	input.rb	/^# = Title$/;"	h	line:1	language:RDoc	end:6
+Sub	input.rb	/^# == Sub$/;"	i	line:4	language:RDoc	L1Header:Title	end:6
+rd-ml-= Title	input.rb	/^# = Title$/;"	c	line:1	language:RDoc
+rd-ml-== Sub	input.rb	/^# == Sub$/;"	c	line:4	language:RDoc

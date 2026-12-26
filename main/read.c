@@ -1094,8 +1094,13 @@ static void fileNewline (bool crAdjustment, size_t posInAllLines)
 	File.filePosition = StartOfLine;
 
 	if (BackupFile.mio == NULL)
-		appendLineFposMap (&File.lineFposMap, &File.filePosition,
-						   crAdjustment, posInAllLines);
+	{
+		if (File.input.lineNumber == File.lineFposMap.count)
+			appendLineFposMap (&File.lineFposMap, &File.filePosition,
+							   crAdjustment, posInAllLines);
+		else if (File.input.lineNumber < File.lineFposMap.count)
+			File.lineFposMap.pos [File.input.lineNumber].posInAllLines = posInAllLines;
+	}
 
 	File.input.lineNumber++;
 	File.source.lineNumber++;

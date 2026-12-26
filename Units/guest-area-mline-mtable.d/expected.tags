@@ -1,0 +1,19 @@
+Doc	input.md	/^# Doc$/;"	c	line:1	language:Markdown	end:18
+MyProj	input.md	/^project(MyProj)$/;"	p	line:6	language:CMake
+my_func	input.md	/^function(my_func)$/;"	f	line:7	language:CMake	end:8
+lx_a	input.md	/ int lx_a;$/;"	v	line:12	language:C	typeref:typename:int	end:12
+lx_b	input.md	/^int lx_b;$/;"	v	line:13	language:C	typeref:typename:int	end:13
+lx_c	input.md	/^int lx_c;$/;"	v	line:17	language:C	typeref:typename:int	end:17
+a	input-0.l	/ int a;$/;"	v	line:2	language:C	typeref:typename:int	end:2
+b	input-0.l	/^int b;$/;"	v	line:3	language:C	typeref:typename:int	end:3
+reloc-c	input-0.l	/^int b;$/;"	v	line:3	language:C
+c	input-0.l	/^int c;$/;"	v	line:4	language:C	typeref:typename:int	end:4
+mline-a	input-0.l	/ int a;$/;"	v	line:2	language:C	end:2
+mline-b	input-0.l	/^int b;$/;"	v	line:3	language:C	end:3
+mline-c	input-0.l	/^int c;$/;"	v	line:4	language:C	end:4
+d	input-0.l	/^int d;$/;"	v	line:8	language:C	typeref:typename:int	end:8
+mline-d	input-0.l	/^int d;$/;"	v	line:8	language:C	end:8
+a	input-1.html	/int a; /;"	v	line:2	language:C	typeref:typename:int	end:2
+mline-a	input-1.html	/int a; /;"	v	line:2	language:C	end:2
+b	input-1.html	/int b; /;"	v	line:3	language:C	typeref:typename:int	end:3
+mline-b	input-1.html	/int b; /;"	v	line:3	language:C	end:3
