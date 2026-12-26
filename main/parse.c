@@ -391,12 +391,12 @@ extern langType getNamedLanguageFull (const char *const name, size_t len, bool n
 			result = def->id;
 	}
 	else
+	{
+		vString* vstr = vStringNewNInit (name, len);
 		for (i = 0  ;  i < LanguageCount  &&  result == LANG_IGNORE  ;  ++i)
 		{
 			const parserDefinition* const lang = LanguageTable [i].def;
 			Assert (lang->name);
-			vString* vstr = vStringNewInit (name);
-			vStringTruncate (vstr, len);
 
 			if (strcasecmp (vStringValue (vstr), lang->name) == 0)
 				result = i;
@@ -406,8 +406,9 @@ extern langType getNamedLanguageFull (const char *const name, size_t len, bool n
 				if (aliases && stringListCaseMatched (aliases, vStringValue (vstr)))
 					result = i;
 			}
-			vStringDelete (vstr);
 		}
+		vStringDelete (vstr);
+	}
 
 	if (result != LANG_IGNORE
 		&& (!noPretending)
