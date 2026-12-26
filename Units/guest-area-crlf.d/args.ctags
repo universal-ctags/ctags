@@ -1,0 +1,8 @@
+--languages=+TOML
+--sort=no
+--extras=+g
+--fields=+ln
+--regex-JavaScript=/var (c);/reloc-\1/v/{{
+	. 3 line:
+}}
+--regex-C=/^int (d);$/whole-\1/v/

@@ -1,0 +1,16 @@
+Doc	input.md	/^# Doc$/;"	c	line:1	language:Markdown
+MyProj	input.md	/^project(MyProj)$/;"	p	line:5	language:CMake
+my_func	input.md	/^function(my_func)$/;"	f	line:6	language:CMake
+g	input.md	/^[g]$/;"	t	line:11	language:TOML
+a	input.md	/^  a = "\/"$/;"	K	line:12	language:TOML	table:g
+m	input.md	/^[m]$/;"	t	line:13	language:TOML
+b	input.md	/^  b = ""$/;"	K	line:14	language:TOML	table:m
+rule	input-0.y	/^rule: 'a' { int c; };$/;"	l	line:5	language:YACC
+a	input-0.y	/ int a;$/;"	v	line:1	language:C	typeref:typename:int
+b	input-0.y	/^int b;$/;"	v	line:2	language:C	typeref:typename:int
+whole-d	input-0.y	/^int d;$/;"	v	line:7	language:C
+d	input-0.y	/^int d;$/;"	v	line:7	language:C	typeref:typename:int
+a	input-1.html	/ var a;$/;"	v	line:2	language:JavaScript
+b	input-1.html	/^var b;$/;"	v	line:3	language:JavaScript
+reloc-c	input-1.html	/^var b;$/;"	v	line:3	language:JavaScript
+c	input-1.html	/^var c;/;"	v	line:4	language:JavaScript
