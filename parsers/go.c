@@ -1161,7 +1161,6 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 				// Signature      = Parameters [ Result ] .
 				vString *pbuf = vStringNew ();
 				collector pcol = GO_COLLECTOR (pbuf);
-				vString *rbuf = NULL;
 				collector rcol = GO_COLLECTOR (NULL);
 
 				// Parameters
@@ -1171,8 +1170,7 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 
 				if (!isType (token, TOKEN_SEMICOLON))
 				{
-					rbuf = vStringNew ();
-					rcol.repr = rbuf;
+					collectorInit (&rcol, MAX_COLLECTOR_LENGTH, TOKEN_NONE);
 
 					goCollectorAppend (&rcol, token);
 					skipType (token, &rcol);
@@ -1181,10 +1179,9 @@ static void parseInterfaceMethods (tokenInfo *const token, const int scope)
 
 				makeTag (headToken, GOTAG_METHODSPEC, scope,
 						 vStringValue (pbuf),
-						 rbuf? vStringValue(rbuf): NULL);
+						 collectorIsEmpty (&rcol)? NULL: collectorValue (&rcol));
 
-				if (rbuf)
-					vStringDelete (rbuf);
+				collectorFini (&rcol);
 				vStringDelete (pbuf);
 
 				skipToEndOfSpec (token, TOKEN_CLOSE_CURLY);
