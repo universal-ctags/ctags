@@ -1041,10 +1041,6 @@ extern void resetInputFile (const langType language, bool resetLineFposMap_)
 	vStringClear (File.line);
 	File.ungetchIdx = 0;
 
-	if (hasLanguageMultilineRegexPatterns (language)
-		|| hasLanguagePostRunRegexPatterns (language))
-		File.allLines = vStringNew ();
-
 	if (resetLineFposMap_)
 		resetLineFposMap(&File.lineFposMap);
 
@@ -1052,6 +1048,10 @@ extern void resetInputFile (const langType language, bool resetLineFposMap_)
 	File.input.lineNumber = File.input.lineNumberOrigin;
 	sourceLang = language;
 	File.source.lineNumber = File.source.lineNumberOrigin;
+
+	if (hasLanguageMultilineRegexPatterns (language)
+		|| hasLanguagePostRunRegexPatterns (language))
+		File.allLines = vStringNew ();
 }
 
 extern void closeInputFile (void)
