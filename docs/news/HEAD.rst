@@ -120,6 +120,17 @@ TypeScript:
     * Tag consecutive class fields that have no type annotations,
       initializers, or trailing semicolons.
 
+PHP:
+
+    * Fix a bug where an attribute, as in ``#[Route('/x')]`` or
+      ``function f(#[Target('x')] ?Foo $f = null)``, was read as a
+      comment.  The rest of the line was dropped, so definitions after an
+      attribute that is followed by code, or that spans several lines,
+      could be missing from the tags file.  A new parser-specific parameter
+      ``--param-PHP.parseAttributes=true|false`` (default: ``true``) is
+      also added to allow treating ``#[...]`` as a ``#`` line comment for
+      older PHP code.
+
 C#:
 
     * Fix a bug that prevents the parser from extracting methods
