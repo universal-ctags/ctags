@@ -119,7 +119,14 @@ static int match (struct regexBackend *backend,
 				  void *code, const char *input, size_t size CTAGS_ATTR_UNUSED,
 				  regmatch_t pmatch[BACK_REFERENCE_COUNT])
 {
-	return regexec ((regex_t *)code, input, BACK_REFERENCE_COUNT, pmatch, 0);
+	int flags = 0;
+#ifdef REG_STARTEND
+	/* Without the size, regexec() calls strlen() for the rest of the input. */
+	flags = REG_STARTEND;
+	pmatch [0].rm_so = 0;
+	pmatch [0].rm_eo = size;
+#endif
+	return regexec ((regex_t *)code, input, BACK_REFERENCE_COUNT, pmatch, flags);
 }
 
 static void set_icase_flag (int *flags)

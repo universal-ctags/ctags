@@ -30,6 +30,9 @@ Common enhancement
   and ``--_interactive``) right after creating it, so the file no
   longer stays behind when ctags is killed. This doesn't apply to
   Windows.
+* Parsers that use ``--_mtable-regex-<LANG>`` option, for example
+  Terraform, SCSS and PuppetManifest, are much faster for large input
+  files.
 
 New and extended options and their flags
 ---------------------------------------------------------------------
