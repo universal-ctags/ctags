@@ -166,7 +166,7 @@ Here is an example show you how to use these configure variables:
        $ ls out/bin
        ctags readtags
 
-Simpler example for `aarch64-linux-gnu` can be found in `circle.yml` in the source tree.
+Simpler example for `aarch64-linux-gnu` can be found in `.circleci/config.yml` in the source tree.
 
 PEG optimization
 ,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
