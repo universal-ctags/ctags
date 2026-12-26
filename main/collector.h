@@ -44,6 +44,8 @@ typedef struct sCollector collector;
 */
 void collectorInit (collector *collector, int xdata);
 void collectorFini (collector *collector);
+/* Finish collector and return ownership of its internal vString. */
+vString *collectorFiniSteal (collector *collector);
 int collectorStamp (collector *collector, int xdata);
 char *collectorStrdup (collector *collector);
 void collectorPut (collector *collector, char c);

@@ -34,6 +34,15 @@ void collectorFini (collector *collector)
 	vStringDelete (collector->repr);
 }
 
+vString *collectorFiniSteal (collector *collector)
+{
+	vString *r = collector->repr;
+	collector->repr = NULL;
+	collector->lastLen = 0;
+	collector->xdata = collector->initial_xdata;
+	return r;
+}
+
 int collectorStamp (collector *collector, int xdata)
 {
 	int last_xdata = collector->xdata;
