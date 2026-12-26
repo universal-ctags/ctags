@@ -81,6 +81,7 @@ void collectorJoin (collector *collector, char c, vString *vstr)
 	if (!collectorCanAppend (collector, 1 + vStringLength (vstr)))
 		return;
 
+	collector->lastLen = vStringLength (collector->repr);
 	vStringJoin (collector->repr, c, vstr);
 }
 
