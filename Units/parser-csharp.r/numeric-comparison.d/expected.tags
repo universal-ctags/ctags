@@ -1,0 +1,4 @@
+Example	input.cs	/^class Example {$/;"	c
+after	input.cs	/^    int after;$/;"	f	class:Example	file:
+other	input.cs	/^    bool small = 2 < 10, other;$/;"	f	class:Example	file:
+small	input.cs	/^    bool small = 2 < 10, other;$/;"	f	class:Example	file:
