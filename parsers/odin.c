@@ -13,6 +13,7 @@
  */
 #include "general.h"        /* must always come first */
 
+#include "collector.h"
 #include "debug.h"
 #include "entry.h"
 #include "keyword.h"
@@ -97,11 +98,6 @@ typedef struct sTokenInfo {
 	MIOPos filePosition;		/* file position of line containing name */
 	int c;						/* Used in AppendTokenToVString */
 } tokenInfo;
-
-typedef struct sCollector {
-	vString *str;
-	size_t last_len;
-} collector;
 
 /*
  *   DATA DEFINITIONS
@@ -314,55 +310,29 @@ static void parseIdentifier (vString *const string, const int firstChar)
 	ungetcToInputFile (c);
 }
 
-static void collectorPut (collector *collector, char c)
+static void odinCollectorPut (collector *collector, char c)
 {
-	if (vStringLength (collector->str) > 0)
-	{
-		if (vStringLast (collector->str) == '(' && c == ' ')
-			return;
-		else if (vStringLast (collector->str) == ' ' && c == ')')
-			vStringChop (collector->str);
-	}
+	char last = collectorLastSafe (collector);
+	if (last == '(' && c == ' ')
+		return;
+	else if (last == ' ' && c == ')')
+		collectorChop (collector);
 
-	collector->last_len = vStringLength (collector->str);
-	vStringPut (collector->str, c);
+	collectorPut (collector, c);
 }
 
-static void collectorCatS (collector *collector, const char *cstr)
-{
-	collector->last_len = vStringLength (collector->str);
-	vStringCatS (collector->str, cstr);
-}
-
-static void collectorCat (collector *collector, vString *str)
-{
-	collector->last_len = vStringLength (collector->str);
-	vStringCat (collector->str, str);
-}
-
-static void collectorAppendToken (collector *collector, const tokenInfo *const token)
+static void odinCollectorAppend (collector *collector, const tokenInfo *const token)
 {
 	if (token->type == TOKEN_ARROW)
 		collectorCatS (collector, "->");
 	else if (token->type == TOKEN_COLON_EQUAL)
 		collectorCatS (collector, ":=");
 	else if (token->type == TOKEN_STRING)
-	{
-		collector->last_len = vStringLength (collector->str);
-		vStringPut (collector->str, '"');
-		vStringCat (collector->str, token->string);
-		vStringPut (collector->str, '"');
-	}
+		collectorCatWrapped (collector, '"', token->string, '"');
 	else if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		collectorCat (collector, token->string);
 	else if (token->c != EOF)
-		collectorPut (collector, token->c);
-}
-
-static void collectorTruncate (collector *collector)
-{
-	vStringStripLeading (collector->str);
-	vStringStripTrailing (collector->str);
+		odinCollectorPut (collector, token->c);
 }
 
 static bool skipComment (int c, bool hasNewline)
@@ -442,10 +412,10 @@ static void readTokenFull (tokenInfo *const token, collector *collector)
 		token->lineNumber = getInputLineNumber ();
 		token->filePosition = getInputFilePosition ();
 		whitespace = c == '\t'  ||  c == ' ' ||  c == '\r' || c == '\n';
-		if (collector && whitespace && firstWhitespace && vStringLength (collector->str) < MAX_COLLECTOR_LENGTH)
+		if (collector && whitespace && firstWhitespace && collectorCanAppend (collector, 1))
 		{
 			firstWhitespace = false;
-			collectorPut (collector, ' ');
+			odinCollectorPut (collector, ' ');
 		}
 	}
 	while (whitespace);
@@ -583,8 +553,8 @@ static void readTokenFull (tokenInfo *const token, collector *collector)
 
 	token->c = c;
 
-	if (collector && vStringLength (collector->str) < MAX_COLLECTOR_LENGTH)
-		collectorAppendToken (collector, token);
+	if (collector && collectorCanAppend (collector, 1))
+		odinCollectorAppend (collector, token);
 }
 
 static void readToken (tokenInfo *const token)
@@ -832,26 +802,26 @@ static void parseForeignBlockProcs (tokenInfo *const token, const int scope)
 				readToken (token);
 				if (isKeyword (token, KEYWORD_proc))
 				{
-					vString *signature = vStringNew ();
-					collector sig_collector = { .str = signature, .last_len = 0, };
+					collector sig_collector;
+					collectorInit (&sig_collector, MAX_COLLECTOR_LENGTH, TOKEN_NONE);
 
 					readTokenFull (token, &sig_collector);
 
 					if (isType (token, TOKEN_STRING))
 					{
-						vStringClear (signature);
+						collectorReset (&sig_collector);
 						readTokenFull (token, &sig_collector);
 					}
 
 					if (isType (token, TOKEN_OPEN_PAREN))
 					{
 						skipToMatchedNoRead (token, &sig_collector);
-						collectorTruncate (&sig_collector);
+						collectorCompact (&sig_collector, false);
 					}
 
 					makeTag (nameToken, ODINTAG_PROC, scope,
-							 vStringValue (signature));
-					vStringDelete (signature);
+							 collectorValue (&sig_collector));
+					collectorFini (&sig_collector);
 
 					readToken (token);
 					if (isType (token, TOKEN_ARROW))
@@ -1186,14 +1156,14 @@ static void skipTypeExpression (tokenInfo *const token)
 static void parseProcedure (tokenInfo *const token, tokenInfo *const nameToken, const int scope)
 {
 	/* proc "conv" (args) -> ret { body } */
-	vString *signature = vStringNew ();
-	collector sig_collector = { .str = signature, .last_len = 0, };
+	collector sig_collector;
+	collectorInit (&sig_collector, MAX_COLLECTOR_LENGTH, TOKEN_NONE);
 
 	readTokenFull (token, &sig_collector);
 
 	if (isType (token, TOKEN_STRING))
 	{
-		vStringClear (signature);
+		collectorReset (&sig_collector);
 		readTokenFull (token, &sig_collector);
 	}
 
@@ -1202,17 +1172,17 @@ static void parseProcedure (tokenInfo *const token, tokenInfo *const nameToken, 
 		/* proc group: proc{a, b} */
 		makeTag (nameToken, ODINTAG_PROC, scope, NULL);
 		skipToMatchedNoRead (token, NULL);
-		vStringDelete (signature);
+		collectorFini (&sig_collector);
 		return;
 	}
 
 	if (isType (token, TOKEN_OPEN_PAREN))
 	{
 		skipToMatchedNoRead (token, &sig_collector);
-		collectorTruncate (&sig_collector);
+		collectorCompact (&sig_collector, false);
 	}
 
-	int cork = makeTag (nameToken, ODINTAG_PROC, scope, vStringValue (signature));
+	int cork = makeTag (nameToken, ODINTAG_PROC, scope, collectorValue (&sig_collector));
 
 	readToken (token);
 
@@ -1257,7 +1227,7 @@ static void parseProcedure (tokenInfo *const token, tokenInfo *const nameToken, 
 			e->kindIndex = ODINTAG_TYPE;
 	}
 
-	vStringDelete (signature);
+	collectorFini (&sig_collector);
 }
 
 static void parseDeclaration (tokenInfo *const token, const int scope)
