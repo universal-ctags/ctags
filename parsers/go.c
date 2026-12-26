@@ -324,13 +324,7 @@ static void goCollectorAppend (collector *collector, const tokenInfo *const toke
 	{
 		// only struct member annotations can appear in function prototypes
 		// so only `` type strings are possible
-		if (!collectorCanAppend (collector,
-								 vStringLength (token->string) + 2))
-			return;
-		collector->lastLen = vStringLength (collector->repr);
-		vStringPut(collector->repr, '`');
-		vStringCat(collector->repr, token->string);
-		vStringPut(collector->repr, '`');
+		collectorCatWrapped (collector, '`', token->string, '`');
 	}
 	else if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		collectorCat (collector, token->string);

@@ -94,6 +94,17 @@ void collectorCatCol (collector *dst, const collector *src)
 	collectorCat (dst, src->repr);
 }
 
+void collectorCatWrapped (collector *collector, char open, vString *vstr, char close)
+{
+	if (!collectorCanAppend (collector, vStringLength (vstr) + 2))
+		return;
+
+	collector->lastLen = vStringLength (collector->repr);
+	vStringPut (collector->repr, open);
+	vStringCat (collector->repr, vstr);
+	vStringPut (collector->repr, close);
+}
+
 void collectorCatS (collector *collector, const char *cstr)
 {
 	size_t cstr_len = strlen (cstr);

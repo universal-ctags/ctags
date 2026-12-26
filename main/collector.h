@@ -56,6 +56,8 @@ void collectorPut (collector *collector, char c);
 void collectorPutSeparator (collector *collector, char c);
 void collectorCat (collector *collector, vString *vstr);
 void collectorCatCol (collector *dst, const collector *src);
+/* Append open + vstr + close as one unit (single lastLen and lenLimit check). */
+void collectorCatWrapped (collector *collector, char open, vString *vstr, char close);
 void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
 
