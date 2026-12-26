@@ -1,4 +1,4 @@
-version: 2
+version: 2.1
 jobs:
   #
   # This is for the latest RELEASED Fedora.
@@ -331,7 +331,6 @@ jobs:
              test -f out/bin/ctags && ( file out/bin/ctags | grep -q 'ARM aarch64' )
 
 workflows:
-  version: 2
   build_and_test:
     jobs:
       - ubuntu20_32bit
