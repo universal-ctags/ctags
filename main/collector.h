@@ -43,6 +43,9 @@ void collectorFini (collector *collector);
 int collectorStamp (collector *collector, int xdata);
 char *collectorStrdup (collector *collector);
 void collectorPut (collector *collector, char c);
+/* Append c as a separator when collector is non-empty and does not
+ * already end with c. */
+void collectorPutSeparator (collector *collector, char c);
 void collectorCat (collector *collector, vString *vstr);
 void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);

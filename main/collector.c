@@ -58,6 +58,13 @@ void collectorPut (collector *collector, char c)
 	vStringPut (collector->repr, c);
 }
 
+void collectorPutSeparator (collector *collector, char c)
+{
+	char last = collectorLastSafe (collector);
+	if (last != 0 && last != c)
+		collectorPut (collector, c);
+}
+
 void collectorCat (collector *collector, vString *vstr)
 {
 	if (!collectorCanAppend (collector, vStringLength (vstr)))
