@@ -112,6 +112,11 @@ JavaScript:
       {})``, as a class.  It used to be read as an object literal, so its
       methods were missing from the tags file.
 
+Ruby:
+
+    * Tag singleton methods defined with a literal name using
+      ``define_singleton_method`` or ``self.define_singleton_method``.
+
 TypeScript:
 
     * Tag consecutive class fields that have no type annotations,

@@ -1,0 +1,11 @@
+Factory	input.rb	/^module Factory$/;"	m	line:1	end:25
+build	input.rb	/^  define_singleton_method(:build) do$/;"	S	line:2	module:Factory	end:4
+ready?	input.rb	/^  define_singleton_method "ready?" do$/;"	S	line:6	module:Factory	end:8
+from_proc	input.rb	/^  self.define_singleton_method(:from_proc, -> { :copied })$/;"	S	line:10	module:Factory	end:10
+method.with.dot	input.rb	/^  define_singleton_method("method.with.dot") { :dotted }$/;"	S	line:11	module:Factory	end:11
+[]	input.rb	/^  define_singleton_method(:[], ->(index) { index })$/;"	S	line:12	module:Factory	end:12
+item#constant	input.rb	/^  define_singleton_method('item#constant') { :fixed }$/;"	S	line:13	module:Factory	end:13
+$literal	input.rb	/^  define_singleton_method('$literal') { :scoped }$/;"	S	line:14	module:Factory	end:14
+instance_only	input.rb	/^  define_method(:instance_only) { :instance }$/;"	f	line:15	module:Factory	end:15
+finish	input.rb	/^  def self.finish$/;"	S	line:22	module:Factory	end:24
+Outside	input.rb	/^class Outside$/;"	c	line:27	end:28
