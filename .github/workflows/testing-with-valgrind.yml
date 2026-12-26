@@ -1,4 +1,4 @@
-name: run units target under VALGRIND
+name: run tests under Valgrind
 
 on:
   push:

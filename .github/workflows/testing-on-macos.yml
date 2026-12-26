@@ -1,4 +1,4 @@
-name: run units target on macOS
+name: run tests on macOS
 
 on:
   push:

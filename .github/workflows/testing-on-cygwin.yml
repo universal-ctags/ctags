@@ -1,4 +1,4 @@
-name: run units target on Cygwin
+name: run tests on Cygwin
 
 on:
   push:

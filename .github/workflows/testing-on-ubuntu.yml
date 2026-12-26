@@ -1,4 +1,4 @@
-name: run units target on Ubuntu
+name: run tests on Ubuntu
 
 on:
   push:

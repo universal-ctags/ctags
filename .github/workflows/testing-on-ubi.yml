@@ -1,4 +1,4 @@
-name: run units target on UBI
+name: run tests on UBI
 
 on:
   push:
