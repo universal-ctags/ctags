@@ -96,6 +96,16 @@ void collectorJoin (collector *collector, char c, vString *vstr)
 	vStringJoin (collector->repr, c, vstr);
 }
 
+const char *collectorValue (const collector *collector)
+{
+	return (collector && collector->repr) ? vStringValue (collector->repr) : "";
+}
+
+size_t collectorLength (const collector *collector)
+{
+	return (collector && collector->repr) ? vStringLength (collector->repr) : 0;
+}
+
 bool collectorIsEmpty(const collector *collector)
 {
 	return !(collector && collector->repr && vStringLength(collector->repr));

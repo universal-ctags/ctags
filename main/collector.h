@@ -50,6 +50,10 @@ void collectorCat (collector *collector, vString *vstr);
 void collectorCatS (collector *collector, const char *cstr);
 void collectorJoin (collector *collector, char c, vString *vstr);
 
+/* Return the collected C string, or "" when collector is NULL or uninitialized. */
+const char *collectorValue (const collector *collector);
+/* Return the length of the collected string, or 0 when NULL or uninitialized. */
+size_t collectorLength (const collector *collector);
 /* Return true when collector is NULL, uninitialized (repr == NULL), or empty. */
 bool collectorIsEmpty(const collector *collector);
 char collectorLastSafe (const collector *collector);
