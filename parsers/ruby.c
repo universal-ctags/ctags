@@ -23,6 +23,7 @@
 #include "parse.h"
 #include "promise.h"
 #include "nestlevel.h"
+#include "ptrarray.h"
 #include "read.h"
 #include "routines.h"
 #include "strlist.h"
@@ -86,6 +87,11 @@ struct blockData {
 	stringList *mixin;
 	rubySubparser *subparser;
 	int subparserCorkIndex;
+};
+
+struct hereDoc {
+	vString *endMarker;
+	bool indentedEndMarker;	/* started with "<<-" or "<<~" */
 };
 
 static NestingLevels* nesting = NULL;
@@ -1152,6 +1158,128 @@ static rubySubparser *notifyLine (const unsigned char **cp)
 	return NULL;
 }
 
+static void hereDocDelete (struct hereDoc *hereDoc)
+{
+	vStringDelete (hereDoc->endMarker);
+	eFree (hereDoc);
+}
+
+/* Read the starter of a here document: <<ID, <<-ID, <<~ID, <<"ID", ...
+ *
+ * There must be no space between "<<" and the ID. If there is one, "<<" is
+ * an operator. */
+static struct hereDoc *readHereDocStarter (const unsigned char **cp)
+{
+	const unsigned char *p = *cp + 2;
+	const unsigned char *id;
+	bool indented = false;
+
+	if (*p == '-' || *p == '~')
+	{
+		indented = true;
+		p++;
+	}
+
+	if (*p == '"' || *p == '\'' || *p == '`')
+	{
+		const unsigned char quote = *p++;
+
+		id = p;
+		while (*p != '\0' && *p != quote)
+			p++;
+		if (*p == '\0')
+			return NULL;
+		*cp = p + 1;
+	}
+	else
+	{
+		id = p;
+		if (isdigit (*p))
+			return NULL;
+		while (isIdentChar (*p) || *p >= 0x80)
+			p++;
+		if (p == id)
+			return NULL;
+		*cp = p;
+	}
+
+	struct hereDoc *hereDoc = xMalloc (1, struct hereDoc);
+	hereDoc->endMarker = vStringNew ();
+	vStringNCopyS (hereDoc->endMarker, (const char *)id, p - id);
+	hereDoc->indentedEndMarker = indented;
+	return hereDoc;
+}
+
+/* Find the here documents starting at the line. Their bodies are at the lines
+ * following the line, in the same order. */
+static void collectHereDocs (ptrArray *hereDocs, const unsigned char *line)
+{
+	const unsigned char *cp = line;
+	/* True if "<<" at the cursor is an operator like in "a<<b" or "a[0] <<b". */
+	bool afterOperand = false;
+
+	while (*cp != '\0')
+	{
+		if (*cp == '#')
+			break;
+		else if (*cp == '"' || *cp == '\'' || *cp == '`')
+		{
+			const unsigned char quote = *cp++;
+
+			while (*cp != '\0' && *cp != quote)
+			{
+				if (*cp == '\\' && *(cp + 1) != '\0')
+					cp++;
+				cp++;
+			}
+			if (*cp == quote)
+				cp++;
+			afterOperand = true;
+		}
+		else if (*cp == '<' && *(cp + 1) == '<')
+		{
+			struct hereDoc *hereDoc = afterOperand? NULL: readHereDocStarter (&cp);
+
+			if (hereDoc)
+				ptrArrayAdd (hereDocs, hereDoc);
+			else
+				cp += 2;
+			afterOperand = (hereDoc != NULL);
+		}
+		else if (isIdentChar (*cp))
+		{
+			const unsigned char *id = cp;
+
+			while (isIdentChar (*cp))
+				cp++;
+			/* "<<" in "method <<ID" starts a here document.
+			 * "<<" in "1 <<n" and "class <<self" doesn't. */
+			afterOperand = ! isspace (*cp) || isdigit (*id)
+				|| (cp - id == 5 && strncmp ((const char *)id, "class", 5) == 0);
+		}
+		else
+		{
+			if (! isspace (*cp))
+				afterOperand = (*cp == ')' || *cp == ']' || *cp == '}');
+			cp++;
+		}
+	}
+}
+
+/* Return true if the line is in the body of a here document. */
+static bool isInHereDoc (ptrArray *hereDocs, const unsigned char *line)
+{
+	if (ptrArrayCount (hereDocs) == 0)
+		return false;
+
+	struct hereDoc *hereDoc = ptrArrayItem (hereDocs, 0);
+	if (hereDoc->indentedEndMarker)
+		skipWhitespace (&line);
+	if (strcmp ((const char *)line, vStringValue (hereDoc->endMarker)) == 0)
+		ptrArrayDeleteItem (hereDocs, 0);
+	return true;
+}
+
 static void findRubyTags (void)
 {
 	const unsigned char *line;
@@ -1159,6 +1287,7 @@ static void findRubyTags (void)
 	vString *constant = vStringNew ();
 	vString *leftSide = vStringNew ();
 	bool found_rdoc = false;
+	ptrArray *hereDocs = ptrArrayNew ((ptrArrayDeleteFunc)hereDocDelete);
 
 	nesting = nestingLevelsNewFull (sizeof (struct blockData), deleteBlockData);
 
@@ -1181,6 +1310,9 @@ static void findRubyTags (void)
 		/* if we expect a separator after a while, for, or until statement
 		 * separators are "do", ";" or newline */
 		bool expect_separator = false;
+
+		if (isInHereDoc (hereDocs, line))
+			continue;
 
 		if (found_rdoc == false)
 		{
@@ -1206,6 +1338,8 @@ static void findRubyTags (void)
 		}
 		if (inMultiLineComment)
 			continue;
+
+		collectHereDocs (hereDocs, line);
 
 		skipWhitespace (&cp);
 
@@ -1388,8 +1522,8 @@ static void findRubyTags (void)
 
 		while (*cp != '\0')
 		{
-			/* FIXME: we don't cope with here documents,
-			* or regular expression literals, or ... you get the idea.
+			/* FIXME: we don't cope with regular expression literals,
+			* or ... you get the idea.
 			* Hopefully, the restriction above that insists on seeing
 			* definitions at the starts of lines should keep us out of
 			* mischief.
@@ -1485,6 +1619,7 @@ static void findRubyTags (void)
 		}
 	}
 	nestingLevelsFree (nesting);
+	ptrArrayDelete (hereDocs);
 	vStringDelete (leftSide);
 	vStringDelete (constant);
 }

@@ -235,6 +235,12 @@ Perl:
       Non-ASCII characters in subroutine names, package names, etc., are
       now preserved instead of being cut at the first non-ASCII byte.
 
+Ruby:
+
+    * Skip the bodies of here documents (#454).
+      Text like ``def`` or ``class`` in a here document was tagged, and
+      ``end`` or ``if`` in it broke the scopes of the tags after it.
+
 CPreProcessor/C/C++/CUDA:
 
     * Extract files embedded with #embed with newly introduced ``datafile``/``b``
