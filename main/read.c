@@ -1228,7 +1228,8 @@ static vString *iFileGetLine (bool chop_newline)
 						File.source.lineNumber = File.input.lineNumber;
 						File.filePosition.pos = File.lineFposMap.pos[i].pos;
 
-						vStringNCopySUnsafe(line,
+						/* The guest area can end before the end of the line. */
+						vStringNCopyS(line,
 											vStringValue(File.allLines) +
 											File.lineFposMap.pos[i].posInAllLines
 											- File.lineFposMap.pos[area_startLine - 1].posInAllLines,
