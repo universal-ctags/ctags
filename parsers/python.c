@@ -888,6 +888,8 @@ getNextChar:
 				}
 			} /* skip completely empty lines, so retry */
 			while (c == '\r' || c == '\n' || c == '#');
+			if (c == EOF) /* only white spaces on the last line */
+				indent = 0;
 			ungetcToInputFile (c);
 			if (TokenContinuationDepth > 0)
 			{
@@ -2183,6 +2185,10 @@ static void findPythonTags (void)
 		if (readNext)
 			readToken (token);
 	}
+
+	/* close the scopes left open when the last line has no newline */
+	token->indent = 0;
+	setIndent (token);
 
 	nestingLevelsFree (PythonNestingLevels);
 	collectorFini (&decorators);

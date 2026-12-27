@@ -1,0 +1,2 @@
+A	input.py	/^class A:$/;"	c	line:1	end:4
+f	input.py	/^    def f(self):$/;"	m	line:2	class:A	end:4
