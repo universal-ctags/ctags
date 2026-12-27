@@ -1,2 +1,4 @@
 input.xxx: AAA
 input.xxx: BBB
+input.xxx: AAA
+input.xxx: BBB
