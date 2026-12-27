@@ -317,6 +317,9 @@ MIO *mio_new_mio (MIO *base, long start, long size)
 	MIO *submio;
 	size_t r;
 
+	if (start < 0 || size < -1)
+		return NULL;
+
 	original_pos = mio_tell (base);
 
 	if (size == -1)
@@ -1284,6 +1287,7 @@ int mio_setpos (MIO *mio, MIOPos *pos)
 		{
 			mio->impl.mem.ungetch = EOF;
 			mio->impl.mem.pos = pos->impl.mem;
+			mio->impl.mem.eof = false;
 			rv = 0;
 		}
 	}
