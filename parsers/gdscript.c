@@ -20,6 +20,7 @@
 
 #include <string.h>
 
+#include "collector.h"
 #include "entry.h"
 #include "nestlevel.h"
 #include "read.h"
@@ -235,7 +236,7 @@ static void initGDScriptEntry (tagEntryInfo *const e, const tokenInfo *const tok
 }
 
 static int makeClassTag (const tokenInfo *const token,
-						 const vString *const inheritance)
+						 const collector *const inheritance)
 {
 	if (GDScriptKinds[K_CLASS].enabled)
 	{
@@ -243,7 +244,7 @@ static int makeClassTag (const tokenInfo *const token,
 
 		initGDScriptEntry (&e, token, K_CLASS);
 
-		e.extensionFields.inheritance = inheritance ? vStringValue (inheritance) : "";
+		e.extensionFields.inheritance = collectorValue (inheritance);
 
 		return makeTagEntry (&e);
 	}
@@ -268,7 +269,7 @@ static vString *makeDecoratorString (const stringList *const strlist)
 
 static int makeFunctionTag (const tokenInfo *const token,
 							int kind,
-							const vString *const arglist,
+							const collector *const arglist,
 							const stringList *const decorators)
 {
 	if (GDScriptKinds[kind].enabled)
@@ -279,8 +280,8 @@ static int makeFunctionTag (const tokenInfo *const token,
 
 		initGDScriptEntry (&e, token, kind);
 
-		if (arglist)
-			e.extensionFields.signature = vStringValue (arglist);
+		if (!collectorIsEmpty (arglist))
+			e.extensionFields.signature = collectorValue (arglist);
 		if (decorators && stringListCount (decorators) > 0)
 		{
 			vstr = makeDecoratorString (decorators);
@@ -663,34 +664,34 @@ static void readToken (tokenInfo *const token)
 /*================================= parsing =================================*/
 
 
-static void reprCat (vString *const repr, const tokenInfo *const token)
+static void gdscriptCollectorAppend (collector *const repr, const tokenInfo *const token)
 {
 	if (token->type != TOKEN_INDENT &&
 		token->type != TOKEN_WHITESPACE)
 	{
-		vStringCat (repr, token->string);
+		collectorCat (repr, token->string);
 	}
-	else if (vStringLength (repr) > 0 && vStringLast (repr) != ' ')
+	else
 	{
-		vStringPut (repr, ' ');
+		collectorPutSeparator (repr, ' ');
 	}
 }
 
 static bool skipOverPair (tokenInfo *const token, int tOpen, int tClose,
-						  vString *const repr, bool reprOuterPair)
+						  collector *const repr, bool reprOuterPair)
 {
 	if (token->type == tOpen)
 	{
 		int depth = 1;
 
 		if (repr && reprOuterPair)
-			reprCat (repr, token);
+			gdscriptCollectorAppend (repr, token);
 		do
 		{
 			readTokenFull (token, true);
 			if (repr && (reprOuterPair || token->type != tClose || depth > 1))
 			{
-				reprCat (repr, token);
+				gdscriptCollectorAppend (repr, token);
 			}
 			if (token->type == tOpen)
 				depth ++;
@@ -734,7 +735,7 @@ static void readQualifiedName (tokenInfo *const nameToken, bool allowScriptPath)
 }
 
 static vString *parseParamTypeAnnotation (tokenInfo *const token,
-										  vString *arglist)
+										  collector *arglist)
 {
 	readToken (token);
 	if (token->type != ':')
@@ -743,15 +744,16 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 		return NULL;
 	}
 
-	reprCat (arglist, token);
+	gdscriptCollectorAppend (arglist, token);
 	int depth = 0;
-	vString *t = vStringNew ();
+	collector t;
+	collectorInit (&t, 0, 0);
 	while (true)
 	{
 		readTokenFull (token, true);
 		if (token->type == TOKEN_WHITESPACE)
 		{
-			reprCat (arglist, token);
+			gdscriptCollectorAppend (arglist, token);
 			continue;
 		}
 		else if (token->type == TOKEN_EOF)
@@ -771,12 +773,12 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 							   || token->type == ',')))
 		{
 			ungetToken (token);
-			return t;
+			return collectorFiniSteal (&t);
 		}
-		reprCat (arglist, token);
-		reprCat (t, token);
+		gdscriptCollectorAppend (arglist, token);
+		gdscriptCollectorAppend (&t, token);
 	}
-	vStringDelete (t);
+	collectorFini (&t);
 	return NULL;
 }
 
@@ -789,7 +791,8 @@ static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 	}
 
 	int depth = 0;
-	vString *t = vStringNew ();
+	collector t;
+	collectorInit (&t, 0, 0);
 	while (true)
 	{
 		readToken (token);
@@ -807,12 +810,12 @@ static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 		if (depth == 0 && token->type == ':')
 		{
 			ungetToken (token);
-			return t;
+			return collectorFiniSteal (&t);
 		}
 		else
-			reprCat (t, token);
+			gdscriptCollectorAppend (&t, token);
 	}
-	vStringDelete (t);
+	collectorFini (&t);
 	return NULL;
 }
 
@@ -820,7 +823,6 @@ static bool parseClassOrDef (tokenInfo *const token,
 							 const stringList *const decorators,
 							 gdscriptKind kind)
 {
-	vString *arglist = NULL;
 	tokenInfo *name = NULL;
 	tokenInfo *parameterTokens[16] = { NULL };
 	vString   *parameterTypes [ARRAY_SIZE (parameterTokens)] = { NULL };
@@ -836,15 +838,16 @@ static bool parseClassOrDef (tokenInfo *const token,
 	copyToken (name, token);
 
 	readToken (token);
+	collector arglist;
+	collectorInit (&arglist, 0, 0);
 	/* collect parameters or inheritance */
 	if (token->type == '(')
 	{
 		int prevTokenType = token->type;
 		int depth = 1;
 
-		arglist = vStringNew ();
 		if (kind != K_CLASS)
-			reprCat (arglist, token);
+			gdscriptCollectorAppend (&arglist, token);
 
 		do
 		{
@@ -856,7 +859,7 @@ static bool parseClassOrDef (tokenInfo *const token,
 
 			readTokenFull (token, true);
 			if (kind != K_CLASS || token->type != ')' || depth > 1)
-				reprCat (arglist, token);
+				gdscriptCollectorAppend (&arglist, token);
 
 			if (token->type == '(' ||
 				token->type == '[' ||
@@ -876,7 +879,7 @@ static bool parseClassOrDef (tokenInfo *const token,
 
 				copyToken (parameterName, token);
 				parameterTokens[parameterCount] = parameterName;
-				parameterTypes [parameterCount++] = parseParamTypeAnnotation (token, arglist);
+				parameterTypes [parameterCount++] = parseParamTypeAnnotation (token, &arglist);
 			}
 		}
 		while (token->type != TOKEN_EOF && depth > 0);
@@ -887,7 +890,7 @@ static bool parseClassOrDef (tokenInfo *const token,
 		if (token->type == TOKEN_IDENTIFIER)
 		{
 			makeSimpleGDScriptRefTag (token, K_CLASS, GDSCRIPT_CLASS_EXTENDED, XTAG_UNKNOWN);
-			arglist = vStringNewCopy (token->string);
+			collectorCat (&arglist, token->string);
 		}
 	}
 	else if (kind == K_SIGNAL)
@@ -897,15 +900,15 @@ static bool parseClassOrDef (tokenInfo *const token,
 	}
 
 	if (kind == K_CLASS)
-		corkIndex = makeClassTag (name, arglist);
+		corkIndex = makeClassTag (name, &arglist);
 	else
-		corkIndex = makeFunctionTag (name, kind, arglist, decorators);
+		corkIndex = makeFunctionTag (name, kind, &arglist, decorators);
 
 	lv = nestingLevelsPush (GDScriptNestingLevels, corkIndex);
 	GDS_NL (lv)->indentation = token->indent;
 
 	deleteToken (name);
-	vStringDelete (arglist);
+	collectorFini (&arglist);
 
 	if (parameterCount > 0)
 	{
@@ -1099,7 +1102,7 @@ static bool parseExtends (tokenInfo *const token)
  * expression in theory.
  * this function assumes there must be an annotation, and doesn't do any check
  * on the token on which it is called: the caller should do that part. */
-static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const repr)
+static bool skipVariableTypeAnnotation (tokenInfo *const token, collector *const repr)
 {
 	bool readNext = true;
 
@@ -1109,7 +1112,7 @@ static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const r
 		case '[': readNext = skipOverPair (token, '[', ']', repr, true); break;
 		case '(': readNext = skipOverPair (token, '(', ')', repr, true); break;
 		case '{': readNext = skipOverPair (token, '{', '}', repr, true); break;
-		default: reprCat (repr, token);
+		default: gdscriptCollectorAppend (repr, token);
 	}
 	if (readNext)
 		readToken (token);
@@ -1121,16 +1124,16 @@ static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const r
 			case '[': readNext = skipOverPair (token, '[', ']', repr, true); break;
 			case '(': readNext = skipOverPair (token, '(', ')', repr, true); break;
 			case '|':
-				reprCat (repr, token);
+				gdscriptCollectorAppend (repr, token);
 				skipVariableTypeAnnotation (token, repr);
 				readNext = false;
 				break;
 			case '.':
-				reprCat (repr, token);
+				gdscriptCollectorAppend (repr, token);
 				readToken (token);
 				readNext = token->type == TOKEN_IDENTIFIER;
 				if (readNext)
-					reprCat (repr, token);
+					gdscriptCollectorAppend (repr, token);
 				break;
 			default:  readNext = false; break;
 		}
@@ -1146,7 +1149,8 @@ static bool parseVariable (tokenInfo *const token, const gdscriptKind kind,
 							const int keyword)
 {
 	readToken (token);
-	vString *type = vStringNew ();
+	collector type;
+	collectorInit (&type, 0, 0);
 	tokenInfo *name = newToken ();
 	copyToken (name, token);
 	if (!name)
@@ -1159,7 +1163,7 @@ static bool parseVariable (tokenInfo *const token, const gdscriptKind kind,
 
 	/* (parse and) skip annotations.  we need not to be too permissive because we
 	 * aren't yet sure we're actually parsing a variable. */
-	if (token->type == ':' && skipVariableTypeAnnotation (token, type))
+	if (token->type == ':' && skipVariableTypeAnnotation (token, &type))
 		readToken (token);
 
 	int index = makeSimpleGDScriptTag (name, kind);
@@ -1175,12 +1179,12 @@ static bool parseVariable (tokenInfo *const token, const gdscriptKind kind,
 	}
 
 	vString *vtype = vStringNew ();
-	char * stype = vStringValue (type);
+	const char * stype = collectorValue (&type);
 	if (strcmp (stype, "=") && strcmp (stype, ""))
 	{
 			vStringCatS (vtype, stype);
 	}
-	vStringDelete (type);
+	collectorFini (&type);
 
 	if (e && vStringLength (vtype) > 0) /// TODO: Fix types away
 	{
@@ -1340,12 +1344,13 @@ static void findGDScriptTags (void)
 				stringListAdd (decorators, vStringNewCopy (token->string));
 				readToken (token);
 
-				vString *d = vStringNew ();
-				readNext = skipOverPair (token, '(', ')', d, true);
-				if (vStringLength (d) > 0)
-					stringListAdd (decorators, d);
+				collector d;
+				collectorInit (&d, 0, 0);
+				readNext = skipOverPair (token, '(', ')', &d, true);
+				if (!collectorIsEmpty (&d))
+					stringListAdd (decorators, collectorFiniSteal (&d));
 				else
-					vStringDelete (d);
+					collectorFini (&d);
 			}
 		}
 

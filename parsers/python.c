@@ -19,6 +19,7 @@
 #include <ctype.h>
 #include <string.h>
 
+#include "collector.h"
 #include "entry.h"
 #include "nestlevel.h"
 #include "read.h"
@@ -297,8 +298,8 @@ static void initPythonEntry (tagEntryInfo *const e, const tokenInfo *const token
 }
 
 static int makeClassTag (const tokenInfo *const token,
-                         const vString *const inheritance,
-                         const vString *const decorators)
+                         const collector *const inheritance,
+                         const collector *const decorators)
 {
 	if (PythonKinds[PYTHON_CLASS_KIND].enabled)
 	{
@@ -306,11 +307,11 @@ static int makeClassTag (const tokenInfo *const token,
 
 		initPythonEntry (&e, token, PYTHON_CLASS_KIND);
 
-		e.extensionFields.inheritance = inheritance ? vStringValue (inheritance) : "";
-		if (decorators && vStringLength (decorators) > 0)
+		e.extensionFields.inheritance = collectorValue (inheritance);
+		if (!collectorIsEmpty (decorators))
 		{
 			attachParserField (&e, PythonFields[F_DECORATORS].ftype,
-			                   vStringValue (decorators));
+			                   collectorValue (decorators));
 		}
 
 		return makeTagEntry (&e);
@@ -320,8 +321,8 @@ static int makeClassTag (const tokenInfo *const token,
 }
 
 static int makeFunctionTag (const tokenInfo *const token,
-                            const vString *const arglist,
-                            const vString *const decorators)
+                            const collector *const arglist,
+                            const collector *const decorators)
 {
 	if (PythonKinds[PYTHON_FUNCTION_KIND].enabled)
 	{
@@ -329,12 +330,12 @@ static int makeFunctionTag (const tokenInfo *const token,
 
 		initPythonEntry (&e, token, PYTHON_FUNCTION_KIND);
 
-		if (arglist)
-			e.extensionFields.signature = vStringValue (arglist);
-		if (decorators && vStringLength (decorators) > 0)
+		if (!collectorIsEmpty (arglist))
+			e.extensionFields.signature = collectorValue (arglist);
+		if (!collectorIsEmpty (decorators))
 		{
 			attachParserField (&e, PythonFields[F_DECORATORS].ftype,
-			                   vStringValue (decorators));
+			                   collectorValue (decorators));
 		}
 
 		return makeTagEntry (&e);
@@ -968,34 +969,34 @@ static const tokenInfo *peekToken (void)
 /*================================= parsing =================================*/
 
 
-static void reprCat (vString *const repr, const tokenInfo *const token)
+static void pythonCollectorAppend (collector *const repr, const tokenInfo *const token)
 {
 	if (token->type != TOKEN_INDENT &&
 	    token->type != TOKEN_WHITESPACE)
 	{
-		vStringCat (repr, token->string);
+		collectorCat (repr, token->string);
 	}
-	else if (vStringLength (repr) > 0 && vStringLast (repr) != ' ')
+	else
 	{
-		vStringPut (repr, ' ');
+		collectorPutSeparator (repr, ' ');
 	}
 }
 
 static bool skipOverPair (tokenInfo *const token, int tOpen, int tClose,
-                             vString *const repr, bool reprOuterPair)
+                             collector *const repr, bool reprOuterPair)
 {
 	if (token->type == tOpen)
 	{
 		int depth = 1;
 
 		if (repr && reprOuterPair)
-			reprCat (repr, token);
+			pythonCollectorAppend (repr, token);
 		do
 		{
 			readTokenFull (token, true);
 			if (repr && (reprOuterPair || token->type != tClose || depth > 1))
 			{
-				reprCat (repr, token);
+				pythonCollectorAppend (repr, token);
 			}
 			if (token->type == tOpen)
 				depth ++;
@@ -1008,7 +1009,7 @@ static bool skipOverPair (tokenInfo *const token, int tOpen, int tClose,
 	return token->type == tClose;
 }
 
-static bool skipLambdaArglist (tokenInfo *const token, vString *const repr)
+static bool skipLambdaArglist (tokenInfo *const token, collector *const repr)
 {
 	while (token->type != TOKEN_EOF && token->type != ':' &&
 	       /* avoid reading too much, just in case */
@@ -1025,17 +1026,17 @@ static bool skipLambdaArglist (tokenInfo *const token, vString *const repr)
 		else if (token->keyword == KEYWORD_lambda)
 		{ /* handle lambdas in a default value */
 			if (repr)
-				reprCat (repr, token);
+				pythonCollectorAppend (repr, token);
 			readTokenFull (token, true);
 			readNext = skipLambdaArglist (token, repr);
 			if (token->type == ':')
 				readNext = true;
 			if (readNext && repr)
-				reprCat (repr, token);
+				pythonCollectorAppend (repr, token);
 		}
 		else if (repr)
 		{
-			reprCat (repr, token);
+			pythonCollectorAppend (repr, token);
 		}
 
 		if (readNext)
@@ -1138,7 +1139,7 @@ static bool readCDefName (tokenInfo *const token, pythonKind *kind)
 }
 
 static vString *parseParamTypeAnnotation (tokenInfo *const token,
-										  vString *arglist)
+										  collector *arglist)
 {
 	TRACE_ENTER();
 	if (peekToken ()->type != ':')
@@ -1148,15 +1149,16 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 	}
 	readToken (token);
 
-	reprCat (arglist, token);
+	pythonCollectorAppend (arglist, token);
 	int depth = 0;
-	vString *t = vStringNew ();
+	collector t;
+	collectorInit (&t, 0, 0);
 	while (true)
 	{
 		readTokenFull (token, true);
 		if (token->type == TOKEN_WHITESPACE)
 		{
-			reprCat (arglist, token);
+			pythonCollectorAppend (arglist, token);
 			continue;
 		}
 		else if (token->type == TOKEN_EOF)
@@ -1177,12 +1179,12 @@ static vString *parseParamTypeAnnotation (tokenInfo *const token,
 		{
 			ungetToken (token);
 			TRACE_LEAVE_TEXT("= or ,");
-			return t;
+			return collectorFiniSteal (&t);
 		}
-		reprCat (arglist, token);
-		reprCat (t, token);
+		pythonCollectorAppend (arglist, token);
+		pythonCollectorAppend (&t, token);
 	}
-	vStringDelete (t);
+	collectorFini (&t);
 	TRACE_LEAVE_TEXT("return NULL");
 	return NULL;
 }
@@ -1194,7 +1196,8 @@ static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 	readToken (token);
 
 	int depth = 0;
-	vString *t = vStringNew ();
+	collector t;
+	collectorInit (&t, 0, 0);
 	while (true)
 	{
 		readToken (token);
@@ -1212,12 +1215,12 @@ static vString *parseReturnTypeAnnotation (tokenInfo *const token)
 		if (depth == 0 && token->type == ':')
 		{
 			ungetToken (token);
-			return t;
+			return collectorFiniSteal (&t);
 		}
 		else
-			reprCat (t, token);
+			pythonCollectorAppend (&t, token);
 	}
-	vStringDelete (t);
+	collectorFini (&t);
 	return NULL;
 }
 
@@ -1252,14 +1255,14 @@ static void deleteTypedParam (struct typedParam *p)
 }
 
 static void parseArglist (tokenInfo *const token, const int kind,
-						  vString *const arglist, ptrArray *const parameters)
+						  collector *const arglist, ptrArray *const parameters)
 {
 	TRACE_ENTER();
 	int prevTokenType = token->type;
 	int depth = 1;
 
 	if (kind != PYTHON_CLASS_KIND)
-		reprCat (arglist, token);
+		pythonCollectorAppend (arglist, token);
 
 	do
 	{
@@ -1273,7 +1276,7 @@ static void parseArglist (tokenInfo *const token, const int kind,
 
 		readTokenFull (token, true);
 		if (kind != PYTHON_CLASS_KIND || token->type != ')' || depth > 1)
-			reprCat (arglist, token);
+			pythonCollectorAppend (arglist, token);
 
 		if (token->type == '(' ||
 			token->type == '[' ||
@@ -1305,13 +1308,13 @@ static void parseArglist (tokenInfo *const token, const int kind,
 }
 
 static void parseCArglist (tokenInfo *const token, const int kind,
-						  vString *const arglist, ptrArray *const parameters)
+						  collector *const arglist, ptrArray *const parameters)
 {
 	TRACE_ENTER();
 	int depth = 1;
 	tokenInfo *pname = newToken ();
 	vString *ptype = vStringNew ();
-	vStringCat (arglist, token->string);	/* '(' */
+	collectorCat (arglist, token->string);	/* '(' */
 
 	while (true)
 	{
@@ -1319,7 +1322,7 @@ static void parseCArglist (tokenInfo *const token, const int kind,
 		if (token->type == TOKEN_EOF)
 		{
 			/* Unexpected input. */
-			vStringClear (arglist);
+			collectorReset (arglist);
 			ptrArrayClear (parameters);
 			break;
 		}
@@ -1357,21 +1360,21 @@ static void parseCArglist (tokenInfo *const token, const int kind,
 					vStringStripTrailing (ptype);
 					if (vStringLength (ptype) > 0)
 					{
-						vStringCat (arglist, ptype);
-						vStringPut (arglist, ' ');
+						collectorCat (arglist, ptype);
+						collectorPut (arglist, ' ');
 					}
 				}
-				vStringCat (arglist, pname->string);
+				collectorCat (arglist, pname->string);
 
 				p = makeTypedParamWithCopy (pname, vStringIsEmpty(ptype)? NULL: ptype);
 				ptrArrayAdd (parameters, p);
 			}
 			if (token->type == ')')
 			{
-				vStringPut (arglist, ')');
+				collectorPut (arglist, ')');
 				break;
 			}
-			vStringCatS (arglist, ", ");
+			collectorCatS (arglist, ", ");
 			vStringClear (ptype);
 			pname->type = TOKEN_UNDEFINED;
 			continue;
@@ -1417,11 +1420,10 @@ static void parseCArglist (tokenInfo *const token, const int kind,
 }
 
 static bool parseClassOrDef (tokenInfo *const token,
-                                const vString *const decorators,
+                                const collector *const decorators,
                                 pythonKind kind, bool isCDef)
 {
 	TRACE_ENTER();
-	vString *arglist = NULL;
 	tokenInfo *name = NULL;
 	ptrArray *parameters = NULL;
 	NestingLevel *lv;
@@ -1450,27 +1452,29 @@ static bool parseClassOrDef (tokenInfo *const token,
 
 	readToken (token);
 	/* collect parameters or inheritance */
+	collector arglist;
+	collectorInit (&arglist, 0, 0);
+
 	if (token->type == '(')
 	{
-		arglist = vStringNew ();
 		parameters = ptrArrayNew ((ptrArrayDeleteFunc)deleteTypedParam);
 
 		if (isCDef && kind != PYTHON_CLASS_KIND)
-			parseCArglist (token, kind, arglist, parameters);
+			parseCArglist (token, kind, &arglist, parameters);
 		else
-			parseArglist (token, kind, arglist, parameters);
+			parseArglist (token, kind, &arglist, parameters);
 	}
 
 	if (kind == PYTHON_CLASS_KIND)
-		corkIndex = makeClassTag (name, arglist, decorators);
+		corkIndex = makeClassTag (name, &arglist, decorators);
 	else
-		corkIndex = makeFunctionTag (name, arglist, decorators);
+		corkIndex = makeFunctionTag (name, &arglist, decorators);
 
 	lv = nestingLevelsPush (PythonNestingLevels, corkIndex);
 	PY_NL (lv)->indentation = token->indent;
 
 	deleteToken (name);
-	vStringDelete (arglist);
+	collectorFini (&arglist);
 
 	if (parameters && !ptrArrayIsEmpty (parameters))
 	{
@@ -1706,7 +1710,7 @@ static bool parseImport (tokenInfo *const token)
  * expression in theory.
  * this function assumes there must be an annotation, and doesn't do any check
  * on the token on which it is called: the caller should do that part. */
-static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const repr)
+static bool skipVariableTypeAnnotation (tokenInfo *const token, collector *const repr)
 {
 	bool readNext = true;
 
@@ -1716,7 +1720,7 @@ static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const r
 		case '[': readNext = skipOverPair (token, '[', ']', repr, true); break;
 		case '(': readNext = skipOverPair (token, '(', ')', repr, true); break;
 		case '{': readNext = skipOverPair (token, '{', '}', repr, true); break;
-		default: reprCat (repr, token);
+		default: pythonCollectorAppend (repr, token);
 	}
 	if (readNext)
 		readToken (token);
@@ -1728,16 +1732,16 @@ static bool skipVariableTypeAnnotation (tokenInfo *const token, vString *const r
 			case '[': readNext = skipOverPair (token, '[', ']', repr, true); break;
 			case '(': readNext = skipOverPair (token, '(', ')', repr, true); break;
 			case '|':
-				reprCat (repr, token);
+				pythonCollectorAppend (repr, token);
 				skipVariableTypeAnnotation (token, repr);
 				readNext = false;
 				break;
 			case '.':
-				reprCat (repr, token);
+				pythonCollectorAppend (repr, token);
 				readToken (token);
 				readNext = token->type == TOKEN_IDENTIFIER;
 				if (readNext)
-					reprCat (repr, token);
+					pythonCollectorAppend (repr, token);
 				break;
 			default:  readNext = false; break;
 		}
@@ -1829,7 +1833,8 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 	tokenInfo *nameTokens[8] = { NULL };
 	vString   *nameTypes [ARRAY_SIZE (nameTokens)] = { NULL };
 	unsigned int nameCount = 0;
-	vString *type = vStringNew();
+	collector type;
+	collectorInit (&type, 0, 0);
 
 	/* first, collect variable name tokens */
 	while (token->type == TOKEN_IDENTIFIER &&
@@ -1861,13 +1866,13 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 
 		/* (parse and) skip annotations.  we need not to be too permissive because we
 		 * aren't yet sure we're actually parsing a variable. */
-		if (token->type == ':' && skipVariableTypeAnnotation (token, type))
+		if (token->type == ':' && skipVariableTypeAnnotation (token, &type))
 			readToken (token);
 
-		if (vStringLength (type) > 0)
+		if (!collectorIsEmpty (&type))
 		{
-			nameTypes[i] = type;
-			type = vStringNew ();
+			nameTypes[i] = collectorFiniSteal (&type);
+			collectorInit (&type, 0, 0);
 		}
 
 		if (token->type == ',')
@@ -1875,7 +1880,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 		else
 			break;
 	}
-	vStringDelete (type);
+	collectorFini (&type);
 
 	/* then, if it's a proper assignation, try and map assignations so that
 	 * we catch lambdas and alike */
@@ -1897,16 +1902,17 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 			{
 				TRACE_PRINT("keyword: lambda");
 				tokenInfo *anon  = NULL;
-				vString *arglist = vStringNew ();
+				collector arglist;
+				collectorInit (&arglist, 0, 0);
 				if (*type)
 				{
 					anon = newToken ();
 					copyToken (anon, token);
 				}
 				readToken (token);
-				vStringPut (arglist, '(');
-				skipLambdaArglist (token, arglist);
-				vStringPut (arglist, ')');
+				collectorPut (&arglist, '(');
+				skipLambdaArglist (token, &arglist);
+				collectorPut (&arglist, ')');
 				if (*type)
 				{
 					/* How to handle lambda assigned to a variable
@@ -1951,7 +1957,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 					int vindex = makeSimplePythonTag (nameToken, kind);
 					vStringClear (anon->string);
 					anonGenerate (anon->string, "anonFunc", PYTHON_FUNCTION_KIND);
-					int findex = makeFunctionTag (anon, arglist, NULL);
+					int findex = makeFunctionTag (anon, &arglist, NULL);
 					tagEntryInfo *fe = getEntryInCorkQueue (findex);
 					if (fe)
 						markTagExtraBit (fe, XTAG_ANONYMOUS);
@@ -1973,8 +1979,8 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 						deleteToken (anon);
 				}
 				else
-					makeFunctionTag (nameToken, arglist, NULL);
-				vStringDelete (arglist);
+					makeFunctionTag (nameToken, &arglist, NULL);
+				collectorFini (&arglist);
 			}
 			else
 			{
@@ -2068,9 +2074,10 @@ static bool parseType (tokenInfo *const token, pythonKind kind)
 		return false;
 	}
 
-	vString *tspec = vStringNew ();
-	bool r = skipVariableTypeAnnotation (token, tspec);
-	vStringDelete (tspec);
+	collector tspec;
+	collectorInit (&tspec, 0, 0);
+	bool r = skipVariableTypeAnnotation (token, &tspec);
+	collectorFini (&tspec);
 	TRACE_LEAVE();
 	return r;
 }
@@ -2080,7 +2087,8 @@ static void findPythonTags (void)
 	TRACE_ENTER();
 
 	tokenInfo *const token = newToken ();
-	vString *decorators = vStringNew ();
+	collector decorators;
+	collectorInit (&decorators, 0, 0);
 	bool atStatementStart = true;
 
 	TokenContinuationDepth = 0;
@@ -2105,14 +2113,14 @@ static void findPythonTags (void)
 		{
 			pythonKind kind = token->keyword == KEYWORD_class ? PYTHON_CLASS_KIND : PYTHON_FUNCTION_KIND;
 
-			readNext = parseClassOrDef (token, decorators, kind, false);
+			readNext = parseClassOrDef (token, &decorators, kind, false);
 		}
 		else if ((token->keyword == SOFT_KEYWORD_cdef ||
 		          token->keyword == SOFT_KEYWORD_cpdef) &&
 		         atStatementStart &&
 		         isExpectedAfterCDef (peekToken ()))
 		{
-			readNext = parseClassOrDef (token, decorators, PYTHON_FUNCTION_KIND, true);
+			readNext = parseClassOrDef (token, &decorators, PYTHON_FUNCTION_KIND, true);
 		}
 		else if (token->keyword == KEYWORD_from ||
 		         token->keyword == KEYWORD_import ||
@@ -2154,9 +2162,9 @@ static void findPythonTags (void)
 				readNext = false;
 			else
 			{
-				vStringJoin(decorators, ',', token->string);
+				collectorJoin (&decorators, ',', token->string);
 				readToken (token);
-				readNext = skipOverPair (token, '(', ')', decorators, true);
+				readNext = skipOverPair (token, '(', ')', &decorators, true);
 			}
 		}
 
@@ -2167,7 +2175,7 @@ static void findPythonTags (void)
 		    iterationTokenType != '@' &&
 		    PythonFields[F_DECORATORS].enabled)
 		{
-			vStringClear (decorators);
+			collectorReset (&decorators);
 		}
 
 		atStatementStart = (token->type == TOKEN_INDENT || token->type == ';');
@@ -2177,7 +2185,7 @@ static void findPythonTags (void)
 	}
 
 	nestingLevelsFree (PythonNestingLevels);
-	vStringDelete (decorators);
+	collectorFini (&decorators);
 	deleteToken (token);
 	Assert (NextToken == NULL);
 	TRACE_LEAVE();
