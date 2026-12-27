@@ -164,7 +164,7 @@ static void freeModifiers(int promise)
 {
 	for (int i = promise; i < promise_count; i++)
 	{
-		struct promise *p = promises + promise;
+		struct promise *p = promises + i;
 		if (p->modifiers)
 		{
 			ptrArrayDelete (p->modifiers);
