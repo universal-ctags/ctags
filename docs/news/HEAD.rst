@@ -22,6 +22,12 @@ Critical bug fixes
   always fills the vacated bits with zero, so a right shift of a
   negative integer no longer keeps the sign: ``-8 -1 bitshift`` gives
   2147483644 instead of -4.
+* fixes multiple guest-area bugs in ``main/read.c`` and ``main/lregex.c``:
+  wrong line numbers and patterns in multiline/multitable/PEG guest parsers,
+  broken guest offsets on CR-LF files (fixing PHP ``wp-guest-crlf``) and
+  non-zero start columns, duplicated ``File.lineFposMap`` entries in thin
+  areas, and a heap-use-after-free when ``#line`` directives appear in a
+  guest area.
 
 Common enhancement
 ---------------------------------------------------------------------
