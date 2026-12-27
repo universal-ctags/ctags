@@ -1,0 +1,6 @@
+Java: the default limit allows the whole file to be parsed
+Java: the low limit stops parsing and reports the observed stack usage
+C#: the default limit allows the whole file to be parsed
+C#: the low limit stops parsing and reports the observed stack usage
+D: the default limit allows the whole file to be parsed
+D: the low limit stops parsing and reports the observed stack usage

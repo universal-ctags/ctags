@@ -55,6 +55,9 @@ New option: ``--stack-limit=<bytes>``
     * Go
     * PHP
     * Zephir
+    * Java
+    * C#
+    * D
 
 New option: ``--describe-language=<language>``
 

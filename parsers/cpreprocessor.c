@@ -787,6 +787,12 @@ static int cppGetcFromUngetBufferOrFile(void)
 	return getcFromInputFile();
 }
 
+extern void cppDrainInput (void)
+{
+	while (cppGetcFromUngetBufferOrFile () != EOF)
+		;
+}
+
 extern unsigned long cppGetInputLineNumber (void)
 {
 	if (Cpp.ungetBuffer)
