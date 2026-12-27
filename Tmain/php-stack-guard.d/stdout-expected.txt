@@ -1,0 +1,2 @@
+the default limit allows the whole file to be parsed
+the low limit stops parsing and reports the observed stack usage

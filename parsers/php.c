@@ -956,6 +956,12 @@ static void skipAttribute (void)
 	tokenInfo *const token = newToken ();
 	int depth = 1;
 
+	if (!stackGuardCheck (token))
+	{
+		deleteToken (token);
+		return;
+	}
+
 	while (depth > 0)
 	{
 		readToken (token);
@@ -1837,6 +1843,12 @@ static void enterScope (tokenInfo *const parentToken,
 {
 	TRACE_ENTER();
 
+	if (!stackGuardCheck (parentToken))
+	{
+		TRACE_LEAVE();
+		return;
+	}
+
 	tokenInfo *token = newToken ();
 	vString *typeName = vStringNew ();
 	int origParentKind = parentToken->parentKind;
@@ -1942,6 +1954,17 @@ static void enterScope (tokenInfo *const parentToken,
 	TRACE_LEAVE();
 }
 
+static void discardInput (void *data)
+{
+	tokenInfo *token = data;
+
+	/* Skip lexing while the stack usage is already over the limit. */
+	InPhp = true;
+	while (getcFromInputFile () != EOF)
+		;
+	token->type = TOKEN_EOF;
+}
+
 static void findTags (bool startsInPhpMode)
 {
 	TRACE_ENTER();
@@ -2021,6 +2044,8 @@ extern parserDefinition* PhpParser (void)
 	def->kindCount  = ARRAY_SIZE (PhpKinds);
 	def->extensions = extensions;
 	def->parser     = findPhpTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initializePhpParser;
 	def->finalize   = finalize;
 	def->keywordTable = PhpKeywordTable;
@@ -2040,6 +2065,8 @@ extern parserDefinition* ZephirParser (void)
 	def->kindCount  = ARRAY_SIZE (PhpKinds);
 	def->extensions = extensions;
 	def->parser     = findZephirTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initializeZephirParser;
 	def->finalize   = finalize;
 	def->keywordTable = PhpKeywordTable;
