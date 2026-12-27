@@ -1,0 +1,25 @@
+first	input.js	/^  first: 1,$/;"	p	variable:object
+default	input.js	/^  default: 2,$/;"	p	variable:object
+catch	input.js	/^  catch(error) {},$/;"	m	variable:object
+for	input.js	/^  for: function () {},$/;"	m	variable:object
+last	input.js	/^  last: 3$/;"	p	variable:object
+object	input.js	/^var object = {$/;"	v
+Lazy	input.js	/^class Lazy {$/;"	c
+default	input.js	/^  default = 1;$/;"	M	class:Lazy
+new	input.js	/^  new() {}$/;"	m	class:Lazy
+catch	input.js	/^  catch(onRejected) {}$/;"	m	class:Lazy
+function	input.js	/^  static function() {}$/;"	m	class:Lazy
+class	input.js	/^  get class() {}$/;"	G	class:Lazy
+delete	input.js	/^  set delete(value) {}$/;"	S	class:Lazy
+finally	input.js	/^  finally(onFinally) {}$/;"	m	class:Lazy
+switch	input.js	/^Lazy.prototype.switch = function () {};$/;"	m	class:Lazy
+shorthand	input.js	/^var shorthand = take(({ set }) => set);$/;"	v
+anonymousObject9c0273700105	input.js	/^var shorthand = take(({ set }) => set);$/;"	v
+set	input.js	/^var shorthand = take(({ set }) => set);$/;"	p	variable:anonymousObject9c0273700105
+AfterShorthand	input.js	/^class AfterShorthand {$/;"	c
+add	input.js	/^  add() {}$/;"	m	class:AfterShorthand
+value	input.js	/^  value: a || function () {$/;"	p	variable:fallback
+fallback	input.js	/^var fallback = {$/;"	v
+list	input.js	/^var list = [$/;"	v
+labelled	input.js	/^var labelled = [$/;"	v
+tail	input.js	/^var tail = 1;$/;"	v
