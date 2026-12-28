@@ -292,6 +292,11 @@ CPreProcessor/C/C++/CUDA:
       ``#elif``.  Definitions in such a branch after ``#if 0`` were missing
       from the tags file.
 
+Make:
+
+    * Tag variables assigned with ``::=`` and ``:::=`` as macros
+      instead of targets (#4662).
+
 New parsers
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 The following parsers have been added:
