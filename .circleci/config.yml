@@ -101,7 +101,7 @@ jobs:
        - run:
            name: Checkout Citre repo
            command: |
-             git clone https://github.com/universal-ctags/citre.git citre
+             git clone --depth=1 https://github.com/universal-ctags/citre
        - run:
            name: Run Citre unit tests for tags backend
            command: |
@@ -124,7 +124,7 @@ jobs:
        - run:
            name: Checkout and build pegof
            command: |
-             git clone --recursive https://github.com/dolik-rce/pegof.git pegof
+             git clone --depth=1 --recursive --shallow-submodules https://github.com/dolik-rce/pegof
              cmake -S pegof -B pegof/build.d
              cmake --build pegof/build.d
              pegof/build.d/pegof --version
