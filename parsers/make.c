@@ -468,7 +468,7 @@ static void findMakeTags0 (void)
 	 */
 	stringList *identifiers = stringListNew ();
 
-	/* parsing the right side of =, :=, +=, ?=, !=
+	/* parsing the right side of =, :=, ::=, :::=, +=, ?=, !=
 	 *
 	 * Nothing to do with targets or macdefs.
 	 */
@@ -552,10 +552,21 @@ static void findMakeTags0 (void)
 		else if ((! in_varmac_value) && macro_possible && c == ':' &&
 				 stringListCount (identifiers) > 0)
 		{
+			/* Skip the extra colons of "::=" and ":::=". */
+			int colons = 0;
 			c = nextChar ();
+			while (c == ':' && colons < 2)
+			{
+				colons++;
+				c = nextChar ();
+			}
 			ungetcToInputFile (c);
 			if (c != '=')
 			{
+				/* Not an assignment: e.g. "::" of a double-colon rule. */
+				while (colons-- > 0)
+					ungetcToInputFile (':');
+
 				unsigned int i;
 				for (i = 0; i < stringListCount (identifiers); i++)
 				{
