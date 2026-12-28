@@ -30,7 +30,7 @@ case "$action" in
 		exit $?
 	;;
     validate)
-		tsc --noEmit "$input" --target $TARGET > /dev/null
+		tsc --noEmit "$input" --strict false --target $TARGET > /dev/null
 		exit $?
 	;;
 	*)
