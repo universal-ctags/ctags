@@ -1,0 +1,64 @@
+name: run tests on AlpineLinux (QEMU)
+
+on:
+  schedule:
+    - cron: '0 2 * * 0'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  chroot_qemu:
+
+    runs-on: ubuntu-26.04
+
+    strategy:
+      fail-fast: false
+      matrix:
+        target-arch: [loongarch64, aarch64, ppc64le, riscv64, s390x]
+
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - run: |
+          cat > run.sh <<EOF
+          set -e
+
+          run() {
+            printf '%b\n' "\033[0;35m==>\033[0m \033[0;32m\$*\033[0m"
+            "\$@"
+          }
+
+          run apk add libc-dev gcc make automake autoconf pkgconf python3 diffutils pcre2-dev jansson-dev yaml-dev libxml2-dev
+
+          run ./autogen.sh
+          run ./configure --enable-debugging
+          run make
+
+          run readelf -h ctags
+          run readelf -d ctags
+
+          run ./ctags --version
+
+          run make check V=1
+          run make roundtrip
+          run make tmain CI=1 CTAGS_DEP= READTAGS_DEP= OPTSCRIPT_DEP=
+          run make units CI=1 CTAGS_DEP=
+          EOF
+
+      - run: curl --fail -LO https://raw.githubusercontent.com/alpinelinux/alpine-chroot-install/master/alpine-chroot-install
+      - run: chmod +x alpine-chroot-install
+
+      - run: |
+          sed -i -e '/APK_TOOLS_URI:=/c APK_TOOLS_URI=https://gitlab.alpinelinux.org/api/v4/projects/5/packages/generic/v3.0.7/x86_64/apk.static' \
+                 -e '/APK_TOOLS_SHA256:=/c APK_TOOLS_SHA256=c07bf5356eacc9dd7a8c56bc537f46702f007170287403299d52a04264e74b3c' \
+                 -e 's|qemu-user-static|qemu-user-binfmt|' \
+                 -e 's|qemu_arch-static|qemu_arch|' \
+                 alpine-chroot-install
+
+      - run: sudo ./alpine-chroot-install -d /alpine -a ${{ matrix.target-arch }}
+      - run: /alpine/enter-chroot sh run.sh
