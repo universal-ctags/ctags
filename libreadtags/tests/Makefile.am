@@ -17,6 +17,7 @@ TESTS = \
 	test-fix-unescaping-input-fields-backslash \
 	test-fix-unescaping-input-fields-no-filesep \
 	test-fix-too-many-fields \
+	test-fix-long-tag-line \
 	\
 	$(NULL)
 
@@ -39,6 +40,7 @@ check_PROGRAMS = \
 	test-fix-unescaping-input-fields-backslash \
 	test-fix-unescaping-input-fields-no-filesep \
 	test-fix-too-many-fields \
+	test-fix-long-tag-line \
 	\
 	$(NULL)
 
@@ -126,3 +128,7 @@ EXTRA_DIST += unescaping-input-fields-no-filesep.tags
 test_fix_too_many_fields = test-fix-too-many-fields.c
 test_fix_too_many_fields_DEPENDENCIES = $(DEPS)
 EXTRA_DIST += too-many-fields.tags
+
+test_fix_long_tag_line = test-fix-long-tag-line.c
+test_fix_long_tag_line_DEPENDENCIES = $(DEPS)
+EXTRA_DIST += long-tag-line.tags
