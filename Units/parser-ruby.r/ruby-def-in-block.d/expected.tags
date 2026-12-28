@@ -1,0 +1,11 @@
+M	input.rb	/^module M$/;"	module	line:1
+m0	input.rb	/^    def m0; end$/;"	method	line:3	module:M
+s0	input.rb	/^    def self.s0; end$/;"	singletonMethod	line:4	module:M
+s1	input.rb	/^    def M.s1; end$/;"	singletonMethod	line:5	module:M
+s2	input.rb	/^      def s2; end$/;"	singletonMethod	line:10	module:M
+s3	input.rb	/^    def s3; end$/;"	singletonMethod	line:12	module:M
+s4	input.rb	/^    def self.s4; end$/;"	singletonMethod	line:13	module:M
+C	input.rb	/^  class C$/;"	class	line:16	module:M
+m1	input.rb	/^      def m1; end$/;"	method	line:18	class:M.C
+m2	input.rb	/^      def m2; end$/;"	method	line:21	class:M.C
+s5	input.rb	/^      def self.s5; end$/;"	singletonMethod	line:22	class:M.C
