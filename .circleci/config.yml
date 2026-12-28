@@ -36,7 +36,7 @@ jobs:
              ASAN_OPTIONS: "detect_leaks=0:halt_on_error=1"
              UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
            command: |
-             make units tmain
+             make units tmain THREADS=2
 
    fedora45_gmake:
      working_directory: ~/universal-ctags
@@ -67,7 +67,7 @@ jobs:
        - run:
            name: Test
            command: |
-             make check validate-input
+             make check validate-input THREADS=2
        - run:
            name: Make HTML documents
            command: |
@@ -140,7 +140,7 @@ jobs:
              ./ctags --list-features | grep pegof
              TARGETS="$(./ctags --list-languages=_packcc | while read LANG REST; do echo "$LANG"; done | tr '\n' ',')"
              echo "Targets: $TARGETS"
-             make units LANGUAGES="$TARGETS"
+             make units LANGUAGES="$TARGETS" THREADS=2
              make dist
 
    fedora45_valgrind:
@@ -167,7 +167,7 @@ jobs:
        - run:
            name: Test
            command: |
-             make units VG=1
+             make units VG=1 THREADS=2
 
    fedora45_gmake_roundtrip:
      working_directory: ~/universal-ctags
@@ -233,7 +233,7 @@ jobs:
        - run:
            name: Test
            command: |
-             MAKE=bmake bmake check codecheck
+             MAKE=bmake bmake check codecheck THREADS=2
 
    fedora30_bmake_roundtrip:
      working_directory: ~/universal-ctags
@@ -325,7 +325,7 @@ jobs:
        - run:
            name: Test
            command: |
-             make check roundtrip
+             make check roundtrip THREADS=2
 
    stream9:
      working_directory: ~/universal-ctags
@@ -350,7 +350,7 @@ jobs:
        - run:
            name: Test
            command: |
-             make check roundtrip
+             make check roundtrip THREADS=2
 
    ubuntu20_mingw:
      working_directory: ~/universal-ctags
