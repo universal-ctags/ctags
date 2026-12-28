@@ -1,0 +1,18 @@
+Indented	input.rb	/^class Indented$/;"	c	line:6	end:33
+squiggly	input.rb	/^  def squiggly$/;"	f	line:7	class:Indented	end:15
+dash	input.rb	/^  def dash$/;"	f	line:17	class:Indented	end:23
+plain	input.rb	/^  def plain(str)$/;"	f	line:25	class:Indented	end:32
+Quoted	input.rb	/^class Quoted$/;"	c	line:35	end:56
+single	input.rb	/^  def single$/;"	f	line:36	class:Quoted	end:40
+double	input.rb	/^  def double$/;"	f	line:42	class:Quoted	end:49
+back_quote	input.rb	/^  def back_quote$/;"	f	line:51	class:Quoted	end:55
+Multiple	input.rb	/^class Multiple$/;"	c	line:58	end:81
+two	input.rb	/^  def two$/;"	f	line:59	class:Multiple	end:67
+block	input.rb	/^  def block$/;"	f	line:69	class:Multiple	end:75
+empty	input.rb	/^  def self.empty$/;"	S	line:77	class:Multiple	end:80
+NotHereDoc	input.rb	/^class NotHereDoc$/;"	c	line:83	end:112
+singleton	input.rb	/^    def singleton$/;"	S	line:85	class:NotHereDoc	end:86
+shift	input.rb	/^  def shift(a, n)$/;"	f	line:89	class:NotHereDoc	end:96
+<<	input.rb	/^  def <<(n)$/;"	f	line:98	class:NotHereDoc	end:99
+text	input.rb	/^  def text$/;"	f	line:101	class:NotHereDoc	end:104
+last	input.rb	/^  def last$/;"	f	line:110	class:NotHereDoc	end:111
