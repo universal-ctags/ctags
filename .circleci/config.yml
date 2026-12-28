@@ -8,10 +8,10 @@ jobs:
   #
   # We assume GNU Make is available.
   #
-   fedora43_asan_ubsan:
+   fedora45_asan_ubsan:
      working_directory: ~/universal-ctags
      docker:
-       - image: docker.io/fedora:43
+       - image: docker.io/fedora:45
      steps:
        - run:
            name: Install Git, Gdb and Procps-NG
@@ -38,10 +38,10 @@ jobs:
            command: |
              make units tmain
 
-   fedora43_gmake:
+   fedora45_gmake:
      working_directory: ~/universal-ctags
      docker:
-       - image: docker.io/fedora:43
+       - image: docker.io/fedora:45
      steps:
        - run:
            name: Install Git, Gdb and Procps-NG
@@ -74,10 +74,10 @@ jobs:
              cd docs
              make html
 
-   fedora43_gmake_roundtrip:
+   fedora45_gmake_roundtrip:
      working_directory: ~/universal-ctags
      docker:
-       - image: docker.io/fedora:43
+       - image: docker.io/fedora:45
      steps:
        - run:
            name: Install Git and Gdb
@@ -166,10 +166,10 @@ jobs:
            command: |
              MAKE=bmake bmake roundtrip
 
-   fedora43_distcheck:
+   fedora45_distcheck:
      working_directory: ~/universal-ctags
      docker:
-       - image: docker.io/fedora:43
+       - image: docker.io/fedora:45
      steps:
        - run:
            name: Install Git, Gdb and Procps-NG
@@ -318,10 +318,10 @@ jobs:
              # make check roundtrip
              make units CATEGORIES=parser-varlink
 
-   fedora43_cross_aarch64:
+   fedora45_cross_aarch64:
      working_directory: ~/universal-ctags
      docker:
-       - image: docker.io/library/fedora:43
+       - image: docker.io/library/fedora:45
      steps:
        - run:
            name: Install tools
@@ -330,7 +330,7 @@ jobs:
        - run:
            name: Prepare repo file for install cross compiler
            command: |
-             curl -o /etc/yum.repos.d/lantw44-aarch64-linux-gnu-toolchain-fedora-43.repo https://copr.fedorainfracloud.org/coprs/lantw44/aarch64-linux-gnu-toolchain/repo/fedora-43/lantw44-aarch64-linux-gnu-toolchain-fedora-43.repo
+             curl -o /etc/yum.repos.d/lantw44-aarch64-linux-gnu-toolchain-fedora-45.repo https://copr.fedorainfracloud.org/coprs/lantw44/aarch64-linux-gnu-toolchain/repo/fedora-45/lantw44-aarch64-linux-gnu-toolchain-fedora-45.repo
        - run:
            name: Install the cross compiler for aarch64
            command: |
@@ -365,12 +365,12 @@ workflows:
     jobs:
       - ubuntu20_32bit
       - fedora30_bmake
-      - fedora43_distcheck
+      - fedora45_distcheck
       - stream10
       - stream9
-      - fedora43_gmake
-      - fedora43_asan_ubsan
-      - fedora43_cross_aarch64
+      - fedora45_gmake
+      - fedora45_asan_ubsan
+      - fedora45_cross_aarch64
       - ubuntu20_mingw
       - fedora30_bmake_roundtrip
-      - fedora43_gmake_roundtrip
+      - fedora45_gmake_roundtrip
