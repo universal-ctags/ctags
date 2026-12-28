@@ -514,6 +514,7 @@ static langType getPatternLanguageAndSpec (const char *const baseName,
 {
 	langType result = LANG_IGNORE;
 	unsigned int i;
+	const char *extension;
 
 	if (start_index == LANG_AUTO)
 			start_index = 0;
@@ -522,7 +523,12 @@ static langType getPatternLanguageAndSpec (const char *const baseName,
 
 	*spec = NULL;
 
-	if (fullName == NULL)
+	/* After a match, the caller resumes at the next language. We
+	 * already checked every remaining language for higher-priority
+	 * mappings before finding that match. */
+	if (*specType == SPEC_EXTENSION)
+		goto extensions;
+	if (fullName == NULL || *specType == SPEC_PATTERN)
 		goto classical_methods;
 
 	for (i = start_index  ;  i < LanguageCount  &&  result == LANG_IGNORE  ;  ++i)
@@ -562,6 +568,8 @@ static langType getPatternLanguageAndSpec (const char *const baseName,
 		}
 	}
 
+ extensions:
+	extension = fileExtension (baseName);
 	for (i = start_index  ;  i < LanguageCount  &&  result == LANG_IGNORE  ;  ++i)
 	{
 		if (! isLanguageEnabled (i))
@@ -571,8 +579,7 @@ static langType getPatternLanguageAndSpec (const char *const baseName,
 		stringList* const exts = parser->currentExtensions;
 		vString* tmp;
 
-		if (exts != NULL && (tmp = stringListExtensionFinds (exts,
-									 fileExtension (baseName))))
+		if (exts != NULL && (tmp = stringListExtensionFinds (exts, extension)))
 		{
 			result = i;
 			*spec = vStringValue(tmp);
@@ -588,7 +595,7 @@ extern langType getLanguageForFilename (const char *const filename, langType sta
 {
 	const char *const tmp_filename = baseFilename (filename);
 	char *tmp_spec;
-	enum specType tmp_specType;
+	enum specType tmp_specType = SPEC_NONE;
 
 	return getPatternLanguageAndSpec (tmp_filename, filename, startFrom,
 									  (const char **const)&tmp_spec,

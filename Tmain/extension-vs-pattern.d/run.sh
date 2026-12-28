@@ -13,6 +13,17 @@ ${CTAGS} --quiet --options=NONE			\
 	 --print-language			\
 	 --langdef=AAA --map-AAA=.xxx      	\
 	 --langdef=BBB --map-BBB='(input.xxx)'	\
+	 input.xxx &&
+${CTAGS} --quiet --options=NONE			\
+	 --print-language			\
+	 --langdef=BBB --map-BBB=.xxx		\
+	 --langdef=AAA --map-AAA=.xxx		\
+	 input.xxx &&
+${CTAGS} --quiet --options=NONE			\
+	 --print-language			\
+	 --langdef=CCC --map-CCC='(input.xxx)'	\
+	 --langdef=BBB --map-BBB='(input.*)'	\
+	 --langdef=AAA --map-AAA=.xxx		\
 	 input.xxx
 
 exit $?
