@@ -1,0 +1,7 @@
+match	input.rs	/^pub fn r#match(needle: &str) -> bool {$/;"	f
+Token	input.rs	/^pub struct Token {$/;"	s
+type	input.rs	/^    r#type: u8,$/;"	m	struct:Token
+raw	input.rs	/^    raw: u8,$/;"	m	struct:Token
+try	input.rs	/^mod r#try {$/;"	n
+inner	input.rs	/^    pub fn inner() {}$/;"	f	module:try
+last	input.rs	/^fn last() {}$/;"	f
