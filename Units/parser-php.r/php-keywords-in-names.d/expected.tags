@@ -1,0 +1,10 @@
+App\\Themes\\Default\\Concerns	input.php	/^namespace App\\Themes\\Default\\Concerns;$/;"	n
+Default	input.php	/^use App\\Output\\Default;$/;"	a	namespace:App\\Themes\\Default\\Concerns	typeref:unknown:App\\Output\\Default
+Printer	input.php	/^use App\\Output\\Default\\Printer;$/;"	a	namespace:App\\Themes\\Default\\Concerns	typeref:unknown:App\\Output\\Default\\Printer
+Line	input.php	/^use App\\Output\\Default\\{Line, Block as DefaultBlock};$/;"	a	namespace:App\\Themes\\Default\\Concerns	typeref:unknown:App\\Output\\Default\\Line
+DefaultBlock	input.php	/^use App\\Output\\Default\\{Line, Block as DefaultBlock};$/;"	a	namespace:App\\Themes\\Default\\Concerns	typeref:unknown:App\\Output\\Default\\Block
+dump	input.php	/^use function App\\Output\\Default\\dump;$/;"	a	namespace:App\\Themes\\Default\\Concerns	typeref:function:App\\Output\\Default\\dump
+Theme	input.php	/^class Theme extends \\App\\Output\\Default\\Base implements \\App\\Interface\\Colors, Named$/;"	c	namespace:App\\Themes\\Default\\Concerns	inherits:\\App\\Output\\Default\\Base,\\App\\Interface\\Colors,Named
+printer	input.php	/^    public function printer(): \\App\\Output\\Default\\Printer$/;"	f	class:App\\Themes\\Default\\Concerns\\Theme	typeref:unknown:\\App\\Output\\Default\\Printer
+local	input.php	/^        $local = new Printer;$/;"	l	function:App\\Themes\\Default\\Concerns\\Theme::printer
+last	input.php	/^function last() {}$/;"	f	namespace:App\\Themes\\Default\\Concerns

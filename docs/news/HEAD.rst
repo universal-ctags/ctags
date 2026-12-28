@@ -149,6 +149,10 @@ TypeScript:
 
 PHP:
 
+    * Fix a bug where a qualified name was cut at a reserved word, as in
+      ``namespace App\Output\Default;`` or ``use App\Interface\Color;``.
+      Such aliases were missing from the tags file, and names in such a
+      namespace got the wrong scope.
     * Fix a bug where an attribute, as in ``#[Route('/x')]`` or
       ``function f(#[Target('x')] ?Foo $f = null)``, was read as a
       comment.  The rest of the line was dropped, so definitions after an

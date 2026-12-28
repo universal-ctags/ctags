@@ -1245,8 +1245,14 @@ getNextChar:
 static void readQualifiedName (tokenInfo *const token, vString *name,
                                tokenInfo *const lastToken)
 {
-	while (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_BACKSLASH)
+	tokenType last = TOKEN_UNDEFINED;
+
+	while (token->type == TOKEN_BACKSLASH ||
+		   token->type == TOKEN_IDENTIFIER ||
+		   /* keywords are fine after a backslash, as in Foo\Default\Bar */
+		   (token->type == TOKEN_KEYWORD && last == TOKEN_BACKSLASH))
 	{
+		last = token->type;
 		if (name)
 		{
 			if (token->type == TOKEN_BACKSLASH)
@@ -1739,7 +1745,8 @@ static bool parseUse (tokenInfo *const token)
 			readToken (token);
 		}
 
-		if (nameToken->type == TOKEN_IDENTIFIER && PhpKinds[K_ALIAS].enabled)
+		if ((nameToken->type == TOKEN_IDENTIFIER || nameToken->type == TOKEN_KEYWORD) &&
+			PhpKinds[K_ALIAS].enabled)
 		{
 			tagEntryInfo entry;
 
@@ -1838,7 +1845,7 @@ static bool parseNamespace (tokenInfo *const token)
 	do
 	{
 		readToken (token);
-		if (token->type == TOKEN_IDENTIFIER)
+		if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		{
 			if (vStringLength (CurrentNamesapce) > 0)
 			{
