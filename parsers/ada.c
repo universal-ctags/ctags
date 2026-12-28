@@ -1471,7 +1471,8 @@ static adaTokenInfo *adaParseVariables (adaTokenInfo *parent, adaKind kind)
 			/* allocate space and store this into our buffer */
 			bufLen += lineLen;
 			buf = xRealloc (buf, bufLen + 1, char);
-			memcpy ((void *) &buf[bufPos], (void *) line, lineLen);
+			if (lineLen > 0)
+				memcpy ((void *) &buf[bufPos], (void *) line, lineLen);
 			buf[bufLen] = '\0';
 		}
 	}
