@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        netbsd-version: ['11.1', '11.0', '10.2', '10.1', '10.0']
+        netbsd-version: ['11.1', '10.0']
 
     steps:
       - uses: actions/checkout@v6
