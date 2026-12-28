@@ -501,7 +501,7 @@ static const keywordDesc KeywordTable [] = {
 /*
 *   FUNCTION PROTOTYPES
 */
-static void createTags (const unsigned int nestLevel, statementInfo *const parent);
+static bool createTags (const unsigned int nestLevel, statementInfo *const parent);
 static void parseAtMarkStyleAnnotation (statementInfo *const st);
 
 /*
@@ -2844,7 +2844,9 @@ static void checkStatementEnd (statementInfo *const st, int corkIndex)
 	}
 }
 
-static void nest (statementInfo *const st, const unsigned int nestLevel)
+/*  Returns false if the stack usage is over the limit.
+ */
+static bool nest (statementInfo *const st, const unsigned int nestLevel)
 {
 	switch (st->declaration)
 	{
@@ -2862,7 +2864,8 @@ static void nest (statementInfo *const st, const unsigned int nestLevel)
 		case DECL_STRUCT:
 		case DECL_UNION:
 		case DECL_ANNOTATION:
-			createTags (nestLevel, st);
+			if (!createTags (nestLevel, st))
+				return false;
 			break;
 
 		case DECL_FUNCTION:
@@ -2870,13 +2873,17 @@ static void nest (statementInfo *const st, const unsigned int nestLevel)
 			/* fall through */
 		default:
 			if (includeTag (TAG_LOCAL, false) || includeTag (TAG_LABEL, false))
-				createTags (nestLevel, st);
+			{
+				if (!createTags (nestLevel, st))
+					return false;
+			}
 			else
 				skipToMatch ("{}");
 			break;
 	}
 	advanceToken (st);
 	setToken (st, TOKEN_BRACE_CLOSE);
+	return true;
 }
 
 static int tagCheck (statementInfo *const st)
@@ -3010,11 +3017,14 @@ static int tagCheck (statementInfo *const st)
 }
 
 /*  Parses the current file and decides whether to write out and tags that
- *  are discovered.
+ *  are discovered. Returns false if the stack usage is over the limit.
  */
-static void createTags (const unsigned int nestLevel,
+static bool createTags (const unsigned int nestLevel,
 						statementInfo *const parent)
 {
+	if (!stackGuardCheck (NULL))
+		return false;
+
 	statementInfo *const st = newStatement (parent);
 
 	DebugStatement ( if (nestLevel > 0) debugParseNest (true, nestLevel); )
@@ -3043,13 +3053,24 @@ static void createTags (const unsigned int nestLevel,
 		else
 		{
 			int corkIndex = tagCheck (st);
-			if (isType (token, TOKEN_BRACE_OPEN))
-				nest (st, nestLevel + 1);
+			if (isType (token, TOKEN_BRACE_OPEN)
+				&& !nest (st, nestLevel + 1))
+			{
+				deleteStatement ();
+				return false;
+			}
 			checkStatementEnd (st, corkIndex);
 		}
 	}
 	deleteStatement ();
 	DebugStatement ( if (nestLevel > 0) debugParseNest (false, nestLevel - 1); )
+	return true;
+}
+
+static void discardInput (void *data CTAGS_ATTR_UNUSED)
+{
+	/* Skip lexing while the stack usage is already over the limit. */
+	cppDrainInput ();
 }
 
 static rescanReason findCTags (const unsigned int passCount)
@@ -3124,6 +3145,8 @@ extern parserDefinition* DParser (void)
 	def->kindCount  = ARRAY_SIZE (DKinds);
 	def->extensions = extensions;
 	def->parser2    = findCTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initializeDParser;
 	// end: field is not tested.
 
@@ -3142,6 +3165,8 @@ extern parserDefinition* CsharpParser (void)
 	def->extensions = extensions;
 	def->aliases    = aliases;
 	def->parser2    = findCTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initializeCsharpParser;
 	// end: field is not tested.
 
@@ -3158,6 +3183,8 @@ extern parserDefinition* JavaParser (void)
 	def->kindCount  = ARRAY_SIZE (JavaKinds);
 	def->extensions = extensions;
 	def->parser2    = findCTags;
+	def->stackGuard = STACK_GUARD_IN_USE;
+	def->discardInput = discardInput;
 	def->initialize = initializeJavaParser;
 	def->useCork    = CORK_QUEUE;
 	def->versionCurrent = 1;

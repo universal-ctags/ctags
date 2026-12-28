@@ -150,6 +150,8 @@ extern void cppUngetc (const int c);
 extern int cppUngetBufferSize(void);
 extern void cppUngetString(const char * string,int len);
 extern int cppGetc (void);
+/* Discard the rest of the input without handling directives or macros. */
+extern void cppDrainInput (void);
 extern const vString * cppGetLastCharOrStringContents (void);
 
 /*
