@@ -149,6 +149,15 @@ TypeScript:
 
 PHP:
 
+    * Support union, intersection and DNF types, and the return types
+      ``static`` and ``callable``.  The body of a function with such a return
+      type was read as a part of the class, so its local variables were tagged
+      as properties.  The types are recorded in the ``typeref`` and
+      ``signature`` fields as they are written: ``int|string``, ``?Foo``,
+      ``(Foo&Bar)|null``.
+    * Fill the ``typeref`` field of properties that have a default value, and
+      fix it for qualified and ``readonly`` ones.  ``readonly Foo\Bar $x`` had
+      ``typeref:unknown:readonlyFooBar``.
     * Fix a bug where a qualified name was cut at a reserved word, as in
       ``namespace App\Output\Default;`` or ``use App\Interface\Color;``.
       Such aliases were missing from the tags file, and names in such a
