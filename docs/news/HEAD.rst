@@ -161,6 +161,10 @@ Meson:
 Python:
 
     * Support type statements.
+    * Support type parameters in class and function definitions
+      (``class C[T](Base)`` and ``def f[T](x: T) -> T``).  The
+      ``inherits``, ``signature``, and ``typeref`` fields, and the tags
+      for the parameters were missing.
     * Treat Cython-specific keywords (``cdef``, ``cimport``, ``cpdef``,
       ``extern``, and ``inline``) as soft keywords so that ordinary Python
       symbols with those names are extracted as tags.
