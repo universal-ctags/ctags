@@ -1,0 +1,6 @@
+.card:not(.wide, .tall) > .title { color: red }
+:is(h1, h2,
+    h3) .anchor, #menu:has(> .open) { color: red }
+a:not(#home) { color: red }
+.md\:w-1\/2, .w-1\.5 { width: 50% }
+.last { color: red }
