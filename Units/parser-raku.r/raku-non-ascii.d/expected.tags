@@ -1,0 +1,2 @@
+C	input.raku	/^class C {$/;"	c
+caf	input.raku	/^sub café {}$/;"	s
