@@ -1,0 +1,10 @@
+objdir	input.mak	/^objdir ::= build$/;"	m
+srcs	input.mak	/^srcs::=$(wildcard *.c)$/;"	m
+banner	input.mak	/^banner :::= $(objdir)\/banner$/;"	m
+escaped	input.mak	/^escaped:::=100$\$$/;"	m
+debug	input.mak	/^debug: CFLAGS ::= -g$/;"	t	end:10
+CFLAGS	input.mak	/^debug: CFLAGS ::= -g$/;"	m
+debug	input.mak	/^debug: prog$/;"	t	end:13
+clean	input.mak	/^clean::$/;"	t	end:16
+clean	input.mak	/^clean:: extra$/;"	t	end:19
+after	input.mak	/^after = 1$/;"	m
