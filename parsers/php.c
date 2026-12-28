@@ -1839,12 +1839,23 @@ static bool parseNamespace (tokenInfo *const token)
 {
 	tokenInfo *nsToken = newToken ();
 
-	vStringClear (CurrentNamesapce);
 	copyToken (nsToken, token, false);
+	readToken (token);
 
-	do
+	/* not a declaration, but a relative name or the name of an argument:
+	 * 	namespace\foo ();
+	 * 	foo (namespace: $bar); */
+	if (token->type == TOKEN_BACKSLASH || token->type == TOKEN_COLON)
 	{
-		readToken (token);
+		deleteToken (nsToken);
+		return false;
+	}
+
+	vStringClear (CurrentNamesapce);
+	while (token->type != TOKEN_EOF &&
+		   token->type != TOKEN_SEMICOLON &&
+		   token->type != TOKEN_OPEN_CURLY)
+	{
 		if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		{
 			if (vStringLength (CurrentNamesapce) > 0)
@@ -1857,10 +1868,8 @@ static bool parseNamespace (tokenInfo *const token)
 			}
 			vStringCat (CurrentNamesapce, token->string);
 		}
+		readToken (token);
 	}
-	while (token->type != TOKEN_EOF &&
-		   token->type != TOKEN_SEMICOLON &&
-		   token->type != TOKEN_OPEN_CURLY);
 
 	if (vStringLength (CurrentNamesapce) > 0)
 		makeNamespacePhpTag (nsToken, CurrentNamesapce);

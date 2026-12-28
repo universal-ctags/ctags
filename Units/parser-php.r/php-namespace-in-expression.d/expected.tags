@@ -1,0 +1,6 @@
+App\\Cache	input.php	/^namespace App\\Cache;$/;"	n
+pool	input.php	/^function pool(string $namespace): Pool$/;"	f	namespace:App\\Cache	typeref:unknown:Pool
+Pool	input.php	/^class Pool$/;"	c	namespace:App\\Cache
+__construct	input.php	/^    public function __construct(string $namespace, int $size)$/;"	f	class:App\\Cache\\Pool
+create	input.php	/^    public static function create(): self$/;"	f	class:App\\Cache\\Pool	typeref:class:Pool
+check	input.php	/^function check() {}$/;"	f	namespace:App\\Cache

@@ -153,6 +153,9 @@ PHP:
       ``namespace App\Output\Default;`` or ``use App\Interface\Color;``.
       Such aliases were missing from the tags file, and names in such a
       namespace got the wrong scope.
+    * Fix a bug where ``namespace`` in an expression, as in
+      ``new Pool(namespace: $name)`` or ``namespace\check()``, was read as a
+      declaration.  The definitions after it got the wrong scope.
     * Fix a bug where an attribute, as in ``#[Route('/x')]`` or
       ``function f(#[Target('x')] ?Foo $f = null)``, was read as a
       comment.  The rest of the line was dropped, so definitions after an
