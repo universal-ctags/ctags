@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - uses: cross-platform-actions/action@v1.8.0
+      - uses: cross-platform-actions/action@v1.9.0
         with:
           operating_system: netbsd
           version: ${{ matrix.netbsd-version }}
