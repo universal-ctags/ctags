@@ -143,6 +143,32 @@ jobs:
              make units LANGUAGES="$TARGETS"
              make dist
 
+   fedora45_valgrind:
+     working_directory: ~/universal-ctags
+     docker:
+       - image: docker.io/fedora:45
+     steps:
+       - run:
+           name: Install Git and Gdb
+           command: |
+             dnf -y install git gdb
+       - checkout
+       - run:
+           name: Install tools, libraries, and Valgrind
+           command: |
+             dnf -y install awk gcc automake autoconf pkgconfig make libseccomp-devel libxml2-devel jansson-devel libyaml-devel pcre2-devel findutils diffutils valgrind
+       - run:
+           name: Build
+           command: |
+             cc --version
+             bash ./autogen.sh
+             ./configure --enable-debugging
+             make -j 2 CFLAGS='-g -O0'
+       - run:
+           name: Test
+           command: |
+             make units VG=1
+
    fedora45_gmake_roundtrip:
      working_directory: ~/universal-ctags
      docker:
@@ -440,6 +466,7 @@ workflows:
       - fedora45_gmake
       - fedora45_citre
       - fedora45_pegof
+      - fedora45_valgrind
       - fedora45_asan_ubsan
       - fedora45_cross_aarch64
       - ubuntu20_mingw
