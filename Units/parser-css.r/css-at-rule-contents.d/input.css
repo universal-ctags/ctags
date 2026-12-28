@@ -1,0 +1,18 @@
+@layer reset, base;
+@layer base {
+  .button { color: red }
+}
+@container sidebar (min-width: 400px) {
+  .card { color: red }
+}
+@scope (.article) to (.comments) {
+  #note { color: red }
+}
+@starting-style {
+  .dialog { opacity: 0 }
+}
+@keyframes fade {
+  from { opacity: 0 }
+}
+@font-face { font-family: Hidden }
+.last { color: red }

@@ -153,6 +153,20 @@ static cssKind classifySelector (const vString *const selector)
 	return K_SELECTOR;
 }
 
+/* Tells whether the block of an at-rule has rules for elements in it, unlike
+ * the one of @font-face or @keyframes */
+static bool hasStyleRules (const vString *const atRule)
+{
+	static const char *const names [] = {
+		"container", "layer", "media", "scope", "starting-style", "supports"
+	};
+
+	for (size_t i = 0; i < ARRAY_SIZE (names); i++)
+		if (strcmp (vStringValue (atRule), names [i]) == 0)
+			return true;
+	return false;
+}
+
 static void findCssTags (void)
 {
 	bool readNextToken = true;
@@ -171,8 +185,7 @@ static void findCssTags (void)
 		{ /* At-rules, from the "@" to the next block or semicolon */
 			bool useContents;
 			readToken (&token);
-			useContents = (strcmp (vStringValue (token.string), "media") == 0 ||
-						   strcmp (vStringValue (token.string), "supports") == 0);
+			useContents = hasStyleRules (token.string);
 			while (token.type != TOKEN_EOF &&
 				   token.type != ';' && token.type != '{')
 			{

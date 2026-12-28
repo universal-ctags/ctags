@@ -1,0 +1,5 @@
+.button	input.css	/^  .button { color: red }$/;"	c
+.card	input.css	/^  .card { color: red }$/;"	c
+#note	input.css	/^  #note { color: red }$/;"	i
+.dialog	input.css	/^  .dialog { opacity: 0 }$/;"	c
+.last	input.css	/^.last { color: red }$/;"	c
