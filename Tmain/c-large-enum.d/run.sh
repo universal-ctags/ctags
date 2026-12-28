@@ -1,7 +1,8 @@
 # Copyright: 2023 Masatake YAMATO
 # License: GPL-2
 
-input=/tmp/c-large-enum.d-input.c
+input=/tmp/c-large-enum.d-input-$$.c
+trap 'rm -f "$input"' EXIT
 CTAGS="$1 --quiet --options=NONE"
 
 i=0
