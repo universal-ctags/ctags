@@ -44,12 +44,17 @@
 #define K_ACCESSOR  RUBY_ACCESSOR_KIND
 #define K_ALIAS     RUBY_ALIAS_KIND
 #define K_LIBRARY   RUBY_LIBRARY_KIND
+#define K_HEREDOC   RUBY_HEREDOC_KIND
 
 typedef enum {
 	RUBY_LIBRARY_REQUIRED,
 	RUBY_LIBRARY_REQUIRED_REL,
 	RUBY_LIBRARY_LOADED,
 } rubyLibraryRole;
+
+typedef enum {
+	RUBY_HEREDOC_ENDMARKER,
+} rubyHeredocRole;
 
 /*
 *   DATA DEFINITIONS
@@ -59,6 +64,10 @@ static roleDefinition RubyLibraryRoles [] = {
 	{ true, "required",  "loaded by \"require\" method" },
 	{ true, "requiredRel", "loaded by \"require_relative\" method" },
 	{ true, "loaded", "loaded by \"load\" method" },
+};
+
+static roleDefinition RubyHeredocRoles [] = {
+	{ true, "endmarker", "end marker" },
 };
 
 static kindDefinition RubyKinds [] = {
@@ -71,6 +80,9 @@ static kindDefinition RubyKinds [] = {
 	{ true, 'a', "alias",    "aliases" },
 	{ true, 'L', "library",  "libraries",
 	  .referenceOnly = true, ATTACH_ROLES(RubyLibraryRoles) },
+	{ false, 'h', "heredoc", "marker for here document",
+	  .referenceOnly = false, ATTACH_ROLES(RubyHeredocRoles),
+	  .version = 1 },
 };
 
 typedef enum {
@@ -92,6 +104,7 @@ struct blockData {
 struct hereDoc {
 	vString *endMarker;
 	bool indentedEndMarker;	/* started with "<<-" or "<<~" */
+	int corkIndex;
 };
 
 static NestingLevels* nesting = NULL;
@@ -1164,6 +1177,7 @@ static struct hereDoc *hereDocNew (const char *endMarker, size_t endMarkerLen, b
 	hereDoc->endMarker = vStringNew ();
 	vStringNCopyS (hereDoc->endMarker, endMarker, endMarkerLen);
 	hereDoc->indentedEndMarker = indentedEndMarker;
+	hereDoc->corkIndex = makeSimpleTag (hereDoc->endMarker, K_HEREDOC);
 	return hereDoc;
 }
 
@@ -1281,7 +1295,11 @@ static bool isInHereDoc (ptrArray *hereDocs, const unsigned char *line)
 	if (hereDoc->indentedEndMarker)
 		skipWhitespace (&line);
 	if (strcmp ((const char *)line, vStringValue (hereDoc->endMarker)) == 0)
+	{
+		setTagEndLineToCorkEntry (hereDoc->corkIndex, getInputLineNumber ());
+		makeSimpleRefTag (hereDoc->endMarker, K_HEREDOC, RUBY_HEREDOC_ENDMARKER);
 		ptrArrayDeleteItem (hereDocs, 0);
+	}
 	return true;
 }
 
