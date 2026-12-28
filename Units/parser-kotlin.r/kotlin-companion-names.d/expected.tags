@@ -1,0 +1,11 @@
+First	input.kt	/^class First {$/;"	c	line:1
+Factory	input.kt	/^    companion object Factory {$/;"	o	line:2	class:First
+create	input.kt	/^        fun create() = First()$/;"	m	line:3	object:First.Factory
+Second	input.kt	/^class Second {$/;"	c	line:7
+Named	input.kt	/^        Named : Runnable {$/;"	o	line:9	class:Second
+limit	input.kt	/^        val limit = 1$/;"	C	line:10	object:Second.Named
+Third	input.kt	/^class Third {$/;"	c	line:14
+Companion	input.kt	/^    companion object {$/;"	o	line:15	class:Third
+shared	input.kt	/^        val shared = 1$/;"	C	line:16	object:Third.Companion
+Fourth	input.kt	/^class Fourth { companion object }$/;"	c	line:20
+Companion	input.kt	/^class Fourth { companion object }$/;"	o	line:20	class:Fourth
