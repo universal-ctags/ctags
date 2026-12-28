@@ -3544,6 +3544,12 @@ nextVar:
 			readTokenFull (token, true, NULL);
 		}
 
+		/* A statement can start with a parenthesized expression, as in
+		 * return ({prop: value}). Keep its opening parenthesis so the
+		 * object is parsed as an expression, not a block. */
+		else if (isType (token, TOKEN_OPEN_PAREN))
+			skipArgumentList (token, false);
+
 		/* Potentially the name of the function */
 		else if (isType (token, TOKEN_PERIOD))
 		{
@@ -3561,9 +3567,6 @@ nextVar:
 		}
 		else
 			readTokenFull (token, true, NULL);
-
-		if ( isType (token, TOKEN_OPEN_PAREN) )
-			skipArgumentList(token, false);
 
 		if ( isType (token, TOKEN_OPEN_SQUARE) )
 			skipArrayList(token, false);

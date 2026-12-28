@@ -103,6 +103,8 @@ JavaScript:
 
     * A new field "properties" was added to indicate that a field or
       member of a class is static.
+    * Tag properties in parenthesized object expressions at the start of
+      a statement, such as ``return ({prop: value})``.
     * Class member names prefixed with # are recognized as private.
     * Fix two bugs where the parser lost track of the end of a function body.
       One was a statement like ``var a = 1, b;`` or ``a = 1, b();``.  The
