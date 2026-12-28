@@ -132,6 +132,7 @@ RpmSpec                 p/patch           decl               on        0 declare
 Ruby                    L/library         loaded             on        0 loaded by "load" method
 Ruby                    L/library         required           on        0 loaded by "require" method
 Ruby                    L/library         requiredRel        on        0 loaded by "require_relative" method
+Ruby                    h/heredoc         endmarker          on        0 end marker
 SCSS                    M/module          used               on        1 used
 SELinuxTypeEnforcement  t/type            aliased            on        0 aliased
 SQL                     k/type            decl               off       1 declaration (shell in PostgreSQL)
@@ -301,6 +302,7 @@ RpmSpec                 p/patch           decl               on        0 declare
 Ruby                    L/library         loaded             on        0 loaded by "load" method
 Ruby                    L/library         required           on        0 loaded by "require" method
 Ruby                    L/library         requiredRel        on        0 loaded by "require_relative" method
+Ruby                    h/heredoc         endmarker          on        0 end marker
 SCSS                    M/module          used               on        1 used
 SELinuxTypeEnforcement  t/type            aliased            on        0 aliased
 SQL                     k/type            decl               off       1 declaration (shell in PostgreSQL)

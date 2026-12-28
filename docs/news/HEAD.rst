@@ -272,6 +272,8 @@ Ruby:
     * Skip the bodies of here documents (#454).
       Text like ``def`` or ``class`` in a here document was tagged, and
       ``end`` or ``if`` in it broke the scopes of the tags after it.
+    * Add ``heredoc``/``h`` kind (disabled by default) with ``endmarker``
+      role and ``end`` field for extracting here-document markers.
 
 CPreProcessor/C/C++/CUDA:
 

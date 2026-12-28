@@ -31,6 +31,7 @@ typedef enum {
 	RUBY_ACCESSOR_KIND,
 	RUBY_ALIAS_KIND,
 	RUBY_LIBRARY_KIND,
+	RUBY_HEREDOC_KIND,
 } rubyKind;
 
 struct sRubySubparser {

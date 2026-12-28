@@ -1,18 +1,40 @@
-Indented	input.rb	/^class Indented$/;"	c	line:6	end:33
-squiggly	input.rb	/^  def squiggly$/;"	f	line:7	class:Indented	end:15
-dash	input.rb	/^  def dash$/;"	f	line:17	class:Indented	end:23
-plain	input.rb	/^  def plain(str)$/;"	f	line:25	class:Indented	end:32
-Quoted	input.rb	/^class Quoted$/;"	c	line:35	end:56
-single	input.rb	/^  def single$/;"	f	line:36	class:Quoted	end:40
-double	input.rb	/^  def double$/;"	f	line:42	class:Quoted	end:49
-back_quote	input.rb	/^  def back_quote$/;"	f	line:51	class:Quoted	end:55
-Multiple	input.rb	/^class Multiple$/;"	c	line:58	end:81
-two	input.rb	/^  def two$/;"	f	line:59	class:Multiple	end:67
-block	input.rb	/^  def block$/;"	f	line:69	class:Multiple	end:75
-empty	input.rb	/^  def self.empty$/;"	S	line:77	class:Multiple	end:80
-NotHereDoc	input.rb	/^class NotHereDoc$/;"	c	line:83	end:112
-singleton	input.rb	/^    def singleton$/;"	S	line:85	class:NotHereDoc	end:86
-shift	input.rb	/^  def shift(a, n)$/;"	f	line:89	class:NotHereDoc	end:96
-<<	input.rb	/^  def <<(n)$/;"	f	line:98	class:NotHereDoc	end:99
-text	input.rb	/^  def text$/;"	f	line:101	class:NotHereDoc	end:104
-last	input.rb	/^  def last$/;"	f	line:110	class:NotHereDoc	end:111
+RUBY	input.rb	/^M.module_eval <<-RUBY$/;"	h	line:2	roles:def	end:4
+RUBY	input.rb	/^RUBY$/;"	h	line:4	roles:endmarker	extras:reference
+Indented	input.rb	/^class Indented$/;"	c	line:6	roles:def	end:33
+squiggly	input.rb	/^  def squiggly$/;"	f	line:7	class:Indented	roles:def	end:15
+EOS	input.rb	/^    puts <<~EOS$/;"	h	line:8	roles:def	end:14
+EOS	input.rb	/^    EOS$/;"	h	line:14	roles:endmarker	extras:reference
+dash	input.rb	/^  def dash$/;"	f	line:17	class:Indented	roles:def	end:23
+EOS	input.rb	/^    puts <<-EOS$/;"	h	line:18	roles:def	end:22
+EOS	input.rb	/^      EOS$/;"	h	line:22	roles:endmarker	extras:reference
+plain	input.rb	/^  def plain(str)$/;"	f	line:25	class:Indented	roles:def	end:32
+EOS	input.rb	/^    str.sub("a", <<EOS)$/;"	h	line:26	roles:def	end:31
+EOS	input.rb	/^EOS$/;"	h	line:31	roles:endmarker	extras:reference
+Quoted	input.rb	/^class Quoted$/;"	c	line:35	roles:def	end:56
+single	input.rb	/^  def single$/;"	f	line:36	class:Quoted	roles:def	end:40
+end;	input.rb	/^    <<~'end;'$/;"	h	line:37	roles:def	end:39
+end;	input.rb	/^    end;$/;"	h	line:39	roles:endmarker	extras:reference
+double	input.rb	/^  def double$/;"	f	line:42	class:Quoted	roles:def	end:49
+END OF TEXT	input.rb	/^    <<~"END OF TEXT".lines.map do |l|$/;"	h	line:43	roles:def	end:46
+END OF TEXT	input.rb	/^      END OF TEXT$/;"	h	line:46	roles:endmarker	extras:reference
+back_quote	input.rb	/^  def back_quote$/;"	f	line:51	class:Quoted	roles:def	end:55
+SH	input.rb	/^    <<-`SH`$/;"	h	line:52	roles:def	end:54
+SH	input.rb	/^    SH$/;"	h	line:54	roles:endmarker	extras:reference
+Multiple	input.rb	/^class Multiple$/;"	c	line:58	roles:def	end:81
+two	input.rb	/^  def two$/;"	f	line:59	class:Multiple	roles:def	end:67
+A	input.rb	/^    [<<~A, <<-"B", "<<C"]$/;"	h	line:60	roles:def	end:63
+B	input.rb	/^    [<<~A, <<-"B", "<<C"]$/;"	h	line:60	roles:def	end:66
+A	input.rb	/^    A$/;"	h	line:63	roles:endmarker	extras:reference
+B	input.rb	/^    B$/;"	h	line:66	roles:endmarker	extras:reference
+block	input.rb	/^  def block$/;"	f	line:69	class:Multiple	roles:def	end:75
+A	input.rb	/^    call(:x, <<~A) do$/;"	h	line:70	roles:def	end:72
+A	input.rb	/^    A$/;"	h	line:72	roles:endmarker	extras:reference
+empty	input.rb	/^  def self.empty$/;"	S	line:77	class:Multiple	roles:def	end:80
+A	input.rb	/^    <<~A$/;"	h	line:78	roles:def	end:79
+A	input.rb	/^    A$/;"	h	line:79	roles:endmarker	extras:reference
+NotHereDoc	input.rb	/^class NotHereDoc$/;"	c	line:83	roles:def	end:112
+singleton	input.rb	/^    def singleton$/;"	S	line:85	class:NotHereDoc	roles:def	end:86
+shift	input.rb	/^  def shift(a, n)$/;"	f	line:89	class:NotHereDoc	roles:def	end:96
+<<	input.rb	/^  def <<(n)$/;"	f	line:98	class:NotHereDoc	roles:def	end:99
+text	input.rb	/^  def text$/;"	f	line:101	class:NotHereDoc	roles:def	end:104
+last	input.rb	/^  def last$/;"	f	line:110	class:NotHereDoc	roles:def	end:111

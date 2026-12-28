@@ -6,3 +6,4 @@ C  constants
 A  accessors
 a  aliases
 L  libraries
+h  marker for here document [off]

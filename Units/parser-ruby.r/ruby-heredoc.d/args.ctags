@@ -1,2 +1,4 @@
 --sort=no
---fields=+ne
+--fields=+nerE
+--extras=+r
+--kinds-Ruby=+h
