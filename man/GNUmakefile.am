@@ -82,7 +82,7 @@ doc_files  = $(addprefix $(DOCS_DIR)/,$(rst_files))
 if HAVE_RST2MAN
 man_MANS = $(man_pages)
 endif
-EXTRA_DIST = README $(addsuffix .rst.in,$(GEN_IN_MAN_FILES)) $(man_in_files)
+EXTRA_DIST = README $(filter-out tags.5.rst.in,$(addsuffix .rst.in,$(GEN_IN_MAN_FILES))) $(top_srcdir)/libreadtags/man/tags.5.rst.in $(man_in_files)
 CLEANFILES = $(man_pages) $(addsuffix .rst,$(GEN_IN_MAN_FILES)) $(html_pages) $(pdf_pages)
 MAINTAINERCLEANFILES =  $(man_in_files)
 
@@ -125,6 +125,13 @@ rm_verbose_0       = @echo RM "        $@";
 # generate man
 #
 # generate *.in to be distributed
+tags.5.in: $(top_srcdir)/libreadtags/man/tags.5.rst.in
+if HAVE_RST2MAN
+	$(rst2man_verbose)$(RST2MAN) $(RST2MAN_FLAGS) $< > $@
+else
+	$(error Cannot make $@: rst2man is not installed)
+endif
+
 %.in: %.rst.in
 if HAVE_RST2MAN
 	$(rst2man_verbose)$(RST2MAN) $(RST2MAN_FLAGS) $< > $@
@@ -138,6 +145,9 @@ endif
 #
 # generate HTML and PDF
 #
+tags.5.rst: $(top_srcdir)/libreadtags/man/tags.5.rst.in
+	$(sed_verbose)$(REPLACE_CONF_VARS) < $< > $@
+
 %.rst: %.rst.in
 	$(sed_verbose)$(REPLACE_CONF_VARS) < $< > $@
 

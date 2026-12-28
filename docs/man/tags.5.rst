@@ -126,6 +126,22 @@ This restricts the format to what Vi can handle.  The format is:
 2. The tags file is sorted on {tagname}.  This allows for a binary search in
    the file.
 
+   EXCEPTION: In Universal Ctags, when a tags file is sorted
+   (``!_TAG_FILE_SORTED`` is ``1`` or ``2``), lines are sorted on the raw
+   (escaped) byte sequence as written in the file, not on the unescaped
+   logical tag name:
+
+   * When ``!_TAG_FILE_SORTED`` is ``1`` (sorted), lines are ordered in
+     unsigned byte-wise C-locale order (equivalent to ``LC_ALL=C sort`` or
+     ``strcmp(3)``).
+   * When ``!_TAG_FILE_SORTED`` is ``2`` (foldcase), lines are ordered by
+     folding ASCII letters ``a``-``z`` to uppercase ``A``-``Z`` on the raw
+     byte sequence (equivalent to ``LC_ALL=C sort -f``).
+
+   Because binary search operates on this raw byte order, producers must emit
+   canonical escape sequences as specified below so that a reader can map an
+   unescaped search key to its position in the file.
+
 3. Duplicate tags are allowed, but which one is actually used is
    unpredictable (because of the binary search).
 
@@ -283,15 +299,21 @@ A tagfield has a name, a colon, and a value: "name:value".
   Warning: When a tagfield value holds an MS-DOS file name, the backslashes
   must be doubled!
 
-  EXCEPTION: Universal Ctags introduces more conversion rules.
+  EXCEPTION: Universal Ctags introduces more conversion rules and requires a
+  canonical representation for each escaped character:
 
   - When a value contains a ``\a``, this stands for a <BEL> (0x07).
   - When a value contains a ``\b``, this stands for a <BS> (0x08).
   - When a value contains a ``\v``, this stands for a <VT> (0x0b).
   - When a value contains a ``\f``, this stands for a <FF> (0x0c).
   - The characters in range 0x01 to 0x1F included, and 0x7F are
-    converted to ``\x`` prefixed hexadecimal number if the characters are
-    not handled in the above "value" rules.
+    converted to ``\x`` prefixed two-digit **uppercase** hexadecimal number
+    (``0``-``9``, ``A``-``F``, e.g., ``\x01``, ``\x1B``, ``\x7F``) if the
+    characters are not handled in the above short-form rules.
+  - The short forms (``\a``, ``\b``, ``\t``, ``\n``, ``\v``, ``\f``, ``\r``,
+    and ``\\``) must be used for those characters rather than ``\x``
+    hexadecimal notation. Characters outside the set requiring escaping must
+    be written literally without escaping.
 
   EXCEPTION: Universal Ctags allows all these escape sequences in {tagname}
   and {tagfile} also. However, about {tagfile}, a condition must be
@@ -300,8 +322,15 @@ A tagfield has a name, a colon, and a value: "name:value".
   - The leading space (0x20) and ``!`` (0x21) in {tagname} are converted
     to ``\x`` prefixed hexadecimal number (``\x20`` and ``\x21``) if the
     tag is not a pseudo-tag. As described later, a pseudo-tag starts with
-    ``!``. These rules are for distinguishing pseudo-tags and non pseudo-tags
-    (regular tags) when tags lines in a tag file are sorted.
+    ``!`` (specifically ``!_``). These rules guarantee that in a sorted
+    ``u-ctags`` tags file, every regular tag sorts strictly after all
+    pseudo-tags, allowing readers to separate pseudo-tags at the beginning
+    of the file from regular tags.
+
+  COMMENT: Readers such as libreadtags(3) may still accept non-canonical
+  escape sequences (such as lowercase ``\x1b`` or ``\x09`` for <Tab>) when
+  decoding lines sequentially, but binary search on a sorted tags file
+  assumes the canonical encoding above.
 
 Proposed tagfield names:
 
@@ -477,6 +506,15 @@ Tag lines providing information about the content of the tag file::
     !_TAG_FILE_FORMAT	{version-number}	/optional comment/
     !_TAG_FILE_SORTED	{0|1}			/0=unsorted, 1=sorted/
 
+EXCEPTION: Universal Ctags (and Exuberant Ctags) also define ``2`` for
+``!_TAG_FILE_SORTED``, meaning case-folded sorting (``0=unsorted, 1=sorted,
+2=foldcase``).
+
+COMMENT: Under Universal Ctags' escaping rules for ``u-ctags`` output,
+leading space (0x20) and ``!`` (0x21) in regular tag names are escaped as
+``\x20`` and ``\x21``, so regular tags never sort before ``!_`` pseudo-tags
+in a sorted tags file.
+
 The {version-number} used in the tag file format line reserves the value of
 "1" for tag files complying with the original UNIX vi/ctags format, and
 reserves the value "2" for tag files complying with this proposal. This value
@@ -550,6 +588,38 @@ away a tag entry which name includes a space or a tab
 character. ``TAG_OUTPUT_MODE`` pseudo-tag tells which format is
 used when ctags generating tags file.
 
+HISTORY
+-------
+
+1998
+	Exuberant Ctags draft proposal (version 0.06 DRAFT) defining format 1
+	and extended format 2 with ``!_`` pseudo-tags and ``\t``, ``\r``,
+	``\n``, ``\\`` escapes in extension field values.
+
+Universal Ctags (prior to libreadtags 0.7.0)
+	Imported ``FORMAT`` from Exuberant Ctags as :ref:`tags(5) <tags(5)>` and added
+	inline ``EXCEPTION`` and ``COMMENT`` notes documenting spaces in
+	``{tagname}`` and ``{tagfile}``, additional escapes (``\a``, ``\b``,
+	``\v``, ``\f``, ``\xHH``), leading space/``!`` escaping, digits in
+	field names, and ``--output-format=e-ctags``.
+
+libreadtags 0.7.0 (2026)
+	Began maintaining :ref:`tags(5) <tags(5)>` alongside **libreadtags**\(3) and
+	tightened the Universal Ctags ``EXCEPTION`` clauses for binary
+	search:
+
+	* Specified raw (escaped) byte-sequence sorting in unsigned C-locale
+	  order (``!_TAG_FILE_SORTED=1``) and ASCII uppercase-folded order
+	  (``!_TAG_FILE_SORTED=2``).
+	* Specified canonical escaping: mandatory short forms (``\a``,
+	  ``\b``, ``\t``, ``\n``, ``\v``, ``\f``, ``\r``, ``\\``) and
+	  two-digit uppercase hexadecimal ``\xHH`` for other bytes in
+	  ``0x01``-``0x1F`` and ``0x7F``, with other bytes written literally.
+	* Clarified that escaping leading space and ``!`` (``\x20`` and
+	  ``\x21``) in regular tag names ensures all regular tags sort
+	  strictly after ``!_`` pseudo-tags.
+	* Added cross-reference to **libreadtags**\(3).
+
 SEE ALSO
 --------
-:ref:`ctags(1) <ctags(1)>`, :ref:`ctags-client-tools(7) <ctags-client-tools(7)>`, :ref:`ctags-incompatibilities(7) <ctags-incompatibilities(7)>`, :ref:`readtags(1) <readtags(1)>`
+:ref:`ctags(1) <ctags(1)>`, :ref:`ctags-client-tools(7) <ctags-client-tools(7)>`, :ref:`ctags-incompatibilities(7) <ctags-incompatibilities(7)>`, libreadtags(3), :ref:`readtags(1) <readtags(1)>`
