@@ -1158,6 +1158,15 @@ static rubySubparser *notifyLine (const unsigned char **cp)
 	return NULL;
 }
 
+static struct hereDoc *hereDocNew (const char *endMarker, size_t endMarkerLen, bool indentedEndMarker)
+{
+	struct hereDoc *hereDoc = xMalloc (1, struct hereDoc);
+	hereDoc->endMarker = vStringNew ();
+	vStringNCopyS (hereDoc->endMarker, endMarker, endMarkerLen);
+	hereDoc->indentedEndMarker = indentedEndMarker;
+	return hereDoc;
+}
+
 static void hereDocDelete (struct hereDoc *hereDoc)
 {
 	vStringDelete (hereDoc->endMarker);
@@ -1203,11 +1212,7 @@ static struct hereDoc *readHereDocStarter (const unsigned char **cp)
 		*cp = p;
 	}
 
-	struct hereDoc *hereDoc = xMalloc (1, struct hereDoc);
-	hereDoc->endMarker = vStringNew ();
-	vStringNCopyS (hereDoc->endMarker, (const char *)id, p - id);
-	hereDoc->indentedEndMarker = indented;
-	return hereDoc;
+	return hereDocNew ((const char *)id, p - id, indented);
 }
 
 /* Find the here documents starting at the line. Their bodies are at the lines
