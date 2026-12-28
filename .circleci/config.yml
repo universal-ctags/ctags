@@ -8,6 +8,36 @@ jobs:
   #
   # We assume GNU Make is available.
   #
+   fedora43_asan_ubsan:
+     working_directory: ~/universal-ctags
+     docker:
+       - image: docker.io/fedora:43
+     steps:
+       - run:
+           name: Install Git, Gdb and Procps-NG
+           command: |
+             yum -y install git gdb procps-ng
+       - checkout
+       - run:
+           name: Install tools for building ctags with ASan and UBSan
+           command: |
+             dnf -y install awk gcc automake autoconf pkgconfig make libseccomp-devel libxml2-devel jansson-devel libyaml-devel pcre2-devel findutils diffutils sudo libasan libubsan
+       - run:
+           name: Build
+           command: |
+             bash ./autogen.sh
+             ./configure --enable-debugging --disable-seccomp \
+               CFLAGS="-g -O1 -fsanitize=address,undefined -fno-omit-frame-pointer" \
+               LDFLAGS="-fsanitize=address,undefined"
+             make -j 2
+       - run:
+           name: Test
+           environment:
+             ASAN_OPTIONS: "detect_leaks=0:halt_on_error=1"
+             UBSAN_OPTIONS: "print_stacktrace=1:halt_on_error=1"
+           command: |
+             make units tmain
+
    fedora43_gmake:
      working_directory: ~/universal-ctags
      docker:
@@ -339,6 +369,7 @@ workflows:
       - stream10
       - stream9
       - fedora43_gmake
+      - fedora43_asan_ubsan
       - fedora43_cross_aarch64
       - ubuntu20_mingw
       - fedora30_bmake_roundtrip
