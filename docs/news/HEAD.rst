@@ -304,6 +304,24 @@ Readtags
 
 * Update the bundled libreadtags to version 0.5.0.
 
+* Update the bundled libreadtags to commit ``d99e9057`` (post-0.6.0).
+  This brings the following behavior changes to ``readtags``:
+
+  * Fix binary search failures on long tag lines (> 512 bytes), long
+    final lines, and duplicate tags at offset 0 (libreadtags#59), and
+    bound empty-line scanning to O(E).
+  * Align binary search ordering with canonical escaping and raw-byte
+    sorting specified in :ref:`tags(5) <tags(5)>` (libreadtags#30,
+    libreadtags#70).  Non-canonically escaped entries (such as lowercase
+    ``\x1b`` or ``\x09``) in sorted tags files may not match under
+    binary search; pass ``-s0`` to force linear search.
+  * Make case-insensitive matching (``-i``) use locale-independent ASCII
+    case folding so non-ASCII bytes are not folded incorrectly under
+    non-C locales (e.g., ``en_US.iso885915``).
+  * **(Incompatible change)** The ``NAME`` action (``tagsFind()``) now
+    searches only regular tags and no longer matches pseudo-tags
+    (``!_...``).  Use ``-D`` or ``-P`` to access pseudo-tags.
+
 * Add ``list`` operator to the filter and sorter engines.
   The operator was available only in the formatter expression.
 
