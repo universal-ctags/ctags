@@ -1658,5 +1658,7 @@ extern parserDefinition* RubyParser (void)
 	def->fieldTable = RubyFields;
 	def->fieldCount = ARRAY_SIZE (RubyFields);
 	def->useCork    = CORK_QUEUE;
+	def->versionCurrent = 1;
+	def->versionAge     = 1;
 	return def;
 }
