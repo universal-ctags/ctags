@@ -1,5 +1,5 @@
 #
-# Derrived from .github/workflows/testing-msys2.yml of universal-ctags/ctags repo
+# Derived from .github/workflows/testing-on-msys2.yml of universal-ctags/ctags repo
 #
 name: run test cases on MSYS2
 
@@ -14,8 +14,9 @@ jobs:
     runs-on: windows-latest
 
     strategy:
+      fail-fast: false
       matrix:
-        msystem: [MSYS, MINGW32, MINGW64]
+        msystem: [MINGW32, MINGW64, CLANG64, UCRT64]
 
     defaults:
       run:
@@ -26,29 +27,16 @@ jobs:
       with:
         msystem: ${{ matrix.msystem }}
         update: true
-        install: git make automake1.16 autoconf libtool
-
-    - if:  matrix.msystem == 'MSYS'
-      run: pacman -S --noconfirm gcc
-
-    - if:  matrix.msystem == 'MINGW32'
-      run: pacman -S --noconfirm mingw-w64-i686-toolchain
-
-    - if:  matrix.msystem == 'MINGW64'
-      run: pacman -S --noconfirm mingw-w64-x86_64-toolchain
-
-    - run: ln -s /usr/bin/automake-1.16 /usr/bin/automake
-    - run: ln -s /usr/bin/aclocal-1.16  /usr/bin/aclocal
+        install: git make automake autoconf libtool
+        pacboy: toolchain:p
 
     - run: git config --global core.autocrlf input
       shell: bash
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v6
 
     - run: ./autogen.sh
     - run: ./configure --prefix=/usr
     - run: make V=1
-    - run: make check V=1
-    - run: cat tests/test-suite.log
-      if: failure()
+    - run: make check V=1 VERBOSE=1
     - run: for x in tests/*.log; do echo '#' $x; cat $x; done
       if: failure()

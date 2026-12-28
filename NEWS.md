@@ -1,3 +1,20 @@
+# Version 0.6.0
+
+- fix binary search failures on long tag lines (issue #59) and
+  related edge cases (long last line, duplicate tags at offset 0) by
+  replacing the `JUMP_BACK`-based backward scan with a byte-offset
+  `lower_bound` binary search.
+
+- update CircleCI and GitHub Actions configurations (upgrade CircleCI
+  config to 2.1, move to Fedora 45, fix masked `ctest` exit codes,
+  add an ASan/UBSan job, modernize MSYS2 workflow).
+
+- add `RELEASE.md` documenting the release procedure.
+
+- LT_VERSION 2:3:1
+
+	- no change in public interface
+
 # Version 0.5.0
 
 - improve performance; put inline keyword on hot spot functions.
