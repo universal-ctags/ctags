@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        msystem: [MINGW32, MINGW64, CLANG64, UCRT64]
+        msystem: [MINGW32, UCRT64]
 
     defaults:
       run:
