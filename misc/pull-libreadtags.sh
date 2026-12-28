@@ -1,6 +1,6 @@
 #!/bin/sh
 
-# Update to the latest packcc
+# Update to the latest libreadtags
 #
 # Copyright (C) 2020 Universal Ctags Team
 # License: GPL 2 or later
