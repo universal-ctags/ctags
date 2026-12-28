@@ -1,0 +1,6 @@
+$inherits: -> #f|<string>
+$roles: -> #f|<string>
+&inherits: -> #f|<string>
+&roles: -> #f|<string>
+a def,decl missing
+b missing Base,MixIn

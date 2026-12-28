@@ -113,7 +113,7 @@ static DSLProcBind pbinds [] = {
 	{ "&file",           alt_value_file,           NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> <boolean>; whether the scope is limited in the file or not." },
 	{ "&inherits",       alt_value_inherits,       NULL, DSL_PATTR_MEMORABLE, 0UL,
-	  .helpstr = "-> <list>" },
+	  .helpstr = "-> #f|<string>" },
 	{ "&implementation", alt_value_implementation, NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>" },
 	{ "&kind",           alt_value_kind,           NULL, DSL_PATTR_MEMORABLE, 0UL,
@@ -137,7 +137,7 @@ static DSLProcBind pbinds [] = {
 	{ "&typeref-name",   alt_value_typeref_name,   NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>"},
 	{ "&roles",          alt_value_roles,          NULL, DSL_PATTR_MEMORABLE, 0UL,
-	  .helpstr = "-> <list>" },
+	  .helpstr = "-> #f|<string>" },
 	{ "&xpath",         alt_value_xpath,           NULL, DSL_PATTR_MEMORABLE, 0UL,
 	  .helpstr = "-> #f|<string>"},
 };
