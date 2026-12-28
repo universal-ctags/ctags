@@ -74,6 +74,101 @@ jobs:
              cd docs
              make html
 
+   fedora45_citre:
+     working_directory: ~/universal-ctags
+     docker:
+       - image: docker.io/fedora:45
+     steps:
+       - run:
+           name: Install Git
+           command: |
+             dnf -y install git
+       - checkout
+       - run:
+           name: Install tools, libraries, and Emacs
+           command: |
+             dnf -y install awk gcc automake autoconf pkgconfig make libseccomp-devel libxml2-devel jansson-devel libyaml-devel pcre2-devel findutils diffutils emacs-nox
+       - run:
+           name: Build
+           command: |
+             bash ./autogen.sh
+             ./configure
+             make -j 2
+       - run:
+           name: Report features
+           command: |
+             ./ctags --list-features
+       - run:
+           name: Checkout Citre repo
+           command: |
+             git clone https://github.com/universal-ctags/citre.git citre
+       - run:
+           name: Run Citre unit tests for tags backend
+           command: |
+             READTAGS="$PWD/readtags" make -C citre test-tags
+
+   fedora45_pegof:
+     working_directory: ~/universal-ctags
+     docker:
+       - image: docker.io/fedora:45
+     steps:
+       - run:
+           name: Install Git and Gdb
+           command: |
+             dnf -y install git gdb
+       - checkout
+       - run:
+           name: Install tools and libraries
+           command: |
+             dnf -y install cmake gcc-c++ pkgconfig automake autoconf make libseccomp-devel libxml2-devel jansson-devel libyaml-devel pcre2-devel python3-docutils findutils diffutils
+       - run:
+           name: Checkout and build pegof
+           command: |
+             git clone --recursive https://github.com/dolik-rce/pegof.git pegof
+             cmake -S pegof -B pegof/build.d
+             cmake --build pegof/build.d
+             pegof/build.d/pegof --version
+       - run:
+           name: Build
+           command: |
+             bash ./autogen.sh
+             ./configure --enable-debugging --enable-iconv --with-pegof="$PWD/pegof/build.d/pegof"
+             make -j 2
+       - run:
+           name: Test
+           command: |
+             ./ctags --list-features | grep pegof
+             TARGETS="$(./ctags --list-languages=_packcc | while read LANG REST; do echo "$LANG"; done | tr '\n' ',')"
+             echo "Targets: $TARGETS"
+             make units LANGUAGES="$TARGETS"
+             make dist
+
+   fedora45_valgrind:
+     working_directory: ~/universal-ctags
+     docker:
+       - image: docker.io/fedora:45
+     steps:
+       - run:
+           name: Install Git and Gdb
+           command: |
+             dnf -y install git gdb
+       - checkout
+       - run:
+           name: Install tools, libraries, and Valgrind
+           command: |
+             dnf -y install awk gcc automake autoconf pkgconfig make libseccomp-devel libxml2-devel jansson-devel libyaml-devel pcre2-devel findutils diffutils valgrind
+       - run:
+           name: Build
+           command: |
+             cc --version
+             bash ./autogen.sh
+             ./configure --enable-debugging
+             make -j 2 CFLAGS='-g -O0'
+       - run:
+           name: Test
+           command: |
+             make units VG=1
+
    fedora45_gmake_roundtrip:
      working_directory: ~/universal-ctags
      docker:
@@ -369,6 +464,9 @@ workflows:
       - stream10
       - stream9
       - fedora45_gmake
+      - fedora45_citre
+      - fedora45_pegof
+      - fedora45_valgrind
       - fedora45_asan_ubsan
       - fedora45_cross_aarch64
       - ubuntu20_mingw
