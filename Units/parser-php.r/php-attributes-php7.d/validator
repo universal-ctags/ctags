@@ -1,0 +1,2 @@
+# Valid in PHP < 8.0 where "#[" starts a single-line comment.
+KNOWN-INVALIDATION

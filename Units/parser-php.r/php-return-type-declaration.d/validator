@@ -1,0 +1,2 @@
+# Valid in PHP 7.x; spaces inside qualified names ("\ A \ T") were removed in PHP 8.0.
+KNOWN-INVALIDATION

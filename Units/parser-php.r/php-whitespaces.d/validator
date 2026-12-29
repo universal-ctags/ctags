@@ -1,0 +1,2 @@
+# Intentionally tests control characters (e.g., 0x0B) as whitespace.
+KNOWN-INVALIDATION
