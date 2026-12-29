@@ -1,0 +1,318 @@
+TEST EARLYSOURCE            " $$         " /* $$         */ // $$
+TEST EARLYSOURCE            " $0         " /* $0         */ // $0
+TEST EARLYSOURCE            " $0s        " /* $0s        */ // $0s
+TEST EARLYSOURCE            " $0e        " /* $0e        */ // $0e
+TEST EARLYSOURCE            " $123       " /* $123       */ // $123
+TEST EARLYSOURCE            " $123s      " /* $123s      */ // $123s
+TEST EARLYSOURCE            " $123e      " /* $123e      */ // $123e
+TEST EARLYSOURCE foo1  " foo1  " /* foo1  */ // foo1
+TEST EARLYSOURCE FOO1  " FOO1  " /* FOO1  */ // FOO1
+TEST EARLYSOURCE ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+TEST EARLYSOURCE ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+TEST EARLYSOURCE                        " @@                     " /* @@                     */ // @@
+TEST EARLYSOURCE                        " @var                   " /* @var                   */ // @var
+TEST EARLYSOURCE                        " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+TEST EARLYSOURCE                        " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+TEST EARLYSOURCE                        " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+TEST EARLYSOURCE                        " @var.save()            " /* @var.save()            */ // @var.save()
+TEST EARLYSOURCE                        " @var.restore()         " /* @var.restore()         */ // @var.restore()
+TEST EARLYSOURCE                        " @baz                   " /* @baz                   */ // @baz
+TEST EARLYSOURCE                        " @baz.get_string()      " /* @baz.get_string()      */ // @baz.get_string()
+TEST EARLYSOURCE                        " @baz.set_string($0)    " /* @baz.set_string($0)    */ // @baz.set_string($0)
+TEST EARLYSOURCE                        " @baz.append_string($0) " /* @baz.append_string($0) */ // @baz.append_string($0)
+TEST EARLYSOURCE                        " @baz.save()            " /* @baz.save()            */ // @baz.save()
+TEST EARLYSOURCE                        " @baz.restore()         " /* @baz.restore()         */ // @baz.restore()
+TEST EARLYSOURCE @var                  " @var                  " /* @var                  */ // @var
+TEST EARLYSOURCE @var.get_string()     " @var.get_string()     " /* @var.get_string()     */ // @var.get_string()
+TEST EARLYSOURCE                        " @var.set_string($0)   " /* @var.set_string($0)   */ // @var.set_string($0)
+TEST EARLYSOURCE                        " @var.append_string($0)" /* @var.append_string($0)*/ // @var.append_string($0)
+TEST EARLYSOURCE @var.save()           " @var.save()           " /* @var.save()           */ // @var.save()
+TEST EARLYSOURCE @var.restore()        " @var.restore()        " /* @var.restore()        */ // @var.restore()
+TEST EARLYCOMMON            " $$         " /* $$         */ // $$
+TEST EARLYCOMMON            " $0         " /* $0         */ // $0
+TEST EARLYCOMMON            " $0s        " /* $0s        */ // $0s
+TEST EARLYCOMMON            " $0e        " /* $0e        */ // $0e
+TEST EARLYCOMMON            " $123       " /* $123       */ // $123
+TEST EARLYCOMMON            " $123s      " /* $123s      */ // $123s
+TEST EARLYCOMMON            " $123e      " /* $123e      */ // $123e
+TEST EARLYCOMMON foo1  " foo1  " /* foo1  */ // foo1
+TEST EARLYCOMMON FOO1  " FOO1  " /* FOO1  */ // FOO1
+TEST EARLYCOMMON ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+TEST EARLYCOMMON ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+TEST EARLYCOMMON                        " @@                     " /* @@                     */ // @@
+TEST EARLYCOMMON                        " @var                   " /* @var                   */ // @var
+TEST EARLYCOMMON                        " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+TEST EARLYCOMMON                        " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+TEST EARLYCOMMON                        " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+TEST EARLYCOMMON                        " @var.save()            " /* @var.save()            */ // @var.save()
+TEST EARLYCOMMON                        " @var.restore()         " /* @var.restore()         */ // @var.restore()
+TEST EARLYCOMMON                        " @baz                   " /* @baz                   */ // @baz
+TEST EARLYCOMMON                        " @baz.get_string()      " /* @baz.get_string()      */ // @baz.get_string()
+TEST EARLYCOMMON                        " @baz.set_string($0)    " /* @baz.set_string($0)    */ // @baz.set_string($0)
+TEST EARLYCOMMON                        " @baz.append_string($0) " /* @baz.append_string($0) */ // @baz.append_string($0)
+TEST EARLYCOMMON                        " @baz.save()            " /* @baz.save()            */ // @baz.save()
+TEST EARLYCOMMON                        " @baz.restore()         " /* @baz.restore()         */ // @baz.restore()
+TEST EARLYCOMMON @var                  " @var                  " /* @var                  */ // @var
+TEST EARLYCOMMON @var.get_string()     " @var.get_string()     " /* @var.get_string()     */ // @var.get_string()
+TEST EARLYCOMMON                        " @var.set_string($0)   " /* @var.set_string($0)   */ // @var.set_string($0)
+TEST EARLYCOMMON                        " @var.append_string($0)" /* @var.append_string($0)*/ // @var.append_string($0)
+TEST EARLYCOMMON @var.save()           " @var.save()           " /* @var.save()           */ // @var.save()
+TEST EARLYCOMMON @var.restore()        " @var.restore()        " /* @var.restore()        */ // @var.restore()
+TEST SOURCE            " $$         " /* $$         */ // $$
+TEST SOURCE            " $0         " /* $0         */ // $0
+TEST SOURCE            " $0s        " /* $0s        */ // $0s
+TEST SOURCE            " $0e        " /* $0e        */ // $0e
+TEST SOURCE            " $123       " /* $123       */ // $123
+TEST SOURCE            " $123s      " /* $123s      */ // $123s
+TEST SOURCE            " $123e      " /* $123e      */ // $123e
+TEST SOURCE foo1  " foo1  " /* foo1  */ // foo1
+TEST SOURCE FOO1  " FOO1  " /* FOO1  */ // FOO1
+TEST SOURCE ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+TEST SOURCE ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+TEST SOURCE                        " @@                     " /* @@                     */ // @@
+TEST SOURCE                        " @var                   " /* @var                   */ // @var
+TEST SOURCE                        " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+TEST SOURCE                        " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+TEST SOURCE                        " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+TEST SOURCE                        " @var.save()            " /* @var.save()            */ // @var.save()
+TEST SOURCE                        " @var.restore()         " /* @var.restore()         */ // @var.restore()
+TEST SOURCE                        " @baz                   " /* @baz                   */ // @baz
+TEST SOURCE                        " @baz.get_string()      " /* @baz.get_string()      */ // @baz.get_string()
+TEST SOURCE                        " @baz.set_string($0)    " /* @baz.set_string($0)    */ // @baz.set_string($0)
+TEST SOURCE                        " @baz.append_string($0) " /* @baz.append_string($0) */ // @baz.append_string($0)
+TEST SOURCE                        " @baz.save()            " /* @baz.save()            */ // @baz.save()
+TEST SOURCE                        " @baz.restore()         " /* @baz.restore()         */ // @baz.restore()
+TEST SOURCE @var                  " @var                  " /* @var                  */ // @var
+TEST SOURCE @var.get_string()     " @var.get_string()     " /* @var.get_string()     */ // @var.get_string()
+TEST SOURCE                        " @var.set_string($0)   " /* @var.set_string($0)   */ // @var.set_string($0)
+TEST SOURCE                        " @var.append_string($0)" /* @var.append_string($0)*/ // @var.append_string($0)
+TEST SOURCE @var.save()           " @var.save()           " /* @var.save()           */ // @var.save()
+TEST SOURCE @var.restore()        " @var.restore()        " /* @var.restore()        */ // @var.restore()
+TEST COMMON            " $$         " /* $$         */ // $$
+TEST COMMON            " $0         " /* $0         */ // $0
+TEST COMMON            " $0s        " /* $0s        */ // $0s
+TEST COMMON            " $0e        " /* $0e        */ // $0e
+TEST COMMON            " $123       " /* $123       */ // $123
+TEST COMMON            " $123s      " /* $123s      */ // $123s
+TEST COMMON            " $123e      " /* $123e      */ // $123e
+TEST COMMON foo1  " foo1  " /* foo1  */ // foo1
+TEST COMMON FOO1  " FOO1  " /* FOO1  */ // FOO1
+TEST COMMON ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+TEST COMMON ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+TEST COMMON                        " @@                     " /* @@                     */ // @@
+TEST COMMON                        " @var                   " /* @var                   */ // @var
+TEST COMMON                        " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+TEST COMMON                        " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+TEST COMMON                        " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+TEST COMMON                        " @var.save()            " /* @var.save()            */ // @var.save()
+TEST COMMON                        " @var.restore()         " /* @var.restore()         */ // @var.restore()
+TEST COMMON                        " @baz                   " /* @baz                   */ // @baz
+TEST COMMON                        " @baz.get_string()      " /* @baz.get_string()      */ // @baz.get_string()
+TEST COMMON                        " @baz.set_string($0)    " /* @baz.set_string($0)    */ // @baz.set_string($0)
+TEST COMMON                        " @baz.append_string($0) " /* @baz.append_string($0) */ // @baz.append_string($0)
+TEST COMMON                        " @baz.save()            " /* @baz.save()            */ // @baz.save()
+TEST COMMON                        " @baz.restore()         " /* @baz.restore()         */ // @baz.restore()
+TEST COMMON @var                  " @var                  " /* @var                  */ // @var
+TEST COMMON @var.get_string()     " @var.get_string()     " /* @var.get_string()     */ // @var.get_string()
+TEST COMMON                        " @var.set_string($0)   " /* @var.set_string($0)   */ // @var.set_string($0)
+TEST COMMON                        " @var.append_string($0)" /* @var.append_string($0)*/ // @var.append_string($0)
+TEST COMMON @var.save()           " @var.save()           " /* @var.save()           */ // @var.save()
+TEST COMMON @var.restore()        " @var.restore()        " /* @var.restore()        */ // @var.restore()
+    TEST PROGPRED0            " $$.        " /* $$.        */ // $$.
+    TEST PROGPRED0            " $$$        " /* $$$        */ // $$$
+    TEST PROGPRED0            " $$0        " /* $$0        */ // $$0
+    TEST PROGPRED0 pcc_capture__0.        " $0.        " /* $0.        */ // $0.
+    TEST PROGPRED0            " $0$        " /* $0$        */ // $0$
+    TEST PROGPRED0            " $01        " /* $01        */ // $01
+    TEST PROGPRED0 pcc_capture__0s.       " $0s.       " /* $0s.       */ // $0s.
+    TEST PROGPRED0            " $0s$       " /* $0s$       */ // $0s$
+    TEST PROGPRED0            " $0s1       " /* $0s1       */ // $0s1
+    TEST PROGPRED0            " $01s       " /* $01s       */ // $01s
+    TEST PROGPRED0 pcc_capture__0e.       " $0e.       " /* $0e.       */ // $0e.
+    TEST PROGPRED0            " $0e$       " /* $0e$       */ // $0e$
+    TEST PROGPRED0            " $0e1       " /* $0e1       */ // $0e1
+    TEST PROGPRED0            " $01e       " /* $01e       */ // $01e
+    TEST PROGPRED0            " $1.        " /* $1.        */ // $1.
+    TEST PROGPRED0            " $1$        " /* $1$        */ // $1$
+    TEST PROGPRED0            " $1s.       " /* $1s.       */ // $1s.
+    TEST PROGPRED0            " $1s$       " /* $1s$       */ // $1s$
+    TEST PROGPRED0            " $1s1       " /* $1s1       */ // $1s1
+    TEST PROGPRED0            " $1e.       " /* $1e.       */ // $1e.
+    TEST PROGPRED0            " $1e$       " /* $1e$       */ // $1e$
+    TEST PROGPRED0            " $1e1       " /* $1e1       */ // $1e1
+    TEST PROGPRED0            " $2.        " /* $2.        */ // $2.
+    TEST PROGPRED0            " $2$        " /* $2$        */ // $2$
+    TEST PROGPRED0            " $2s.       " /* $2s.       */ // $2s.
+    TEST PROGPRED0            " $2s$       " /* $2s$       */ // $2s$
+    TEST PROGPRED0            " $2s1       " /* $2s1       */ // $2s1
+    TEST PROGPRED0            " $2e.       " /* $2e.       */ // $2e.
+    TEST PROGPRED0            " $2e$       " /* $2e$       */ // $2e$
+    TEST PROGPRED0            " $2e1       " /* $2e1       */ // $2e1
+    TEST PROGPRED0            " $123.      " /* $123.      */ // $123.
+    TEST PROGPRED0            " $123$      " /* $123$      */ // $123$
+    TEST PROGPRED0            " $123_      " /* $123_      */ // $123_
+    TEST PROGPRED0            " $123s.     " /* $123s.     */ // $123s.
+    TEST PROGPRED0            " $123s$     " /* $123s$     */ // $123s$
+    TEST PROGPRED0            " $123s_     " /* $123s_     */ // $123s_
+    TEST PROGPRED0            " $123e.     " /* $123e.     */ // $123e.
+    TEST PROGPRED0            " $123e$     " /* $123e$     */ // $123e$
+    TEST PROGPRED0            " $123e_     " /* $123e_     */ // $123e_
+    TEST PROGPRED0 foo1  " foo1  " /* foo1  */ // foo1
+    TEST PROGPRED0 FOO1  " FOO1  " /* FOO1  */ // FOO1
+    TEST PROGPRED0 ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+    TEST PROGPRED0 ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+    TEST PROGPRED0 pcc_progpred_out                      " @@                      " /* @@                      */ // @@
+    TEST PROGPRED0                         " @@@                     " /* @@@                     */ // @@@
+    TEST PROGPRED0                         " @@var                   " /* @@var                   */ // @@var
+    TEST PROGPRED0 pcc_marker_variable__integer(pcc_ctx, var)                    " @var                    " /* @var                    */ // @var
+    TEST PROGPRED0                         " @var.                   " /* @var.                   */ // @var.
+    TEST PROGPRED0                         " @var@                   " /* @var@                   */ // @var@
+    TEST PROGPRED0                         " @var1                   " /* @var1                   */ // @var1
+    TEST PROGPRED0 pcc_marker_variable__get_string(pcc_ctx, var)       " @var.get_string()       " /* @var.get_string()       */ // @var.get_string()
+    TEST PROGPRED0 pcc_marker_variable__set_string(pcc_ctx, var, pcc_capture__0)     " @var.set_string($0)     " /* @var.set_string($0)     */ // @var.set_string($0)
+    TEST PROGPRED0 pcc_marker_variable__append_string(pcc_ctx, var, pcc_capture__0)  " @var.append_string($0)  " /* @var.append_string($0)  */ // @var.append_string($0)
+    TEST PROGPRED0 pcc_marker_variable__save(pcc_ctx, var)             " @var.save()             " /* @var.save()             */ // @var.save()
+    TEST PROGPRED0 pcc_marker_variable__restore(pcc_ctx, var)          " @var.restore()          " /* @var.restore()          */ // @var.restore()
+    TEST PROGPRED0                         " @baz                    " /* @baz                    */ // @baz
+    TEST PROGPRED0                         " @baz.get_string()       " /* @baz.get_string()       */ // @baz.get_string()
+    TEST PROGPRED0                         " @baz.set_string($0)     " /* @baz.set_string($0)     */ // @baz.set_string($0)
+    TEST PROGPRED0                         " @baz.append_string($0)  " /* @baz.append_string($0)  */ // @baz.append_string($0)
+    TEST PROGPRED0                         " @baz.save()             " /* @baz.save()             */ // @baz.save()
+    TEST PROGPRED0                         " @baz.restore()          " /* @baz.restore()          */ // @baz.restore()
+    TEST PROGPRED0 @var                   " @var                   " /* @var                   */ // @var
+    TEST PROGPRED0 @var.get_string()      " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+    TEST PROGPRED0 @var.set_string(pcc_capture__0)    " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+    TEST PROGPRED0 @var.append_string(pcc_capture__0) " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+    TEST PROGPRED0 @var.save()            " @var.save()            " /* @var.save()            */ // @var.save()
+    TEST PROGPRED0 @var.restore()         " @var.restore()         " /* @var.restore()         */ // @var.restore()
+    TEST PROGPRED1       " $$    " /* $$    */
+    TEST PROGPRED2 pcc_capture__0    " $0    " /* $0    */
+    TEST PROGPRED3 pcc_capture__0s   " $0s   " /* $0s   */
+    TEST PROGPRED4 pcc_capture__0e   " $0e   " /* $0e   */
+    TEST PROGPRED5       " $123  " /* $123  */
+    TEST PROGPRED6       " $123s " /* $123s */
+    TEST PROGPRED7       " $123e " /* $123e */
+    TEST PROGPRED8 pcc_capture__0s:pcc_capture__0e=pcc_capture__0 " $0s:$0e=$0 " /* $0s:$0e=$0 */
+    TEST PROGPRED8            " $1s:$1e=$1 " /* $1s:$1e=$1 */
+    TEST PROGPRED8            " $2s:$2e=$2 " /* $2s:$2e=$2 */
+    TEST PROGPRED8            " $3s:$3e=$3 " /* $3s:$3e=$3 */
+    TEST PROGPRED8            " $4s:$4e=$4 " /* $4s:$4e=$4 */
+    TEST PROGPRED8            " $5s:$5e=$5 " /* $5s:$5e=$5 */
+    TEST PROGPRED8 pcc_capture__6s:pcc_capture__6e=pcc_capture__6 " $6s:$6e=$6 " /* $6s:$6e=$6 */
+    TEST PROGPRED8            " $7s:$7e=$7 " /* $7s:$7e=$7 */
+    TEST PROGPRED8 pcc_capture__8s:pcc_capture__8e=pcc_capture__8 " $8s:$8e=$8 " /* $8s:$8e=$8 */
+    TEST PROGPRED8            " $9s:$9e=$9 " /* $9s:$9e=$9 */
+    TEST ACTION0 pcc_action_out.        " $$.        " /* $$.        */ // $$.
+    TEST ACTION0            " $$$        " /* $$$        */ // $$$
+    TEST ACTION0            " $$0        " /* $$0        */ // $$0
+    TEST ACTION0 pcc_capture__0.        " $0.        " /* $0.        */ // $0.
+    TEST ACTION0            " $0$        " /* $0$        */ // $0$
+    TEST ACTION0            " $01        " /* $01        */ // $01
+    TEST ACTION0 pcc_capture__0s.       " $0s.       " /* $0s.       */ // $0s.
+    TEST ACTION0            " $0s$       " /* $0s$       */ // $0s$
+    TEST ACTION0            " $0s1       " /* $0s1       */ // $0s1
+    TEST ACTION0            " $01s       " /* $01s       */ // $01s
+    TEST ACTION0 pcc_capture__0e.       " $0e.       " /* $0e.       */ // $0e.
+    TEST ACTION0            " $0e$       " /* $0e$       */ // $0e$
+    TEST ACTION0            " $0e1       " /* $0e1       */ // $0e1
+    TEST ACTION0            " $01e       " /* $01e       */ // $01e
+    TEST ACTION0 pcc_capture__1.        " $1.        " /* $1.        */ // $1.
+    TEST ACTION0            " $1$        " /* $1$        */ // $1$
+    TEST ACTION0 pcc_capture__1s.       " $1s.       " /* $1s.       */ // $1s.
+    TEST ACTION0            " $1s$       " /* $1s$       */ // $1s$
+    TEST ACTION0            " $1s1       " /* $1s1       */ // $1s1
+    TEST ACTION0 pcc_capture__1e.       " $1e.       " /* $1e.       */ // $1e.
+    TEST ACTION0            " $1e$       " /* $1e$       */ // $1e$
+    TEST ACTION0            " $1e1       " /* $1e1       */ // $1e1
+    TEST ACTION0            " $2.        " /* $2.        */ // $2.
+    TEST ACTION0            " $2$        " /* $2$        */ // $2$
+    TEST ACTION0            " $2s.       " /* $2s.       */ // $2s.
+    TEST ACTION0            " $2s$       " /* $2s$       */ // $2s$
+    TEST ACTION0            " $2s1       " /* $2s1       */ // $2s1
+    TEST ACTION0            " $2e.       " /* $2e.       */ // $2e.
+    TEST ACTION0            " $2e$       " /* $2e$       */ // $2e$
+    TEST ACTION0            " $2e1       " /* $2e1       */ // $2e1
+    TEST ACTION0            " $123.      " /* $123.      */ // $123.
+    TEST ACTION0            " $123$      " /* $123$      */ // $123$
+    TEST ACTION0            " $123_      " /* $123_      */ // $123_
+    TEST ACTION0            " $123s.     " /* $123s.     */ // $123s.
+    TEST ACTION0            " $123s$     " /* $123s$     */ // $123s$
+    TEST ACTION0            " $123s_     " /* $123s_     */ // $123s_
+    TEST ACTION0            " $123e.     " /* $123e.     */ // $123e.
+    TEST ACTION0            " $123e$     " /* $123e$     */ // $123e$
+    TEST ACTION0            " $123e_     " /* $123e_     */ // $123e_
+    TEST ACTION0 foo1  " foo1  " /* foo1  */ // foo1
+    TEST ACTION0 FOO1  " FOO1  " /* FOO1  */ // FOO1
+    TEST ACTION0 ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+    TEST ACTION0 ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+    TEST ACTION0                         " @@                      " /* @@                      */ // @@
+    TEST ACTION0                         " @@@                     " /* @@@                     */ // @@@
+    TEST ACTION0                         " @@var                   " /* @@var                   */ // @@var
+    TEST ACTION0 pcc_marker_variable__integer_on_action(pcc_ctx, var)                    " @var                    " /* @var                    */ // @var
+    TEST ACTION0                         " @var.                   " /* @var.                   */ // @var.
+    TEST ACTION0                         " @var@                   " /* @var@                   */ // @var@
+    TEST ACTION0                         " @var1                   " /* @var1                   */ // @var1
+    TEST ACTION0 pcc_marker_variable__get_string_on_action(pcc_ctx, var)       " @var.get_string()       " /* @var.get_string()       */ // @var.get_string()
+    TEST ACTION0                         " @var.set_string($0)     " /* @var.set_string($0)     */ // @var.set_string($0)
+    TEST ACTION0                         " @var.append_string($0)  " /* @var.append_string($0)  */ // @var.append_string($0)
+    TEST ACTION0                         " @var.save()             " /* @var.save()             */ // @var.save()
+    TEST ACTION0                         " @var.restore()          " /* @var.restore()          */ // @var.restore()
+    TEST ACTION0                         " @baz                    " /* @baz                    */ // @baz
+    TEST ACTION0                         " @baz.get_string()       " /* @baz.get_string()       */ // @baz.get_string()
+    TEST ACTION0                         " @baz.set_string($0)     " /* @baz.set_string($0)     */ // @baz.set_string($0)
+    TEST ACTION0                         " @baz.append_string($0)  " /* @baz.append_string($0)  */ // @baz.append_string($0)
+    TEST ACTION0                         " @baz.save()             " /* @baz.save()             */ // @baz.save()
+    TEST ACTION0                         " @baz.restore()          " /* @baz.restore()          */ // @baz.restore()
+    TEST ACTION0 @var                   " @var                   " /* @var                   */ // @var
+    TEST ACTION0 @var.get_string()      " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+    TEST ACTION0 @var.set_string(pcc_capture__0)    " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+    TEST ACTION0 @var.append_string(pcc_capture__0) " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+    TEST ACTION0 @var.save()            " @var.save()            " /* @var.save()            */ // @var.save()
+    TEST ACTION0 @var.restore()         " @var.restore()         " /* @var.restore()         */ // @var.restore()
+    TEST ACTION1 pcc_action_out    " $$    " /* $$    */
+    TEST ACTION2 pcc_capture__0    " $0    " /* $0    */
+    TEST ACTION3 pcc_capture__0s   " $0s   " /* $0s   */
+    TEST ACTION4 pcc_capture__0e   " $0e   " /* $0e   */
+    TEST ACTION5       " $123  " /* $123  */
+    TEST ACTION6       " $123s " /* $123s */
+    TEST ACTION7       " $123e " /* $123e */
+    TEST ACTION8 pcc_capture__0s:pcc_capture__0e=pcc_capture__0 " $0s:$0e=$0 " /* $0s:$0e=$0 */
+    TEST ACTION8            " $1s:$1e=$1 " /* $1s:$1e=$1 */
+    TEST ACTION8            " $2s:$2e=$2 " /* $2s:$2e=$2 */
+    TEST ACTION8            " $3s:$3e=$3 " /* $3s:$3e=$3 */
+    TEST ACTION8            " $4s:$4e=$4 " /* $4s:$4e=$4 */
+    TEST ACTION8            " $5s:$5e=$5 " /* $5s:$5e=$5 */
+    TEST ACTION8 pcc_capture__6s:pcc_capture__6e=pcc_capture__6 " $6s:$6e=$6 " /* $6s:$6e=$6 */
+    TEST ACTION8            " $7s:$7e=$7 " /* $7s:$7e=$7 */
+    TEST ACTION8 pcc_capture__8s:pcc_capture__8e=pcc_capture__8 " $8s:$8e=$8 " /* $8s:$8e=$8 */
+    TEST ACTION8            " $9s:$9e=$9 " /* $9s:$9e=$9 */
+TEST FOOTER            " $$         " /* $$         */ // $$
+TEST FOOTER            " $0         " /* $0         */ // $0
+TEST FOOTER            " $0s        " /* $0s        */ // $0s
+TEST FOOTER            " $0e        " /* $0e        */ // $0e
+TEST FOOTER            " $123       " /* $123       */ // $123
+TEST FOOTER            " $123s      " /* $123s      */ // $123s
+TEST FOOTER            " $123e      " /* $123e      */ // $123e
+TEST FOOTER foo1  " foo1  " /* foo1  */ // foo1
+TEST FOOTER FOO1  " FOO1  " /* FOO1  */ // FOO1
+TEST FOOTER ${prefix} " ${prefix} " /* ${prefix} */ // ${prefix}
+TEST FOOTER ${PREFIX} " ${PREFIX} " /* ${PREFIX} */ // ${PREFIX}
+TEST FOOTER                        " @@                     " /* @@                     */ // @@
+TEST FOOTER                        " @var                   " /* @var                   */ // @var
+TEST FOOTER                        " @var.get_string()      " /* @var.get_string()      */ // @var.get_string()
+TEST FOOTER                        " @var.set_string($0)    " /* @var.set_string($0)    */ // @var.set_string($0)
+TEST FOOTER                        " @var.append_string($0) " /* @var.append_string($0) */ // @var.append_string($0)
+TEST FOOTER                        " @var.save()            " /* @var.save()            */ // @var.save()
+TEST FOOTER                        " @var.restore()         " /* @var.restore()         */ // @var.restore()
+TEST FOOTER                        " @baz                   " /* @baz                   */ // @baz
+TEST FOOTER                        " @baz.get_string()      " /* @baz.get_string()      */ // @baz.get_string()
+TEST FOOTER                        " @baz.set_string($0)    " /* @baz.set_string($0)    */ // @baz.set_string($0)
+TEST FOOTER                        " @baz.append_string($0) " /* @baz.append_string($0) */ // @baz.append_string($0)
+TEST FOOTER                        " @baz.save()            " /* @baz.save()            */ // @baz.save()
+TEST FOOTER                        " @baz.restore()         " /* @baz.restore()         */ // @baz.restore()
+TEST FOOTER @var                  " @var                  " /* @var                  */ // @var
+TEST FOOTER @var.get_string()     " @var.get_string()     " /* @var.get_string()     */ // @var.get_string()
+TEST FOOTER                        " @var.set_string($0)   " /* @var.set_string($0)   */ // @var.set_string($0)
+TEST FOOTER                        " @var.append_string($0)" /* @var.append_string($0)*/ // @var.append_string($0)
+TEST FOOTER @var.save()           " @var.save()           " /* @var.save()           */ // @var.save()
+TEST FOOTER @var.restore()        " @var.restore()        " /* @var.restore()        */ // @var.restore()
