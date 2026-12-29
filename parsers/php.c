@@ -80,6 +80,7 @@ enum {
 	KEYWORD_private,
 	KEYWORD_protected,
 	KEYWORD_public,
+	KEYWORD_readonly,
 	KEYWORD_require,
 	KEYWORD_require_once,
 	KEYWORD_return,
@@ -92,7 +93,8 @@ enum {
 	KEYWORD_var,
 	KEYWORD_while,
 	KEYWORD_xor,
-	KEYWORD_yield
+	KEYWORD_yield,
+	COUNT_KEYWORD
 };
 typedef int keywordId; /* to allow KEYWORD_NONE */
 
@@ -199,6 +201,7 @@ static const keywordTable PhpKeywordTable[] = {
 	{ "private",		KEYWORD_private			},
 	{ "protected",		KEYWORD_protected		},
 	{ "public",			KEYWORD_public			},
+	{ "readonly",		KEYWORD_readonly		},
 	{ "require",		KEYWORD_require			},
 	{ "require_once",	KEYWORD_require_once	},
 	{ "return",			KEYWORD_return			},
@@ -212,6 +215,13 @@ static const keywordTable PhpKeywordTable[] = {
 	{ "while",			KEYWORD_while			},
 	{ "xor",			KEYWORD_xor				},
 	{ "yield",			KEYWORD_yield			}
+};
+
+/* Soft (context-sensitive) keywords keep TOKEN_IDENTIFIER as token->type so
+ * existing identifier paths (e.g., pre-PHP 8.1 class names) keep working,
+ * while preserving their keyword ID in token->keyword for O(1) checks. */
+static const bool softKeywordTable [COUNT_KEYWORD] = {
+	[KEYWORD_readonly] = true,
 };
 
 
@@ -1206,7 +1216,8 @@ getNextChar:
 				else
 					token->keyword = KEYWORD_NONE;
 
-				if (token->keyword == KEYWORD_NONE)
+				if (token->keyword == KEYWORD_NONE
+					|| softKeywordTable [token->keyword])
 					token->type = TOKEN_IDENTIFIER;
 				else
 					token->type = TOKEN_KEYWORD;
