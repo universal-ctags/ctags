@@ -1,6 +1,6 @@
-# PackCC #
+# PackCC
 
-## Overview ##
+## Overview
 
 **PackCC** is a parser generator for C.
 Its main features are as follows:
@@ -41,97 +41,94 @@ This feature is irrelevant to common users, but helpful for PackCC developers to
 
 PackCC itself is under MIT license, but you can distribute your generated code under any license you like.
 
-## Installation ##
+## Installation
 
-You can obtain the executable `packcc` by compiling [`src/packcc.c`](src/packcc.c) using your favorite C compiler.
-For convenience, the build environments using GCC, Clang, and Microsoft Visual Studio are prepared under [`build`](build) directory.
+### Building Directly
 
-### Using GCC ###
+You can obtain the executable `packcc` by compiling [`src/packcc.c`](src/packcc.c) using your favorite C compiler. An example of the compile command is shown below.
 
-#### Other than MinGW ####
-
-`packcc` will be built in both directories `build/gcc/debug/bin` and `build/gcc/release/bin` using `gcc` by executing the following commands:
-
-```
-cd build/gcc
-make
-make check  # bats-core and uncrustify are required (see tests/README.md)
+```sh
+cc -o packcc src/packcc.c
 ```
 
-`packcc` in the directory `build/gcc/release/bin` is suitable for practical use.
+### Using CMake
 
-#### MinGW ####
+For your convenience, a build environment using [CMake](https://cmake.org/) is prepared. You can build and test `packcc` by the following commands.
 
-`packcc` will be built in both directories `build/mingw-gcc/debug/bin` and `build/mingw-gcc/release/bin` using `gcc` by executing the following commands:
-
-```
-cd build/mingw-gcc
-make
-make check  # bats-core and uncrustify are required (see tests/README.md)
-```
-
-`packcc` in the directory `build/mingw-gcc/release/bin` is suitable for practical use.
-
-### Using Clang ###
-
-#### Other than MinGW ####
-
-`packcc` will be built in both directories `build/clang/debug/bin` and `build/clang/release/bin` using `clang` by executing the following commands:
-
-```
-cd build/clang
-make
-make check  # bats-core and uncrustify are required (see tests/README.md)
+**Setup:**
+First, you have to execute the commands shown below.
+```sh
+mkdir build
+cd build
+cmake ..
 ```
 
-`packcc` in the directory `build/clang/release/bin` is suitable for practical use.
-
-#### MinGW ####
-
-`packcc` will be built in both directories `build/mingw-clang/debug/bin` and `build/mingw-clang/release/bin` using `clang` by executing the following commands:
-
+**Build:**
+You can build the executable `packcc` by the command shown below.
+```sh
+# Execute this in the directory `build`.
+cmake --build . --config Release
 ```
-cd build/mingw-clang
-make
-make check  # bats-core and uncrustify are required (see tests/README.md)
+If using a build system for a Unix-like OS, MinGW, or Cygwin, which is typically `make`, the executable `packcc` will be created in the current directory `build`. If using [Visual Studio](https://visualstudio.microsoft.com/) on Windows, it will be created in the directory `build\Release`.
+
+**Test:**
+Optionally, you can test `packcc` by the command shown below (Visual Studio is not supported). [Bats-core](https://github.com/bats-core/bats-core) and [Uncrustify](https://github.com/uncrustify/uncrustify) are required (see [`tests/README.md`](tests/README.md) for details).
+```sh
+# Execute this in the directory `build`.
+cmake --build . --config Release --target check
 ```
 
-`packcc` in the directory `build/mingw-clang/release/bin` is suitable for practical use.
-
-### Using Microsoft Visual Studio ###
-
-You have to install Microsoft Visual Studio 2019 in advance.
-After that, you can build `packcc.exe` by the following instructions:
-- Open the solution file `build\msvc\msvc.sln`,
-- Select a preferred solution configuration (*Debug* or *Release*) and a preferred solution platform (*x64* or *x86*),
-- Invoke the *Build Solution* menu item.
-
-`packcc.exe` will appear in `build\msvc\XXX\YYY` directory.
-Here, `XXX` is `x64` or `x86`, and `YYY` is `Debug` or `Release`.
-`packcc.exe` in the directory `build\msvc\XXX\Release` is suitable for practical use.
-
-## Usage ##
-
-### Command ###
-
-You must prepare a PEG source file (see the following section).
-Let the file name `example.peg` for example.
-
+**Install:**
+If you want to install `packcc` with the import files in your system, you can use the command shown below.
+```sh
+# Execute this in the directory `build`.
+cmake --install . --config Release
 ```
+For a Unix-like OS, MinGW, or Cygwin, they will be installed in the directory `/usr/local`. If using Visual Studio, they will be installed in the directory `C:\Program Files (x86)\packcc` by default. You can change the installation directory by using the option `--prefix`.
+```sh
+# Execute this in the directory `build`.
+cmake --install . --config Release --prefix /path/to/install/directory
+```
+Here, `/path/to/install/directory` denotes the installation directory.
+
+Note that you have to execute the installation command with the administrative permission, for example, by becoming 'root' or by using `sudo` command, unless your user account is the owner of the installation directory.
+
+## Usage
+
+### Command
+
+You must prepare a PEG source file in advance.
+For details of the PEG source syntax, see the section "Syntax".
+Here, let the file name `example.peg` for example.
+
+```sh
 packcc example.peg
 ```
 
 By running this, the parser source `example.h` and `example.c` are generated.
 
-If no PEG file name is specified, the PEG source is read from the standard input, and `-.h` and `-.c` are generated.
+If no PEG source file name is specified, the PEG source is read from the standard input, and `-.h` and `-.c` will be generated.
 
 The base name of the parser source files can be changed by `-o` option.
 
-```
+```sh
 packcc -o parser example.peg
 ```
 
 By running this, the parser source `parser.h` and `parser.c` are generated.
+This option can be specified only once.
+
+A directory to search for import files can be added by `-I` option (version 2.0.0 or later).
+This option can be specified as many times as needed.
+The firstly specified directory will be searched first, the secondly specified directory will be searched next, and so on.
+
+```sh
+packcc -I foo -I bar/baz example.peg
+```
+
+By running this, the directory `foo` is searched first, and the directory `bar/baz` is searched next.
+The directories specified by this option have higher priority than those specified in the environment variable `PCC_IMPORT_PATH` and the default directories.
+For more details of import, see the explanation of `%import` written in the section "Syntax".
 
 If you want to disable UTF-8 support, specify the command line option `-a` or `--ascii` (version 1.4.0 or later).
 
@@ -140,11 +137,11 @@ It is helpful to trace compilation errors of the generated source and header fil
 
 If you want to confirm the version of the `packcc` command, execute the below.
 
-```
+```sh
 packcc -v
 ```
 
-### Syntax ###
+### Syntax
 
 A grammar consists of a set of named rules.
 A rule definition can be split into multiple lines.
@@ -152,6 +149,9 @@ A rule definition can be split into multiple lines.
 **_rulename_ `<-` _pattern_**
 
 The _rulename_ is the name of the rule to define.
+The name must consist of alphabets (both uppercase and lowercase letters), digits, and underscores.
+It must start with an alphabet or an underscore.
+
 The _pattern_ is a text pattern that contains one or more of the following elements.
 
 **_rulename_**
@@ -161,7 +161,7 @@ The element stands for the entire pattern in the rule with the name given by _ru
 **_variable_`:`_rulename_**
 
 The element stands for the entire pattern in the rule with the name given by _rulename_.
-The _variable_ is an identifier associated with the semantic value returned from the rule by assigning to `$$` in its action.
+The _variable_ is an identifier of a _rule variable_ associated with the semantic value returned from the rule by assigning to `$$` in its action.
 The identifier can be referred to in subsequent actions as a variable.
 The example is shown below.
 
@@ -169,8 +169,8 @@ The example is shown below.
 term <- l:term _ '+' _ r:factor { $$ = l + r; }
 ```
 
-A variable identifier must consist of alphabets (both uppercase and lowercase letters), digits, and underscores.
-The first letter must be an alphabet.
+A rule variable identifier must consist of alphabets (both uppercase and lowercase letters), digits, and underscores.
+It must start with an alphabet, and must not start with `pcc_` or `PCC_`.
 The reserved keywords in C cannot be used.
 
 **_sequence1_ `/` _sequence2_ `/` ... `/` _sequenceN_**
@@ -222,7 +222,7 @@ A set of characters enclosed in square brackets matches any single character fro
 The ANSI C escape sequences are recognized within the characters.
 The UNICODE escape sequences (ex. `\u20AC`) are also recognized including surrogate pairs,
 if the command line option `-a` is not specified (version 1.4.0 or later).
-If the set begins with an up-arrow (`^`), the set is negated (the element matches any character not in the set).
+If the set begins with a caret (`^`), the set is negated (the element matches any character not in the set).
 Any pair of characters separated with a dash (`-`) represents the range of characters from the first to the second, inclusive.
 The examples are shown below.
 
@@ -235,23 +235,27 @@ The examples are shown below.
 **`.`**
 
 A dot (`.`) matches any single character.
-Note that the only time this fails is at the end of input, where there is no character to match.
+Note that the only time this fails is at the end of the input, where there is no character to match.
+
+**`^`**
+
+A caret (`^`) matches the beginning of the input (version 2.1.0 or later).
 
 **_element_ `?`**
 
-The _element_ is optional.
+It specifies that the _element_ is optional.
 If present on the input, it is consumed and the match succeeds.
 If not present on the input, no text is consumed and the match succeeds anyway.
 
 **_element_ `*`**
 
-The _element_ is optional and repeatable.
+It specifies that the _element_ is optional and repeatable.
 If present on the input, one or more occurrences of the _element_ are consumed and the match succeeds.
 If no occurrence of the _element_ is present on the input, the match succeeds anyway.
 
 **_element_ `+`**
 
-The _element_ is repeatable.
+It specifies that the _element_ is repeatable.
 If present on the input, one or more occurrences of the _element_ are consumed and the match succeeds.
 If no occurrence of the _element_ is present on the input, the match fails.
 
@@ -264,7 +268,8 @@ The input text scanned while matching _element_ is not consumed from the input a
 
 The predicate succeeds only if the _element_ cannot be matched.
 The input text scanned while matching _element_ is not consumed from the input and remains available for subsequent matching.
-A popular idiom is the following, which matches the end of input, after the last character of the input has already been consumed.
+
+A popular idiom is the following, which matches the end of the input, after the last character of the input has already been consumed.
 
 ```
 !.
@@ -298,13 +303,31 @@ This matches `0foo0`, `123foo123`, etc.
 
 This matches `[[`...`]]`, `[=[`...`]=]`, `[==[`...`]==]`, etc.
 
+**`@`_variable_**
+
+A marker variable represents the string retained by the variable (version 3.0.0 or later).
+For the details, see the explanation of `%marker`.
+
+The example is shown below.
+
+```
+string <- start body end
+start <- < "'''" / '"""' / "'" / '"' > &{ @quote.set_string($1); }
+body <- ( !@quote . )*
+end <- @quote
+```
+
+This matches `'foo'`, `"bar"`, `'''baz'''`, `"""qux"""`, `""""""`, etc.
+
 **`{` _c source code_ `}`**
 
 Curly braces surround an action.
 The action is arbitrary C source code to be executed at the end of matching.
+
 Any braces within the action must be properly nested.
 Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
-One or more actions can be inserted in any places between elements in the pattern.
+
+One or more actions can be inserted in any places between elements, at the start, and at the end in the pattern.
 Actions are not executed where matching fails.
 
 ```
@@ -317,38 +340,48 @@ All matched actions are guaranteed to be executed only once.
 
 In the action, the C source code can use the predefined variables below.
 
-- **`$$`**
-    The output variable, to which the result of the rule is stored.
+- **`$$`** :
+    The output variable, to which the result of the rule is to be stored.
     The data type is the one specified by `%value`.
     The default data type is `int`.
-- **`auxil`**
+- **`auxil`** :
     The user-defined data that has been given via the API function `pcc_create()`.
     The data type is the one specified by `%auxil`.
     The default data type is `void *`.
-- _variable_
-    The result of another rule that has already been evaluated.
+- _variable_ :
+    The rule variable to store the result of another rule that has already been evaluated.
     If the rule has not been evaluated, it is ensured that the value is zero-cleared (version 1.7.1 or later).
     The data type is the one specified by `%value`.
     The default data type is `int`.
-- **`$`**_n_
+- **`$`**_n_ :
     The string of the captured text.
     The _n_ is the positive integer that corresponds to the order of capturing.
     The variable `$1` holds the string of the first captured text.
-- **`$`**_n_**`s`**
+    It is read-only.
+- **`$`**_n_**`s`** :
     The start position in the input of the captured text, inclusive.
     The _n_ is the positive integer that corresponds to the order of capturing.
     The variable `$1s` holds the start position of the first captured text.
-- **`$`**_n_**`e`**
+    It is read-only.
+- **`$`**_n_**`e`** :
     The end position in the input of the captured text, exclusive.
     The _n_ is the positive integer that corresponds to the order of capturing.
     The variable `$1e` holds the end position of the first captured text.
-- **`$0`**
+    It is read-only.
+- **`$0`** :
     The string of the text between the start position in the input at which the rule pattern begins to match
     and the current position in the input at which the element immediately before the action ends to match.
-- **`$0s`**
+    It is read-only.
+- **`$0s`** :
     The start position in the input at which the rule pattern begins to match.
-- **`$0e`**
+    It is read-only.
+- **`$0e`** :
     The current position in the input at which the element immediately before the action ends to match.
+    It is read-only.
+- **`@`**_variable_ :
+    The marker variable (version 3.0.0 or later).
+    For the details, see the explanation of `%marker`.
+    It is read-only.
 
 An example is shown below.
 
@@ -365,19 +398,43 @@ and to copy the necessary string data in its member variable.
 Similarly, if they are required to be copied in `auxil`, it is recommended to define a structure as the type of user-defined data using `%auxil`,
 and to copy the necessary string data in its member variable.
 
+The variable `@@` to store a result of the _programmable predicate_ cannot be used in actions (the _programmable predicate_ is available since version 3.0.0).
+
 The position values are 0-based; that is, the first position is 0.
 The data type is `size_t` (before version 1.4.0, it was `int`).
+
+The following intrinsic macros are available in the C source code including inside of quotations (`'`, `"`) and comments (`/*` `*/`, `//`).
+
+- **`${prefix}`** :
+    Replaced with the prefix specified by `%prefix` (version 2.1.0 or later).
+- **`${PREFIX}`** :
+    Replaced with the uppercased string of the prefix specified by `%prefix` (version 2.1.0 or later).
+- **`${version}`** :
+    Replaced with the version specified by `%version` in the current PEG source file (version 3.1.0 or later).
+- **`${packcc.version}`** :
+    Replaced with the version of PackCC (version 3.1.0 or later).
+- **`${packcc.option.ascii}`** :
+    Replaced with 1 if the command line option `--ascii` is specified, 0 otherwise (version 3.1.0 or later).
+- **`${packcc.option.lines}`** :
+    Replaced with 1 if the command line option `--lines` is specified, 0 otherwise (version 3.1.0 or later).
+
+The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
+Therefore, the macro replacement can be escaped by inserting `\` right before `$`.
 
 **_element_ `~` `{` _c source code_ `}`**
 
 Curly braces following tilde (`~`) surround an error action.
 The error action is arbitrary C source code to be executed at the end of matching only if the preceding _element_ matching fails.
+
 Any braces within the error action must be properly nested.
 Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+
 One or more error actions can be inserted in any places after elements in the pattern.
 The operator tilde (`~`) binds less tightly than any other operator except alternation (`/`) and sequencing.
+
 The error action is intended to make error handling and recovery code easier to write.
 In the error action, all predefined variables described above are available as well.
+
 The examples are shown below.
 
 ```
@@ -385,24 +442,170 @@ rule1 <- e1 e2 e3 ~{ error("e[12] ok; e3 has failed"); }
 rule2 <- (e1 e2 e3) ~{ error("one of e[123] has failed"); }
 ```
 
+The available predefined variables and intrinsic macros are the same as those in actions.
+The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
+Therefore, the macro replacement can be escaped by inserting `\` right before `$`.
+
+**`&` `{` _c source code_ `}`**
+
+Curly braces following ampersand (`&`) surround a programmable predicate (version 3.0.0 or later).
+The programmable predicate is arbitrary C source code to be executed during matching.
+The matching continues only if a nonzero value is assigned to the output variable `@@`.
+The initial value of `@@` is 1.
+The input text is not consumed from the input and remains available for subsequent matching.
+
+Any braces within the programmable predicate must be properly nested.
+Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+
+One or more programmable predicates can be inserted in any places between elements, at the start, and at the end in the pattern.
+All values of marker variables are rolled back when subsequent matching fails.
+
+In the programmable predicate, the C source code can use the predefined variables below.
+
+- **`@@`** :
+    The output variable, to which the result of the predicate is to be stored.
+    The matching continues only if a nonzero value is assigned.
+- **`auxil`** :
+    The user-defined data that has been given via the API function `pcc_create()`.
+    The data type is the one specified by `%auxil`.
+    The default data type is `void *`.
+- **`$`**_n_ :
+    The string of the captured text.
+    The _n_ is the positive integer that corresponds to the order of capturing.
+    The variable `$1` holds the string of the first captured text.
+    It is read-only.
+- **`$`**_n_**`s`** :
+    The start position in the input of the captured text, inclusive.
+    The _n_ is the positive integer that corresponds to the order of capturing.
+    The variable `$1s` holds the start position of the first captured text.
+    It is read-only.
+- **`$`**_n_**`e`** :
+    The end position in the input of the captured text, exclusive.
+    The _n_ is the positive integer that corresponds to the order of capturing.
+    The variable `$1e` holds the end position of the first captured text.
+    It is read-only.
+- **`$0`** :
+    The string of the text between the start position in the input at which the rule pattern begins to match
+    and the current position in the input at which the element immediately before the programmable predicate.
+    It is read-only.
+- **`$0s`** :
+    The start position in the input at which the rule pattern begins to match.
+    It is read-only.
+- **`$0e`** :
+    The current position in the input at which the element immediately before the programmable predicate.
+    It is read-only.
+- **`@`**_variable_ :
+    The marker variable.
+    For the details, see the explanation of `%marker`.
+    It is writable.
+
+Rule variables and `$$` are not accessible in programmable predicates.
+
+**Caution:** The result of the programmable predicate and the updated values of all marker variables **`@`**_variable_
+MUST always be the same in the situation where the combination of the values of the following variables is the same:
+all of `$`_n_, `$`_n_`s`, and `$`_n_`e` (_n_ is a non-negative integer), and all marker variables.
+Otherwise, the generated parser may work incorrectly.
+
+An example is shown below.
+
+```
+%marker @count
+rule <- &{ @count = 0; } ( '#' &{ @count++; } )* &{ @@ = (@count >= 5 && @count <= 10); }
+```
+
+This matches the string that is a sequence of '#' and its length is either of 5 to 10.
+
+Note that the string data held by `$`_n_ and `$0` can be discarded immediately after evaluation of the programmable predicate.
+If the string data are needed after the programmable predicate execution, they must be copied in any of marker variables or `auxil`.
+If they are required to be copied in `auxil`, it is recommended to define a structure as the type of user-defined data using `%auxil`,
+and to copy the necessary string data in its member variable.
+
+The position values are 0-based; that is, the first position is 0.
+The data type is `size_t`.
+
+The following intrinsic macros are available in the C source code including inside of quotations (`'`, `"`) and comments (`/*` `*/`, `//`).
+
+- **`${prefix}`** :
+    Replaced with the prefix specified by `%prefix`.
+- **`${PREFIX}`** :
+    Replaced with the uppercased string of the prefix specified by `%prefix`.
+- **`${version}`** :
+    Replaced with the version specified by `%version` in the current PEG source file (version 3.1.0 or later).
+- **`${packcc.version}`** :
+    Replaced with the version of PackCC (version 3.1.0 or later).
+- **`${packcc.option.ascii}`** :
+    Replaced with 1 if the command line option `--ascii` is specified, 0 otherwise (version 3.1.0 or later).
+- **`${packcc.option.lines}`** :
+    Replaced with 1 if the command line option `--lines` is specified, 0 otherwise (version 3.1.0 or later).
+
+The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively.
+Therefore, the macro replacement can be escaped by inserting `\` right before `$`.
+
+**`!` `{` _c source code_ `}`**
+
+Curly braces following exclamation (`!`) surround a negative programmable predicate (version 3.0.0 or later).
+The negative programmable predicate is arbitrary C source code to be executed during matching.
+The matching continues only if 0 is assigned to the output variable `@@`.
+The initial value of `@@` is 0.
+The input text is not consumed from the input and remains available for subsequent matching.
+
+Any braces within the negative programmable predicate must be properly nested.
+Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+
+One or more negative programmable predicates can be inserted in any places between elements, at the start, and at the end in the pattern.
+All values of marker variables are rolled back when subsequent matching fails.
+
+The available predefined variables and intrinsic macros are the same as those in programmable predicates.
+The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively.
+Therefore, the macro replacement can be escaped by inserting `\` right before `$`.
+
+**Caution:** The result of the programmable predicate and the updated values of all marker variables **`@`**_variable_
+MUST always be the same in the situation where the combination of the values of the following variables is the same:
+all of `$`_n_, `$`_n_`s`, and `$`_n_`e` (_n_ is a non-negative integer), and all marker variables.
+Otherwise, the generated parser may work incorrectly.
+
+**`%version` _version number_**
+
+The version number of the PEG source file is defined (version 3.1.0 or later).
+The version number must be in the form of _X_`.`_Y_`.`_Z_, where each of _X_, _Y_, and _Z_ is 0 or a positive decimal integer without leading zeros.
+If no `%version` directive is specified, the version number is regarded as `0.0.0`.
+
 **`%header` `{` _c source code_ `}`**
 
-The specified C source code is copied verbatim to the C header file before the generated parser API function declarations.
+The specified C source code is copied basically verbatim to the C header file before the generated parser API function declarations.
+There are the following exceptions in verbatim copying.
+- The intrinsic macros are replaced with their respective strings. The available intrinsic macros are the same as those in actions.
+- The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
+
 Any braces in the C source code must be properly nested.
-Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+Note that braces in directive lines, comments (`/*`...`*/` and `//`...), character literals, and string literals are appropriately ignored.
+
+When `%header` is used multiple times, the respective C source codes are copied in order of their appearance.
 
 **`%source` `{` _c source code_ `}`**
 
-The specified C source code is copied verbatim to the C source file before the generated parser implementation code.
+The specified C source code is copied basically verbatim to the C source file before the generated parser implementation code.
+There are the following exceptions in verbatim copying.
+- The intrinsic macros are replaced with their respective strings. The available intrinsic macros are the same as those in actions.
+- The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
+
 Any braces in the C source code must be properly nested.
-Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+Note that braces in directive lines, comments (`/*`...`*/` and `//`...), character literals, and string literals are appropriately ignored.
+
+When `%source` is used multiple times, the respective C source codes are copied in order of their appearance.
 
 **`%common` `{` _c source code_ `}`**
 
-The specified C source code is copied verbatim to both of the C header file and the C source file
+This has the same effect as `%header {` _c source code_ `} %source {` _c source code_ `}`.
+
+The specified C source code is copied basically verbatim to both of the C header file and the C source file
 before the generated parser API function declarations and the implementation code respectively.
+There are the following exceptions in verbatim copying.
+- The intrinsic macros are replaced with their respective strings. The available intrinsic macros are the same as those in actions.
+- The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
+
 Any braces in the C source code must be properly nested.
-Note that braces in directive lines and in comments (`/*`...`*/` and `//`...) are appropriately ignored.
+Note that braces in directive lines, comments (`/*`...`*/` and `//`...), character literals, and string literals are appropriately ignored.
 
 **`%earlyheader` `{` _c source code_ `}`**
 
@@ -419,15 +622,167 @@ This can be useful for example when it is necessary to modify behavior of standa
 
 The type of output data, which is output as `$$` in each action and can be retrieved from the parser API function `pcc_parse()`,
 is changed to the specified one from the default `int`.
+This can be used only once and cannot be used in imported files.
 
 **`%auxil` `"`_user-defined data type_`"`**
 
 The type of user-defined data, which is passed to the parser API function `pcc_create()`,
 is changed to the specified one from the default `void *`.
+This can be used only once and cannot be used in imported files.
 
 **`%prefix` `"`_prefix_`"`**
 
 The prefix of the parser API functions is changed to the specified one from the default `pcc`.
+This can be used only once and cannot be used in imported files.
+
+To make an identifier unique to the generated parser, the intrinsic macros `${prefix}` and `${PREFIX}` are useful (version 2.1.0 or later).
+Anywhere in C source codes in any parts, the text `${prefix}` is replaced with the prefix itself,
+and the text `${PREFIX}` is replaced with the uppercased prefix.
+An example is shown below.
+
+```c
+%prefix "my"
+
+%source {
+#define ${PREFIX}_CONSTANT 1
+void ${prefix}_func(void);
+}
+```
+
+The C source code above will become as follows.
+
+```c
+#define MY_CONSTANT 1
+void my_func(void);
+```
+
+Note that the intrinsic macro replacement is in effect even in C preprocessor macros, comments, and string literals.
+
+**`%marker` `@`_identifier1_** [ **`@`_identifier2_** ... ]
+
+The marker variables with the respective specified identifiers are declared (version 3.0.0 or later).
+This can be used multiple times and can be used also in imported files.
+A marker variable identifier must consist of alphabets (both uppercase and lowercase letters), digits, and underscores.
+It must start with an alphabet, and must not start with `pcc_` or `PCC_`.
+All identifiers of the declared marker variables must be different from each other.
+
+Marker variables are intended to be used as _markers_ of the input text to be parsed,
+so that the parser can confine the text range where a specific pattern matches.
+The values of marker variables are associated with each text position.
+
+A marker variable can be dealt as if it were an integer variable. The data type is `ptrdiff_t`, which is a signed integer type with the same bit length as pointer types.
+Usually, the bit length is 32 bits in 32-bit programs, and 64 bits in 64-bit programs.
+The integer value is initially 0.
+It is persistent across multiple calls of the parsing API function `pcc_parse()` with the same parser context (version 3.1.0 or later).
+
+An example is shown below.
+
+```
+%marker @hashes_l @hashes_r
+
+title <- &{ @hashes_l = 0; } ( '#' &{ @hashes_l++; } )+ [^#]+ &{ @hashes_r = 0; } ( '#' &{ @hashes_r++; } )* &{ @@ = (@hashes_l >= @hashes_r); }
+```
+
+Here, `@hashes_l` and `@hashes_r` are marker variables.
+This rule matches the following text for instance.
+
+```
+# xxx
+# xxx #
+### xxx
+### xxx #
+### xxx ##
+### xxx ###
+```
+
+However, it fails to match following text for instance.
+
+```
+# xxx ###
+### xxx ####
+```
+
+A marker variable can also have a string value (`const char *`), without affecting the existing integer value.
+The string value is initially `NULL`.
+It is persistent across multiple calls of the parsing API function `pcc_parse()` with the same parser context (version 3.1.0 or later).
+
+```
+%marker @var_0 @var_1
+
+rule_0 <- 'abc'* &{ @var_0.set_string("foo"); }
+rule_1 <- < '012'+ > &{ @var_1.set_string($1); @var_1.append_string(@var_0.get_string()); }
+```
+
+The methods of marker variables are listed below.
+
+- `@`_variable_`.get_string()` : returns the string (`const char *`) stored in the marker variable; can be `NULL`; read-only.
+- `@`_variable_`.set_string(`_str_`)` : stores a string (`const char *`) in the marker variable; the argument _str_ can be `NULL`.
+- `@`_variable_`.append_string(`_str_`)` : appends a string (`const char *`) to the string stored in the marker variable; the argument _str_ can be `NULL`, which has no effect.
+- `@`_variable_`.save()` : saves the current integer and string values by pushing them into the variable-specific stack.
+- `@`_variable_`.restore()` : restores the previous integer and string values by popping them from the variable-specific stack.
+
+Note that the integer and string values are 0 and `NULL` respectively if `restore()` is done more times than `save()` was done.
+
+Marker variables are read-only in actions while they are writable in programmable predicates.
+In the C source codes at the other parts, all marker variables are inaccessible.
+
+**`%requires` `packcc` _version constraints_**
+
+The version of PackCC can be restricted by specifying version constraints in the form shown below (version 3.1.0 or later).
+
+_op_ _version_ ( `,` _op_ _version_ )\*
+- _op_ is either of the following operators.
+    - `==`: equal to the version followed by this operator.
+    - `!=`: not equal to the version followed by this operator.
+    - `<=`: less than or equal to the version followed by this operator.
+    - `>=`: greater than or equal to the version followed by this operator.
+    - `<`: less than the version followed by this operator.
+    - `>`: greater than the version followed by this operator.
+- _version_ is the version number in the form of _X_`.`_Y_`.`_Z_, where each of _X_, _Y_, and _Z_ is 0 or a positive decimal integer without leading zeros.
+- `,` acts as a logical AND operator.
+- White spaces including newlines can be optionally inserted between _op_, _version_, and `,`.
+
+This directive can be omitted when no restriction is required.
+
+**`%import` `"`_import file name_`"`** [ **_version constraints_** ]
+
+The content of the specified import file is expanded at the text location of `%import` (version 2.0.0 or later).
+This can be used multiple times anywhere and can be used also in imported files.
+The _import file name_ can be a relative path to the current directory or an absolute path.
+If it is a relative path, the directories listed below are searched for the import file in the listed order.
+
+1. the directory where the file that imports the import file is located
+2. the directories specified with `-I` options
+   - They are prioritized in order of their appearance in the command line.
+3. the directories specified by the environment variable `PCC_IMPORT_PATH`
+   - They are prioritized in order of their appearance in the value of this variable.
+   - The character used as a delimiter between directory names is the colon `':'` if PackCC is built for a Unix-like platform such as Linux, macOS, and MinGW.
+     The character is the semicolon `';'` if PackCC is built as a native Windows executable.
+     (This is exactly the same manner as the environment variable `PATH`.)
+4. the per-user default directory
+   - This is the subdirectory `.packcc/import` in the home directory if PackCC is built for a Unix-like platform,
+     and in the user profile directory, "`C:\Users\`_username_" for example, if PackCC is built as a native Windows executable.
+5. the system-wide default directory
+   - This is the directory `/usr/share/packcc/import` if PackCC is built for a Unix-like platform,
+     and is the subdirectory `packcc/import` in the common application data directory, "`C:\ProgramData`" for example.
+
+Note that the file imported once is silently ignored when it is attempted to be imported again.
+
+The version of the PEG source file to be imported can be restricted by specifying version constraints in the form shown below (version 3.1.0 or later).
+
+_op_ _version_ ( `,` _op_ _version_ )\*
+- _op_ is either of the following operators.
+    - `==`: equal to the version followed by this operator.
+    - `!=`: not equal to the version followed by this operator.
+    - `<=`: less than or equal to the version followed by this operator.
+    - `>=`: greater than or equal to the version followed by this operator.
+    - `<`: less than the version followed by this operator.
+    - `>`: greater than the version followed by this operator.
+- _version_ is the version number in the form of _X_`.`_Y_`.`_Z_, where each of _X_, _Y_, and _Z_ is 0 or a positive decimal integer without leading zeros.
+- `,` acts as a logical AND operator.
+- White spaces including newlines can be optionally inserted between _op_, _version_, and `,`.
+
+The version constraints can be omitted when no restriction is required.
 
 **`#`_comment_**
 
@@ -436,16 +791,36 @@ A comment can be inserted between `#` and the end of the line.
 **`%%`**
 
 A double percent `%%` terminates the section for rule definitions of the grammar.
-All text following `%%` is copied verbatim to the C source file after the generated parser implementation code.
+All text following `%%` is copied basically verbatim to the C source file after the generated parser implementation code.
+There are the following exceptions in verbatim copying.
+- The intrinsic macros are replaced with their respective strings. The available intrinsic macros are the same as those in actions.
+- The escape sequences `\$` and `\@` anywhere in the C source code are replaced with `$` and `@` respectively (version 3.0.0 or later).
 
 <small>(The specification is determined by referring to [peg/leg](http://piumarta.com/software/peg/) developed by Ian Piumarta.)</small>
 
-### Macros ###
+### Import Files
+
+The following import files are currently bundled.
+
+- **Character Matching Rules**
+  - [`char/ascii_character_group.peg`](import/char/ascii_character_group.peg) :
+    This provides various rules to match an ASCII character belonging to a specific character group.
+  - [`char/unicode_general_category.peg`](import/char/unicode_general_category.peg) :
+    This provides various rules to match a Unicode character belonging to a specific [general category](https://unicode.org/reports/tr44/#General_Category_Values).
+  - [`char/unicode_derived_core.peg`](import/char/unicode_derived_core.peg) :
+    This provides various rules to match a Unicode character belonging to a specific [derived core property](https://www.unicode.org/reports/tr44/#DerivedCoreProperties.txt).
+- **Utility Codes**
+  - [`code/pcc_ast.v3.peg`](import/code/pcc_ast.v3.peg) :
+    This provides codes to make it easier to build an AST (abstract syntax tree).
+
+For details, see [here](import).
+
+### Macros
 
 Some macros are prepared to customize the parser.
-The macro definition should be in <u>`%source` section</u> in the PEG source.
+The macro definition should be **in `%source` section** in the PEG source.
 
-```
+```c
 %source {
 #define PCC_GETCHAR(auxil) get_character((auxil)->input)
 #define PCC_BUFFERSIZE 1024
@@ -463,7 +838,7 @@ This macro must return a character code as an `int` type, or `-1` if the input e
 
 The default is defined as below.
 
-```C
+```c
 #define PCC_GETCHAR(auxil) getchar()
 ```
 
@@ -477,7 +852,7 @@ It may abort the process (by using `exit()` for example) when a fatal error occu
 
 The default is defined as below.
 
-```C
+```c
 #define PCC_ERROR(auxil) pcc_error()
 static void pcc_error(void) {
     fprintf(stderr, "Syntax error\n");
@@ -495,7 +870,7 @@ This macro must return a pointer to the allocated memory block, or `NULL` if no 
 
 The default is defined as below.
 
-```C
+```c
 #define PCC_MALLOC(auxil, size) pcc_malloc_e(size)
 static void *pcc_malloc_e(size_t size) {
     void *p = malloc(size);
@@ -519,7 +894,7 @@ The contents of the memory block should be left unchanged in any case even if th
 
 The default is defined as below.
 
-```C
+```c
 #define PCC_REALLOC(auxil, ptr, size) pcc_realloc_e(ptr, size)
 static void *pcc_realloc_e(void *ptr, size_t size) {
     void *p = realloc(ptr, size);
@@ -541,7 +916,7 @@ This macro need not return a value.
 
 The default is defined as below.
 
-```C
+```c
 #define PCC_FREE(auxil, ptr) free(ptr)
 ```
 
@@ -560,13 +935,14 @@ For other events, `buffer` and `length` indicate a part of the currently loaded 
 The user-defined data passed to the API function `pcc_create()` can be retrieved from this argument.
 
 There are currently three supported events:
- - `PCC_DBG_EVALUATE` (= 0) - called when the parser starts to evaluate `rule`
- - `PCC_DBG_MATCH` (= 1) - called when `rule` is matched, at which point buffer holds entire matched string
- - `PCC_DBG_NOMATCH` (= 2) - called when the parser determines that the input does not match currently evaluated `rule`
+
+- `PCC_DBG_EVALUATE` (= 0) - called when the parser starts to evaluate `rule`
+- `PCC_DBG_MATCH` (= 1) - called when `rule` is matched, at which point buffer holds entire matched string
+- `PCC_DBG_NOMATCH` (= 2) - called when the parser determines that the input does not match currently evaluated `rule`
 
 A very simple implementation could look like this:
 
-```C
+```c
 static const char *dbg_str[] = { "Evaluating rule", "Matched rule", "Abandoning rule" };
 #define PCC_DEBUG(auxil, event, rule, level, pos, buffer, length) \
     fprintf(stderr, "%*s%s %s @%zu [%.*s]\n", (int)((level) * 2), "", dbg_str[event], rule, pos, (int)(length), buffer)
@@ -574,7 +950,7 @@ static const char *dbg_str[] = { "Evaluating rule", "Matched rule", "Abandoning 
 
 The default is to do nothing:
 
-```C
+```c
 #define PCC_DEBUG(auxil, event, rule, level, pos, buffer, length) ((void)0)
 ```
 
@@ -590,11 +966,11 @@ The initial size (the number of elements) of the internal arrays other than the 
 The arrays are expanded as needed.
 The default is `2`.
 
-### API ###
+### API
 
 The parser API has only 3 simple functions below.
 
-```C
+```c
 pcc_context_t *pcc_create(void *auxil);
 ```
 
@@ -603,15 +979,15 @@ This context needs to be passed to the functions below.
 The `auxil` can be used to pass user-defined data to be bound to the context.
 `NULL` can be specified if no user-defined data.
 
-```C
+```c
 int pcc_parse(pcc_context_t *ctx, int *ret);
 ```
 
-Parses an input text (from standard input by default) and returns the result in `ret`.
+Parses an input text (from the standard input by default) and returns the result in `ret`.
 The `ret` can be `NULL` if no output data is needed.
 This function returns `0` if no text is left to be parsed, or a nonzero value otherwise.
 
-```C
+```c
 void pcc_destroy(pcc_context_t *ctx);
 ```
 
@@ -632,35 +1008,35 @@ The default is `pcc`.
 
 After the above settings, the API functions change like below.
 
-```C
+```c
 foo_context_t *foo_create(long auxil);
 ```
 
-```C
+```c
 int foo_parse(foo_context_t *ctx, char **ret);
 ```
 
-```C
+```c
 void foo_destroy(foo_context_t *ctx);
 ```
 
 The typical usage of the API functions is shown below.
 
-```C
+```c
 int ret;
 pcc_context_t *ctx = pcc_create(NULL);
 while (pcc_parse(ctx, &ret));
 pcc_destroy(ctx);
 ```
 
-## Examples ##
+## Examples
 
-### Desktop calculator ###
+### Desktop Calculator
 
 A simple example which provides interactive four arithmetic operations of integers is shown here.
 Note that **left-recursive** grammar rules are defined in this example.
 
-```
+```c
 %prefix "calc"
 
 %source {
@@ -700,8 +1076,157 @@ int main() {
 }
 ```
 
-### AST builder for Tiny-C ###
+An execution example is as follows.
+
+```
+$ ./calc↵
+1+2*(3+4*(5+6))↵
+answer=95
+5*6*7*8/(1*2*3*4)↵
+answer=70
+```
+
+### Simple AST builder
+
+An example which builds an AST (abstract syntax tree) and dumps it is shown here.
+This example accepts the same inputs as *Desktop Calculator* shown above.
+
+```c
+%prefix "calc"
+
+%value "calc_ast_node_t *"    # <-- must be set
+
+%auxil "calc_ast_manager_t *" # <-- must be set
+
+%header {
+#define CALC_AST_NODE_CUSTOM_DATA_DEFINED /* <-- enables node custom data */
+
+typedef struct text_data_tag { /* <-- node custom data type */
+    char *text;
+} calc_ast_node_custom_data_t;
+}
+
+%source {
+#include <stdio.h>
+#include <string.h>
+}
+
+statement <- _ e:expression _ EOL { $$ = e; }
+           / ( !EOL . )* EOL      { $$ = NULL; }
+
+expression <- e:term { $$ = e; }
+
+term <- l:term _ '+' _ r:factor { $$ = calc_ast_node__create_2(l, r); $$->custom.text = strdup("+"); }
+      / l:term _ '-' _ r:factor { $$ = calc_ast_node__create_2(l, r); $$->custom.text = strdup("-"); }
+      / e:factor                { $$ = e; }
+
+factor <- l:factor _ '*' _ r:unary { $$ = calc_ast_node__create_2(l, r); $$->custom.text = strdup("*"); }
+        / l:factor _ '/' _ r:unary { $$ = calc_ast_node__create_2(l, r); $$->custom.text = strdup("/"); }
+        / e:unary                  { $$ = e; }
+
+unary <- '+' _ e:unary { $$ = calc_ast_node__create_1(e); $$->custom.text = strdup("+"); }
+       / '-' _ e:unary { $$ = calc_ast_node__create_1(e); $$->custom.text = strdup("-"); }
+       / e:primary     { $$ = e; }
+
+primary <- < [0-9]+ >               { $$ = calc_ast_node__create_0(); $$->custom.text = strdup($1); }
+         / '(' _ e:expression _ ')' { $$ = e; }
+
+_      <- [ \t]*
+EOL    <- '\n' / '\r\n' / '\r' / ';'
+
+%import "code/pcc_ast.v3.peg"   # <-- provides AST build functions
+
+%%
+void calc_ast_node_custom_data__initialize(calc_ast_manager_t *mgr, calc_ast_node_custom_data_t *obj) {
+    obj->text = NULL;
+} /* <-- must be implemented when enabling node custom data */
+
+void calc_ast_node_custom_data__finalize(calc_ast_manager_t *mgr, calc_ast_node_custom_data_t *obj) {
+    free(obj->text);
+} /* <-- must be implemented when enabling node custom data */
+
+static void dump_ast(const calc_ast_node_t *obj, int depth) {
+    if (obj) {
+        const size_t n = calc_ast_node__get_child_count(obj);
+        const calc_ast_node_t *const *const p = calc_ast_node__get_child_const_array(obj);
+        const calc_ast_node_custom_data_t *const d = &(obj->custom);
+        const int b = calc_ast_node__is_variadic(obj);
+        if (b || n <= 3) {
+            static const char *const arity_name[] = { "nullary", "unary", "binary", "ternary" };
+            printf("%*s%s: \"%s\"\n", 2 * depth, "", b ? "variadic" : arity_name[n], d->text);
+            {
+                size_t i;
+                for (i = 0; i < n; i++) {
+                    dump_ast(p[i], depth + 1);
+                }
+            }
+        }
+        else {
+            printf("%*s%s: \"%s\"\n", 2 * depth, "", "(unknown)", d->text);
+        }
+    }
+    else {
+        printf("%*s(null)\n", 2 * depth, "");
+    }
+}
+
+int main(int argc, char **argv) {
+    calc_ast_manager_t mgr;
+    calc_ast_manager__initialize(&mgr);
+    {
+        calc_context_t *ctx = calc_create(&mgr);
+        calc_ast_node_t *ast = NULL;
+        while (calc_parse(ctx, &ast)) {
+            dump_ast(ast, 0);
+            calc_ast_node__destroy(&mgr, ast);
+        }
+        calc_destroy(ctx);
+    }
+    calc_ast_manager__finalize(&mgr);
+    return 0;
+}
+```
+
+The key point is the line `%import "code/pcc_ast.v3.peg"`.
+The import file [`code/pcc_ast.v3.peg`](import/code) makes it easier to build ASTs.
+For more details, see [here](import/code/pcc_ast.v3.md).
+
+An execution example is as follows.
+
+```
+$ ./ast-calc↵
+1+2*(3+4*(5+6))↵
+binary: "+"
+  nullary: "1"
+  binary: "*"
+    nullary: "2"
+    binary: "+"
+      nullary: "3"
+      binary: "*"
+        nullary: "4"
+        binary: "+"
+          nullary: "5"
+          nullary: "6"
+5*6*7*8/(1*2*3*4)↵
+binary: "/"
+  binary: "*"
+    binary: "*"
+      binary: "*"
+        nullary: "5"
+        nullary: "6"
+      nullary: "7"
+    nullary: "8"
+  binary: "*"
+    binary: "*"
+      binary: "*"
+        nullary: "1"
+        nullary: "2"
+      nullary: "3"
+    nullary: "4"
+```
+
+### AST Builder for Tiny-C
 
 You can find the more practical example in the directory [`examples/ast-tinyc`](examples/ast-tinyc).
-It builds an AST (abstract syntax tree) from an input source file
-written in [Tiny-C](http://www.iro.umontreal.ca/~felipe/IFT2030-Automne2002/Complements/tinyc.c) and dump the AST.
+It builds an AST from an input source file
+written in [Tiny-C](http://www.iro.umontreal.ca/~felipe/IFT2030-Automne2002/Complements/tinyc.c) and dumps the AST.
