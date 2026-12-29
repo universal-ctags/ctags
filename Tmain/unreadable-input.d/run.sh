@@ -4,7 +4,9 @@
 # License: GPL-2
 
 CTAGS=$1
-INPUT0=/tmp/u-ctags/input-0.c
+TMPDIR_U=/tmp/u-ctags-$$
+INPUT0=${TMPDIR_U}/input-0.c
+STDERR=${TMPDIR_U}.stderr
 
 . ../utils.sh
 
@@ -24,8 +26,8 @@ fi
 
 cleanup()
 {
-	rm -f ${INPUT0}
-	[ -d ${INPUT0%/*} ] && rmdir ${INPUT0%/*}
+	rm -f "${INPUT0}" "${STDERR}"
+	[ -d "${INPUT0%/*}" ] && rmdir "${INPUT0%/*}"
 }
 
 trap cleanup EXIT
@@ -51,4 +53,7 @@ fi
 	else
 		$CTAGS --quiet --options=NONE -L - -o -
 	fi
-}
+} 2> "${STDERR}"
+r=$?
+sed -e "s|${TMPDIR_U}|/tmp/u-ctags|g" < "${STDERR}" 1>&2
+exit $r
