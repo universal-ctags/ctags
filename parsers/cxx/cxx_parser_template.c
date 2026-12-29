@@ -181,6 +181,20 @@ static void cxxParserParseTemplateAngleBracketsCaptureTypeParameter(
 
 	CXXToken * t = pParameterStart;
 
+	// In "template<class T, int N> class Container", only Container
+	// belongs to the enclosing template's parameter list.
+	if(cxxTokenIsKeyword(t,CXXKeywordTEMPLATE) &&
+			cxxTokenTypeIs(t->pNext,CXXTokenTypeSmallerThanSign))
+	{
+		t = cxxTokenChainSkipToEndOfTemplateAngleBracket(t->pNext);
+		if(!t || t == pAfterParameter || !t->pNext)
+		{
+			CXX_DEBUG_LEAVE_TEXT("Missing template template parameter");
+			return;
+		}
+		t = t->pNext;
+	}
+
 	for(;;)
 	{
 		CXX_DEBUG_PRINT(
