@@ -184,6 +184,8 @@ Python:
     * Read f-strings and t-strings whose replacement fields span lines,
       hold comments, or reuse the outer quotes.  Definitions after such a
       string could be missing from the tags file.
+    * Attach ``end`` fields to the classes and functions left open at the end
+      of an input file whose last line has no newline.
 
 Clojure:
 
