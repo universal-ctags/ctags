@@ -1,0 +1,2 @@
+#!/bin/sh
+. "$3"/php-common.sh "$1" "$2" -d short_open_tag=1

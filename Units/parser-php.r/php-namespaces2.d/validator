@@ -1,0 +1,2 @@
+# Has prose text before "<?php", so namespace is not the first statement.
+KNOWN-INVALIDATION
