@@ -1,0 +1,21 @@
+first	input.py	/^def first[T](items: list[T], default: T) -> T:$/;"	f	typeref:typename:T	signature:(items: list[T], default: T)
+items	input.py	/^def first[T](items: list[T], default: T) -> T:$/;"	z	function:first	typeref:typename:list[T]	file:
+default	input.py	/^def first[T](items: list[T], default: T) -> T:$/;"	z	function:first	typeref:typename:T	file:
+call	input.py	/^async def call[**P, R](fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> R:$/;"	f	typeref:typename:R	signature:(fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs)
+fn	input.py	/^async def call[**P, R](fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> R:$/;"	z	function:call	typeref:typename:Callable[P,Awaitable[R]]	file:
+args	input.py	/^async def call[**P, R](fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> R:$/;"	z	function:call	typeref:typename:P.args	file:
+kwargs	input.py	/^async def call[**P, R](fn: Callable[P, Awaitable[R]], *args: P.args, **kwargs: P.kwargs) -> R:$/;"	z	function:call	typeref:typename:P.kwargs	file:
+bounds	input.py	/^def bounds[$/;"	f	typeref:typename:tuple[K,V]	signature:(key: K, value: V, *rest: *Ts)
+key	input.py	/^](key: K, value: V, *rest: *Ts) -> tuple[K, V]:$/;"	z	function:bounds	typeref:typename:K	file:
+value	input.py	/^](key: K, value: V, *rest: *Ts) -> tuple[K, V]:$/;"	z	function:bounds	typeref:typename:V	file:
+rest	input.py	/^](key: K, value: V, *rest: *Ts) -> tuple[K, V]:$/;"	z	function:bounds	typeref:typename:*Ts	file:
+Box	input.py	/^class Box[T]:$/;"	c	inherits:
+Pair	input.py	/^class Pair [K, V] (Box[K], ABC):$/;"	c	inherits:Box[K], ABC
+swap	input.py	/^    def swap[W: int](self, weight: W) -> "Pair[V, K]": ...$/;"	m	class:Pair	typeref:typename:"Pair[V, K]"	signature:(self, weight: W)	decorators:abstractmethod
+self	input.py	/^    def swap[W: int](self, weight: W) -> "Pair[V, K]": ...$/;"	z	member:Pair.swap	file:
+weight	input.py	/^    def swap[W: int](self, weight: W) -> "Pair[V, K]": ...$/;"	z	member:Pair.swap	typeref:typename:W	file:
+Inner	input.py	/^    class Inner[X](Box[X], metaclass=type(ABC)):$/;"	c	class:Pair	inherits:Box[X], metaclass=type(ABC)
+get	input.py	/^        def get(self) -> X: ...$/;"	m	class:Pair.Inner	typeref:typename:X	signature:(self)
+self	input.py	/^        def get(self) -> X: ...$/;"	z	member:Pair.Inner.get	file:
+after	input.py	/^def after(a: int) -> int: ...$/;"	f	typeref:typename:int	signature:(a: int)
+a	input.py	/^def after(a: int) -> int: ...$/;"	z	function:after	typeref:typename:int	file:

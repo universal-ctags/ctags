@@ -1451,6 +1451,16 @@ static bool parseClassOrDef (tokenInfo *const token,
 	copyToken (name, token);
 
 	readToken (token);
+	/* skip the type parameters:
+	 *   def f[T] (...): ...
+	 *   class C[T] (...): ...
+	 * https://docs.python.org/3/reference/compound_stmts.html#type-params */
+	if (token->type == '[')
+	{
+		if (skipOverPair (token, '[', ']', NULL, false))
+			readToken (token);
+	}
+
 	/* collect parameters or inheritance */
 	collector arglist;
 	collectorInit (&arglist, 0, 0);
