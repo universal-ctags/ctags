@@ -12,6 +12,9 @@ How to release a new version
 
 ----
 
+#. Update bundled subtrees if needed (e.g., run ``misc/pull-libreadtags.sh``
+   and follow the checklist documented in that script).
+
 #. Update parsers' ``versionCurrent`` and ``versionAge`` members
 
 #. Revise misc/visit-version-info.bash, run it, verify the output

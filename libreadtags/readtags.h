@@ -222,10 +222,14 @@ extern tagResult tagsNext (tagFile *const file, tagEntry *const entry);
 extern const char *tagsField (const tagEntry *const entry, const char *const key);
 
 /*
-*  Find the first tag matching `name'. The structure pointed to by `entry'
-*  will be populated with information about the tag file entry. If a tag file
-*  is sorted using the C locale, a binary search algorithm is used to search
-*  the tag file, resulting in very fast tag lookups, even in huge tag files.
+*  Find the first regular (non-pseudo) tag matching `name'. To search
+*  pseudo-tags (names beginning with "!_"), use tagsFindPseudoTag().
+*  The structure pointed to by `entry' will be populated with information
+*  about the tag file entry. A binary search algorithm is used when the file
+*  sort type and case-sensitivity option match (`TAG_SORTED' with
+*  `TAG_OBSERVECASE', or `TAG_FOLDSORTED' with `TAG_IGNORECASE'), resulting
+*  in very fast tag lookups even in huge tag files; other combinations use
+*  sequential search.
 *  Various options controlling the matches can be combined by bit-wise or-ing
 *  certain values together. The available values are:
 *
@@ -236,12 +240,14 @@ extern const char *tagsField (const tagEntry *const entry, const char *const key
 *        Only tags whose full lengths match `name' will qualify.
 *
 *    TAG_IGNORECASE
-*        Matching will be performed in a case-insensitive manner. Note that
-*        this disables binary searches of the tag file.
+*        Matching will be performed in a case-insensitive manner (ASCII case
+*        folding). Enables binary search when the tag file is `TAG_FOLDSORTED',
+*        and uses sequential search otherwise.
 *
 *    TAG_OBSERVECASE
-*        Matching will be performed in a case-sensitive manner. Note that
-*        this enables binary searches of the tag file.
+*        Matching will be performed in a case-sensitive manner. Enables binary
+*        search when the tag file is `TAG_SORTED', and uses sequential search
+*        otherwise.
 *
 *  The function will return TagSuccess if a tag matching the name is found, or
 *  TagFailure if not.

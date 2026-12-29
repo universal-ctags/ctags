@@ -144,6 +144,12 @@ for tags in $tagfiles; do
 
     tagnames=$(sed -e 's/^\([^	]*\)	.*/\1/' "$tags")
     for name in $tagnames; do
+	case "$name" in
+	    !_*)
+		# Pseudo-tags are not searched by tagsFind() (the NAME action).
+		continue
+		;;
+	esac
 	# Yes, there is a reason for this craziness.  We need to properly
 	# handle embedded newlines (expanded from "\n"), including trailing
 	# ones the shell would strip automatically.  To work around this, we

@@ -3,7 +3,7 @@ ACLOCAL_AMFLAGS = -I m4
 
 AM_CFLAGS=-Wall
 
-EXTRA_DIST = README.md NEWS.md CMakeLists.txt test_inline.c
+EXTRA_DIST = README.md NEWS.md RELEASE.md CMakeLists.txt test_inline.c
 
 lib_LTLIBRARIES    = libreadtags.la
 libreadtags_la_LDFLAGS = -no-undefined -version-info $(LT_VERSION)
@@ -16,4 +16,4 @@ EXTRA_DIST += libreadtags.pc.in
 pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = libreadtags.pc
 
-SUBDIRS = . tests
+SUBDIRS = . tests man
