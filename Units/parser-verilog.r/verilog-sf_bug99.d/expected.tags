@@ -1,8 +1,16 @@
 HOSTA	input.v	/^`define HOSTA$/;"	d
+`HOSTA	input.v	/^`define HOSTA$/;"	d
 HOSTB	input.v	/^`define HOSTB$/;"	d
+`HOSTB	input.v	/^`define HOSTB$/;"	d
 HOSTC	input.v	/^`define HOSTC$/;"	d
+`HOSTC	input.v	/^`define HOSTC$/;"	d
 HOSTD	input.v	/^`define HOSTD$/;"	d
+`HOSTD	input.v	/^`define HOSTD$/;"	d
 GUESTA	input.v	/^`define GUESTA 1$/;"	d
+`GUESTA	input.v	/^`define GUESTA 1$/;"	d
 GUESTB	input.v	/^`define GUESTB 2$/;"	d
+`GUESTB	input.v	/^`define GUESTB 2$/;"	d
 GUESTC	input.v	/^`define GUESTC 3$/;"	d
+`GUESTC	input.v	/^`define GUESTC 3$/;"	d
 GUESTD	input.v	/^`define GUESTD 4$/;"	d
+`GUESTD	input.v	/^`define GUESTD 4$/;"	d
