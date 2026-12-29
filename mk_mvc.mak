@@ -99,7 +99,7 @@ $(PACKCC_OBJ): $(PACKCC_SRC)
 	$(CC) /c $(OPT) /Fo$@ $(INCLUDES) $(COMMON_DEFINES) $(PACKCC_SRC)
 
 $(PACKCC): $(PACKCC_OBJ)
-	$(CC) $(OPT) /Fe$@ $(PACKCC_OBJ) /link setargv.obj $(LOPT) $(PDBFLAG)
+	$(CC) $(OPT) /Fe$@ $(PACKCC_OBJ) /link setargv.obj shell32.lib $(LOPT) $(PDBFLAG)
 
 main\repoinfo.obj: main\repoinfo.c main\repoinfo.h
 
