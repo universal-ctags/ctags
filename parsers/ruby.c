@@ -588,15 +588,6 @@ static rubyKind parseIdentifier (
 		return K_UNDEFINED;
 	}
 
-	/* Check for operators such as "def []=(key, val)". */
-	if (kind == K_METHOD || kind == K_SINGLETON)
-	{
-		if (parseRubyOperator (name, cp, end))
-		{
-			return kind;
-		}
-	}
-
 	/* Copy the identifier into 'name'. */
 	if (**cp == ':')
 	{
@@ -615,6 +606,15 @@ static rubyKind parseIdentifier (
 		}
 		/* May be symbol like :name. Skip the first character. */
 		++*cp;
+	}
+
+	/* Check for operators such as "def []=(key, val)". */
+	if (kind == K_METHOD || kind == K_SINGLETON)
+	{
+		if (parseRubyOperator (name, cp, end))
+		{
+			return kind;
+		}
 	}
 
 	while (**cp != 0 && (**cp == ':' || isIdentChar (**cp) || charIsIn (**cp, also_ok)))
