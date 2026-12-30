@@ -288,6 +288,8 @@ Perl:
 
 Ruby:
 
+    * Tag singleton methods defined with a literal name using
+      ``define_singleton_method`` or ``self.define_singleton_method``.
     * Skip the bodies of here documents (#454).
       Text like ``def`` or ``class`` in a here document was tagged, and
       ``end`` or ``if`` in it broke the scopes of the tags after it.

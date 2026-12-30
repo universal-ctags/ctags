@@ -1039,7 +1039,7 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 	{
 		bool pushLevel = false;
 		skipWhitespace (cp);
-		if (kind == K_METHOD
+		if ((kind == K_METHOD || kind == K_SINGLETON)
 			&& (**cp == ')'
 				 || strncmp((const char *)*cp, "do", 2) == 0)) {
 			if (**cp == ')')
@@ -1047,10 +1047,10 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 			pushLevel = true;
 		}
 
-		r = emitRubyTagFull (a, kind, pushLevel, false, true);
+		r = emitRubyTagFull (a, kind, pushLevel, false, kind != K_SINGLETON);
 
 		/* If the name doesn't make a scope, fill the end: field of the tag. */
-		if (kind == K_METHOD && !pushLevel)
+		if ((kind == K_METHOD || kind == K_SINGLETON) && !pushLevel)
 		{
 			tagEntryInfo *e = getEntryInCorkQueue (r);
 			if (e)
@@ -1527,6 +1527,9 @@ static void findRubyTags (void)
 			readMethodAndEmitTags (&cp, lend, K_ALIAS);
 		else if (canMatchKeywordWithAssign (&cp, lend, "define_method"))
 			expect_separator |= readDefinedMethod (&cp, lend, K_METHOD);
+		else if (canMatchKeywordWithAssign (&cp, lend, "define_singleton_method")
+				 || canMatchKeywordWithAssign (&cp, lend, "self.define_singleton_method"))
+			expect_separator |= readDefinedMethod (&cp, lend, K_SINGLETON);
 		else if ((canMatchKeywordWithAssign (&cp, lend, "private")
 				  || canMatchKeywordWithAssign (&cp, lend, "protected")
 				  || canMatchKeywordWithAssign (&cp, lend, "public")
@@ -1632,7 +1635,7 @@ static void findRubyTags (void)
 							 * "do" nor "{" is expected; a scope was not
 							 * pushed.
 							 */
-							|| ((e_scope->kindIndex == K_METHOD) &&
+							|| ((e_scope->kindIndex == K_METHOD || e_scope->kindIndex == K_SINGLETON) &&
 								!e_scope->placeholder)))
 				/* Class.new() ... was found but "do" or `{' is not
 				 * found at the end; no block is made. Let's
