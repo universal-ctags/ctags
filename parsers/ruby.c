@@ -326,7 +326,8 @@ static bool parseRubyOperator (vString* name, const unsigned char** cp,
 /*
 * Emits a tag for the given 'name' of kind 'kind' at the current nesting.
 */
-static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName)
+static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName,
+							bool qualified)
 {
 	tagEntryInfo tag;
 	vString* scope;
@@ -355,7 +356,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 		parent_kind =  parent->kindIndex;
 
 	qualified_name = vStringValue (name);
-	unqualified_name = strrchr (qualified_name, SCOPE_SEPARATOR);
+	unqualified_name = qualified ? strrchr (qualified_name, SCOPE_SEPARATOR) : NULL;
 	if (unqualified_name && unqualified_name[1])
 	{
 		if (unqualified_name > qualified_name)
@@ -375,7 +376,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 
 	/* Don't fill the scope field for a tag entry representing
 	 * a global variable. */
-	if (unqualified_name[0] != '$'
+	if ((!qualified || unqualified_name[0] != '$')
 		&& vStringLength (scope) > 0) {
 		Assert (0 <= parent_kind &&
 				(size_t) parent_kind < (ARRAY_SIZE (RubyKinds)));
@@ -405,7 +406,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 
 static int emitRubyTag (vString* name, rubyKind kind)
 {
-	return emitRubyTagFull (name, kind, kind != K_CONST, true);
+	return emitRubyTagFull (name, kind, kind != K_CONST, true, true);
 }
 
 /* Tests whether 'ch' is a character in 'list'. */
@@ -762,7 +763,7 @@ static int readAndEmitTagFull (const unsigned char** cp, const unsigned char *en
 		}
 		else
 		{
-			r = emitRubyTagFull (name, actual_kind, pushLevel, clearName);
+			r = emitRubyTagFull (name, actual_kind, pushLevel, clearName, true);
 		}
 		vStringDelete (name);
 	}
@@ -935,11 +936,11 @@ static void emitRubyAccessorTags (vString *a, bool reader, bool writer)
 		return;
 
 	if (reader)
-		emitRubyTagFull (a, K_ACCESSOR, false, !writer);
+		emitRubyTagFull (a, K_ACCESSOR, false, !writer, true);
 	if (writer)
 	{
 		vStringPut (a, '=');
-		emitRubyTagFull (a, K_ACCESSOR, false, true);
+		emitRubyTagFull (a, K_ACCESSOR, false, true, true);
 	}
 }
 
@@ -1046,7 +1047,7 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 			pushLevel = true;
 		}
 
-		r = emitRubyTagFull (a, kind, pushLevel, false);
+		r = emitRubyTagFull (a, kind, pushLevel, false, true);
 
 		/* If the name doesn't make a scope, fill the end: field of the tag. */
 		if (kind == K_METHOD && !pushLevel)
@@ -1432,7 +1433,7 @@ static void findRubyTags (void)
 
 			if (expect_separator)
 			{
-				r = emitRubyTagFull(vStringLength (leftSide) > 0? leftSide: NULL, kind, true, false);
+				r = emitRubyTagFull(vStringLength (leftSide) > 0? leftSide: NULL, kind, true, false, true);
 				vStringClear (leftSide);
 			}
 			else
@@ -1518,7 +1519,7 @@ static void findRubyTags (void)
 				vStringPut (alias, '$');
 				if (K_METHOD == parseIdentifier (&cp, lend, alias, K_METHOD)
 					&& vStringLength (alias) > 0)
-					emitRubyTagFull (alias, K_ALIAS, false, false);
+					emitRubyTagFull (alias, K_ALIAS, false, false, true);
 				vStringDelete (alias);
 			}
 		}
