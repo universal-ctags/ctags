@@ -1,0 +1,8 @@
+foo	input.mm	/^static void foo(int a, int b, int c) {}$/;"	f	signature:(int a, int b, int c)
+invoke	input.mm	/^void invoke(const char *name,$/;"	f	signature:(const char *name, int (*callback)(int, int))
+Example	input.mm	/^@interface Example$/;"	i
+run:	input.mm	/^- (void)run:(int \/* count *\/)value;$/;"	m	interface:Example	signature:(int)
+count	input.mm	/^int count(void);$/;"	f	signature:(void)
+filter	input.mm	/^void filter(char end = ')', int n = 1);$/;"	f	signature:(char end = ')', int n = 1)
+sample	input.mm	/^void sample(char buf[sizeof(')')]);$/;"	f	signature:(char buf[sizeof(')')])
+escape	input.mm	/^void escape(char quote = '\\'', char slash = '\\\\', int n = 1'000);$/;"	f	signature:(char quote = '\\'', char slash = '\\\\', int n = 1'000)

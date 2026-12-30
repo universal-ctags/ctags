@@ -159,6 +159,8 @@ static langType Lang_ObjectiveC;
 typedef struct _lexingState {
 	vString *name;	/* current parsed identifier/operator */
 	const unsigned char *cp;	/* position in stream */
+	const unsigned char *tokenStart;
+	bool separated;			/* whitespace or a comment before the token */
 	unsigned long ln;			/* line number, just for making tags, not used in parsing */
 	MIOPos pos;				/* file pos, just for making tags, not used in parsing1 */
 } lexingState;
@@ -211,8 +213,9 @@ static void eatWhiteSpace (lexingState * st)
 	st->cp = cp;
 }
 
-static void readCString (lexingState * st)
+static void readQuotedLiteral (lexingState * st)
 {
+	const unsigned char quote = *st->cp;
 	bool lastIsBackSlash = false;
 	bool unfinished = true;
 	const unsigned char *c = st->cp + 1;
@@ -225,11 +228,11 @@ static void readCString (lexingState * st)
 		 * we tolerate it */
 		if (c == NULL || c[0] == '\0')
 			break;
-		else if (*c == '"' && !lastIsBackSlash)
+		else if (*c == quote && !lastIsBackSlash)
 			unfinished = false;
 		else
 		{
-			lastIsBackSlash = *c == '\\';
+			lastIsBackSlash = *c == '\\' && !lastIsBackSlash;
 			vStringPut (st->name, *c);
 		}
 
@@ -276,7 +279,7 @@ static void eatComment (lexingState * st)
 		}
 	}
 
-	st->cp = c;
+	st->cp = c + 1;	/* skip the closing slash */
 }
 
 static void readIdentifier (lexingState * st)
@@ -329,6 +332,7 @@ static objcKeyword lex (lexingState * st)
 		return Tok_EOL;
 	}
 
+	st->tokenStart = st->cp;
 	if (isAlpha (*st->cp) || (*st->cp == '_'))
 	{
 		readIdentifier (st);
@@ -357,8 +361,17 @@ static objcKeyword lex (lexingState * st)
 			return retType;
 		}
 	}
+	else if (isNum (*st->cp))
+	{
+		/* Apostrophes in C++ numbers are digit separators. */
+		do
+			st->cp++;
+		while (isIdent (*st->cp) || (*st->cp == '\'' && isIdent (st->cp[1])));
+		return Tok_any;
+	}
 	else if (isSpace (*st->cp))
 	{
+		st->separated = true;
 		eatWhiteSpace (st);
 		return lex (st);
 	}
@@ -380,6 +393,7 @@ static objcKeyword lex (lexingState * st)
 		case '/':
 			if (st->cp[1] == '*')	/* ergl, a comment */
 			{
+				st->separated = true;
 				eatComment (st);
 				return lex (st);
 			}
@@ -419,8 +433,11 @@ static objcKeyword lex (lexingState * st)
 		case ':':
 			st->cp++;
 			return Tok_dpoint;
+		case '\'':
+			readQuotedLiteral (st);
+			return Tok_any;
 		case '"':
-			readCString (st);
+			readQuotedLiteral (st);
 			return Tok_CSTRING;
 		case '+':
 			st->cp++;
@@ -478,6 +495,7 @@ static vString *parentName = NULL;
 static objcKind parentType = K_INTERFACE;
 static int parentCorkIndex = CORK_NIL;
 static int categoryCorkIndex = CORK_NIL;
+static int functionCorkIndex;
 
 /* used to prepare tag for OCaml, just in case their is a need to
  * add additional information to the tag. */
@@ -1326,7 +1344,9 @@ static void globalScope (vString * const ident, objcToken what,
 	case Tok_PARL:
 		/* if we find an opening parenthesis it means we
 		 * found a function (or a macro...) */
-		addTag (tempName, K_FUNCTION);
+		functionCorkIndex = addTag (tempName, K_FUNCTION);
+		if (!isFieldEnabled (FIELD_SIGNATURE))
+			functionCorkIndex = CORK_NIL;
 		vStringClear (tempName);
 		comeAfter = &globalScope;
 		toDoNext = &ignoreBalanced;
@@ -1377,7 +1397,7 @@ static void globalScope (vString * const ident, objcToken what,
 
 static void findObjcTags (void)
 {
-	vString *name = vStringNew ();
+	vString *parameters = vStringNew ();
 	lexingState st;
 	objcToken tok;
 
@@ -1392,6 +1412,7 @@ static void findObjcTags (void)
 	fallback = NULL;
 	parentType = K_INTERFACE;
 	ignoreBalanced_count = 0;
+	functionCorkIndex = CORK_NIL;
 	methodKind = 0;
 	parseStruct_gotName = false;
 	parseEnumFields_prev = NULL;
@@ -1399,17 +1420,38 @@ static void findObjcTags (void)
 	ignorePreprocStuff_escaped = false;
 
 	st.name = vStringNew ();
+	st.separated = false;
 	updateLine(&st);
 	toDoNext = &globalScope;
 	tok = lex (&st);
 	while (tok != Tok_EOF)
 	{
 		(*toDoNext) (st.name, tok, st.ln, st.pos);
+
+		/* Keep the spelling of each token while ignoreBalanced tracks
+		 * nested declarators such as function pointers. */
+		if (tok != Tok_EOL && functionCorkIndex != CORK_NIL)
+		{
+			if (st.separated && !vStringIsEmpty (parameters)
+				&& vStringLast (parameters) != '(' && tok != Tok_PARR)
+				vStringPut (parameters, ' ');
+			vStringNCatS (parameters, (const char *) st.tokenStart,
+						  st.cp - st.tokenStart);
+			if (ignoreBalanced_count == 0)
+			{
+				tagEntryInfo *e = getEntryInCorkQueue (functionCorkIndex);
+				if (e && tok == Tok_PARR)
+					e->extensionFields.signature = vStringStrdup (parameters);
+				vStringClear (parameters);
+				functionCorkIndex = CORK_NIL;
+			}
+		}
+		st.separated = tok == Tok_EOL;
 		tok = lex (&st);
 	}
 	vStringDelete(st.name);
 
-	vStringDelete (name);
+	vStringDelete (parameters);
 	vStringDelete (parentName);
 	vStringDelete (tempName);
 	objcStringDelete (fullMethodName);
