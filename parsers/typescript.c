@@ -278,6 +278,9 @@ typedef struct sBlockState {
 	int parsed;
 	int nestLevel;
 	int curlyLevel;
+	/* These are used only for parsing "<...>". */
+	int parenLevel;
+	int squareLevel;
 } blockState;
 
 static fieldDefinition TsFields[] = {
@@ -368,6 +371,8 @@ CTAGS_INLINE void parseStringDQuote(const int c, tokenInfo * const token,
 									parserState *state, parserResult * const result);
 CTAGS_INLINE void parseStringTemplate(const int c, tokenInfo * const token,
 									  parserState *state, parserResult * const result);
+CTAGS_INLINE void parseArrow(const int c, tokenInfo * const token,
+							 parserState *state, parserResult * const result);
 
 static int emitTag(const tokenInfo *const token, const tsKind kind)
 {
@@ -771,6 +776,33 @@ CTAGS_INLINE void parseString(const int c, tokenInfo *const token, const char qu
 }
 
 
+/* '<' can be the less-than operator. If so, looking for the matching '>'
+ * can go beyond the brackets enclosing '<', or can find '>' in brackets
+ * opened after '<'. */
+static bool isUnbalancedInGeneric (const int c, blockState *state)
+{
+	switch (c)
+	{
+		case '(':
+			state->parenLevel += 1;
+			break;
+		case ')':
+			state->parenLevel -= 1;
+			break;
+		case '[':
+			state->squareLevel += 1;
+			break;
+		case ']':
+			state->squareLevel -= 1;
+			break;
+		case '>':
+			return state->nestLevel == 1
+				&& (state->parenLevel > 0 || state->squareLevel > 0 || state->curlyLevel > 0);
+	}
+
+	return state->parenLevel < 0 || state->squareLevel < 0 || state->curlyLevel < 0;
+}
+
 CTAGS_INLINE void parseBlock(const int c, tokenInfo *const token, tokenType const ttype,
 							 const char start, const char end, blockState *state,
 							 parserResult *const result)
@@ -791,6 +823,12 @@ CTAGS_INLINE void parseBlock(const int c, tokenInfo *const token, tokenType cons
 	else if (c == '}')
 		state->curlyLevel -= 1;
 
+	if (start == '<' && isUnbalancedInGeneric (c, state))
+	{
+		result->status = PARSER_FAILED;
+		return;
+	}
+
 	if (c == start)
 		state->nestLevel += 1;
 	else if (c == end)
@@ -809,6 +847,9 @@ CTAGS_INLINE void parseBlock(const int c, tokenInfo *const token, tokenType cons
 		return;
 	}
 
+	//skip "=>" not to take its '>' as the end of "<...>":
+	if (start == '<')
+		tryParser ((Parser) parseArrow, token, false);
 	//skip comments:
 	tryParser ((Parser) parseComment, token, false);
 	//skip strings:
@@ -1571,10 +1612,11 @@ static void parseVariable (bool constVar, bool localVar, const int scope, tokenI
 }
 
 MULTI_CHAR_PARSER_DEF (FunctionArgsChars, "\n(", TOKEN_NL, TOKEN_OPEN_PAREN)
-MULTI_CHAR_PARSER_DEF (FunctionArgsAfterParenChars, "|&=?[]{})\n:,.@",
+MULTI_CHAR_PARSER_DEF (FunctionArgsAfterParenChars, "|&=?[]{})\n:,.@<",
 		TOKEN_PIPE, TOKEN_AMPERSAND, TOKEN_EQUAL_SIGN, TOKEN_QUESTION_MARK,
 		TOKEN_OPEN_SQUARE, TOKEN_CLOSE_SQUARE, TOKEN_OPEN_CURLY, TOKEN_CLOSE_CURLY,
-		TOKEN_CLOSE_PAREN, TOKEN_NL, TOKEN_COLON, TOKEN_COMMA, TOKEN_PERIOD, TOKEN_AT)
+		TOKEN_CLOSE_PAREN, TOKEN_NL, TOKEN_COLON, TOKEN_COMMA, TOKEN_PERIOD, TOKEN_AT,
+		TOKEN_LOWER)
 static void parseFunctionArgs (const int scope, tokenInfo *const token)
 {
 	TRACE_ENTER();

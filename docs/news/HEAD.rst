@@ -146,6 +146,10 @@ TypeScript:
 
     * Tag consecutive class fields that have no type annotations,
       initializers, or trailing semicolons.
+    * Fix a bug where ``<`` in an expression, as in
+      ``return a < b ? x : y``, was read as the start of type arguments.
+      Definitions after it could be missing from the tags file. ``>`` of
+      ``=>`` no longer ends type arguments.
 
 PHP:
 
