@@ -1061,6 +1061,13 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 	return r;
 }
 
+static bool readDefinedMethod (const unsigned char **cp, const unsigned char *end, rubyKind kind)
+{
+	int r = readMethodAndEmitTags (cp, end, kind);
+	NestingLevel *nl = nestingLevelsGetCurrent (nesting);
+	return nl && r == nl->corkIndex;
+}
+
 static int readStringAndEmitTag (const unsigned char **cp, rubyKind kind, int role)
 {
 	int r = CORK_NIL;
@@ -1518,15 +1525,7 @@ static void findRubyTags (void)
 		else if (canMatchKeywordWithAssign (&cp, lend, "alias_method"))
 			readMethodAndEmitTags (&cp, lend, K_ALIAS);
 		else if (canMatchKeywordWithAssign (&cp, lend, "define_method"))
-		{
-			int r = readMethodAndEmitTags (&cp, lend, K_METHOD);
-			/* "define_method(m)" makes a scope.
-			 * In that case, we know we will see '{' or 'do' soon.
-			 */
-			NestingLevel *nl = nestingLevelsGetCurrent (nesting);
-			if (nl && r == nl->corkIndex)
-				expect_separator = true;
-		}
+			expect_separator |= readDefinedMethod (&cp, lend, K_METHOD);
 		else if ((canMatchKeywordWithAssign (&cp, lend, "private")
 				  || canMatchKeywordWithAssign (&cp, lend, "protected")
 				  || canMatchKeywordWithAssign (&cp, lend, "public")
