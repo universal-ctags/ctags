@@ -1,0 +1,9 @@
+Writer	input.rb	/^class Writer$/;"	c	end:33
+quote	input.rb	/^  def quote(str, mark = "\\"")$/;"	f	class:Writer	signature:(str, mark = "\\"")	end:4
+single	input.rb	/^  def single(mark = '\\'', slash = '\\\\')$/;"	f	class:Writer	signature:(mark = '\\'', slash = '\\\\')	end:8
+loaded?	input.rb	/^  def loaded?(name, features = $")$/;"	f	class:Writer	signature:(name, features = $")	end:12
+rest	input.rb	/^  def rest(str = $')$/;"	f	class:Writer	signature:(str = $')	end:16
+pattern	input.rb	/^  def pattern(re = \/\\"\/)$/;"	f	class:Writer	signature:(re = /\\"/)	end:20
+paren	input.rb	/^  def paren(re = \/\\(\/, hash = \/\\#\/)$/;"	f	class:Writer	signature:(re = /\\(/, hash = /\\#/)	end:24
+print	input.rb	/^  def print(str, separator = $\\)$/;"	f	class:Writer	signature:(str, separator = $\\)	end:28
+split	input.rb	/^  def split(sep = ',', last = "\\\\")$/;"	f	class:Writer	signature:(sep = ',', last = "\\\\")	end:32
