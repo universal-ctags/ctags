@@ -1,0 +1,4 @@
+--sort=no
+--kinds-C++=*
+--fields=+stKZne
+--fields-C++=+{template}
