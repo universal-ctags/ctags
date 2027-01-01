@@ -56,11 +56,30 @@ typedef struct {
 static void parseSelector (vString *const string, const int firstChar)
 {
 	int c = firstChar;
+	int depth = 0;
 	do
 	{
-		vStringPut (string, c);
+		if (c == '(')
+			depth++;
+		else if (c == ')' && depth > 0)
+			depth--;
+
+		if (isspace (c))
+			c = ' ';
+		if (c != ' ' || vStringLast (string) != ' ')
+			vStringPut (string, c);
+		if (c == '\\')
+		{ /* the next character is a part of the name */
+			c = getcFromInputFile ();
+			if (c == EOF)
+				break;
+			vStringPut (string, c);
+		}
 		c = getcFromInputFile ();
-	} while (isSelectorChar (c));
+		/* The arguments of a pseudo-class like :is() can be a list of
+		 * selectors. A brace means that the parenthesis isn't closed. */
+	} while (isSelectorChar (c) || c == '\\' ||
+			 (depth > 0 && c != EOF && c != '{' && c != '}'));
 	ungetcToInputFile (c);
 }
 
@@ -123,7 +142,7 @@ getNextChar:
 		}
 
 		default:
-			if (! isSelectorChar (c))
+			if (! isSelectorChar (c) && c != '\\')
 			{
 				vStringPut (token->string, c);
 				token->type = c;
@@ -141,11 +160,21 @@ getNextChar:
 static cssKind classifySelector (const vString *const selector)
 {
 	size_t i;
+	int depth = 0;
 
 	for (i = vStringLength (selector); i > 0; --i)
 	{
 		char c = vStringChar (selector, i - 1);
-		if (c == '.')
+		if (i > 1 && vStringChar (selector, i - 2) == '\\')
+			continue;
+		/* The arguments of a pseudo-class don't tell what is selected. */
+		if (c == ')')
+			depth++;
+		else if (c == '(' && depth > 0)
+			depth--;
+		else if (depth > 0)
+			continue;
+		else if (c == '.')
 			return K_CLASS;
 		else if (c == '#')
 			return K_ID;

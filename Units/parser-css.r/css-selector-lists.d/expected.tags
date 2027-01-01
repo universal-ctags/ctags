@@ -1,0 +1,7 @@
+.card:not(.wide, .tall) > .title	input.css	/^.card:not(.wide, .tall) > .title { color: red }$/;"	c
+:is(h1, h2, h3) .anchor	input.css	/^    h3) .anchor, #menu:has(> .open) { color: red }$/;"	c
+#menu:has(> .open)	input.css	/^    h3) .anchor, #menu:has(> .open) { color: red }$/;"	i
+a:not(#home)	input.css	/^a:not(#home) { color: red }$/;"	s
+.md\\:w-1\\/2	input.css	/^.md\\:w-1\\\/2, .w-1\\.5 { width: 50% }$/;"	c
+.w-1\\.5	input.css	/^.md\\:w-1\\\/2, .w-1\\.5 { width: 50% }$/;"	c
+.last	input.css	/^.last { color: red }$/;"	c
