@@ -297,6 +297,10 @@ Ruby:
       ``end`` or ``if`` in it broke the scopes of the tags after it.
     * Add ``heredoc``/``h`` kind (disabled by default) with ``endmarker``
       role and ``end`` field for extracting here-document markers.
+    * Handle escaped quotes in string literals, as in ``"\""``, and the global
+      variables ``$"`` and ``$'``.  In the parameters of a method, they made
+      all definitions after the method missing from the tags file.  In a
+      method body, they could break the scopes of the tags after it.
 
 CPreProcessor/C/C++/CUDA:
 

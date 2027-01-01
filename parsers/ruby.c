@@ -428,11 +428,17 @@ extern bool rubySkipWhitespace (const unsigned char** cp)
 	return r;
 }
 
-/* TODO: handle double quote if boundary == '"' */
+/* Escape sequences are stored to vstr as written in the source. */
 static void parseString (const unsigned char** cp, unsigned char boundary, vString* vstr)
 {
 	while (**cp != 0 && **cp != boundary)
 	{
+		if (**cp == '\\' && *(*cp + 1) != '\0')
+		{
+			if (vstr)
+				vStringPut (vstr, **cp);
+			++*cp;
+		}
 		if (vstr)
 			vStringPut (vstr, **cp);
 		++*cp;
@@ -441,6 +447,17 @@ static void parseString (const unsigned char** cp, unsigned char boundary, vStri
 	/* skip the last found '"' */
 	if (**cp == boundary)
 		++*cp;
+}
+
+/* Return true if the cursor is at an escaped quote or an escaped backslash
+ * outside of string literals like in /\"/, or at the global variable $" or $'.
+ * The quote after the cursor doesn't start a string literal. */
+static bool isBeforeNonStringQuote (const unsigned char *cp)
+{
+	unsigned char next = *cp? *(cp + 1): '\0';
+
+	return ((*cp == '\\' && (next == '"' || next == '\'' || next == '\\'))
+			|| (*cp == '$' && (next == '"' || next == '\'')));
 }
 
 extern bool rubyParseString (const unsigned char** cp, unsigned char boundary, vString* vstr)
@@ -703,6 +720,17 @@ static void parseSignature (const unsigned char** cp, vString* vstr)
 				parseString (cp, b, vstr);
 				vStringPut (vstr, b);
 				continue;
+			}
+			else if (isBeforeNonStringQuote (*cp)
+					 || (**cp == '$' && *(*cp + 1) == '\\')
+					 || (**cp == '\\' && *(*cp + 1) != '\0'))
+			{
+				/* This also covers escaped parentheses and '#' in regular
+				 * expression literals. The backslash in the global variable
+				 * $\ doesn't escape the next character. */
+				vStringPut (vstr, **cp);
+				++*cp;
+				vStringPut (vstr, **cp);
 			}
 			else if (isspace ((unsigned char) vStringLast (vstr)))
 			{
@@ -1603,10 +1631,17 @@ static void findRubyTags (void)
 			{
 				unsigned char b = *cp;
 				/* Skip string literals.
-				 * FIXME: should cope with escapes and interpolation.
+				 * FIXME: should cope with interpolation.
 				 */
 				++cp;
 				parseString (&cp, b, NULL);
+			}
+			else if (isBeforeNonStringQuote (cp))
+			{
+				/* The word after an escaped quote is not a keyword. */
+				cp += 2;
+				while (isIdentChar (*cp))
+					++cp;
 			}
 			else if (*cp == ';')
 			{

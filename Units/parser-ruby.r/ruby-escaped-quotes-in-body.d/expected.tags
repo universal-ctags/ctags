@@ -1,0 +1,10 @@
+Printer	input.rb	/^class Printer$/;"	c	end:41
+close	input.rb	/^  def close$/;"	f	class:Printer	signature:()	end:4
+open	input.rb	/^  def open$/;"	f	class:Printer	signature:()	end:8
+scan	input.rb	/^  def scan(str)$/;"	f	class:Printer	signature:(str)	end:14
+quoted_word	input.rb	/^  def quoted_word(str)$/;"	f	class:Printer	signature:(str)	end:18
+end_word	input.rb	/^  def end_word(str)$/;"	f	class:Printer	signature:(str)	end:22
+do_word	input.rb	/^  def do_word(str)$/;"	f	class:Printer	signature:(str)	end:26
+interpolation	input.rb	/^  def interpolation(str)$/;"	f	class:Printer	signature:(str)	end:30
+features	input.rb	/^  def features$/;"	f	class:Printer	signature:()	end:36
+last	input.rb	/^  def last$/;"	f	class:Printer	signature:()	end:40
