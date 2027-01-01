@@ -2248,14 +2248,16 @@ static bool languageSupportsGenerics (void)
 
 static void processAngleBracket (void)
 {
-	int c = cppGetc ();
+	const bool generics = languageSupportsGenerics ();
+	int c = generics ? skipToNonWhite () : cppGetc ();
 	if (c == '>')
 	{
 		/* already found match for template */
 	}
-	else if (languageSupportsGenerics () && c != '<' && c != '=')
+	/* A Java or C# type argument cannot start with a digit.  Looking
+	 * for a matching '>' in e.g. 1 < 3 would skip later declarations. */
+	else if (generics && c != '<' && c != '=' && !cppIsdigit (c))
 	{
-		/* this is a template */
 		cppUngetc (c);
 		skipToMatch ("<>");
 	}
