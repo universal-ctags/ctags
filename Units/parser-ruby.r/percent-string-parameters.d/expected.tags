@@ -1,0 +1,5 @@
+Message	input.rb	/^class Message$/;"	c	end:13
+render	input.rb	/^  def render(text = %q{a)b}, color = false)$/;"	f	class:Message	signature:(text = %q{a)b}, color = false)	end:3
+escaped	input.rb	/^  def escaped(text = %Q!a\\!)b!, suffix = nil)$/;"	f	class:Message	signature:(text = %Q!a\\!)b!, suffix = nil)	end:6
+format	input.rb	/^  def format(label: %Q<#{name}>, width: 20)$/;"	f	class:Message	signature:(label: %Q<#{name}>, width: 20)	end:9
+after	input.rb	/^  def after$/;"	f	class:Message	signature:()	end:12

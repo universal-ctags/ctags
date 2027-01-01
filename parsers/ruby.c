@@ -485,7 +485,13 @@ static bool rubyParsePercent_q (const unsigned char** cp, vString* vstr)
 	unsigned int depth = 1;
 	while (*p != '\0')
 	{
-		if (*p == boundary[1])
+		if (*p == '\\' && *p != boundary[1] && p[1] != '\0')
+		{
+			if (vstr)
+				vStringPut (vstr, *p);
+			p++;
+		}
+		else if (*p == boundary[1])
 		{
 			depth--;
 			if (depth == 0)
@@ -496,7 +502,8 @@ static bool rubyParsePercent_q (const unsigned char** cp, vString* vstr)
 		}
 		else if (recursive && boundary[0] == *p)
 			depth++;
-		vStringPut (vstr, *p);
+		if (vstr)
+			vStringPut (vstr, *p);
 		p++;
 	}
 	return false;
@@ -509,6 +516,7 @@ extern bool rubyParsePercentString (const unsigned char** cp, vString* vstr)
 	switch (*p)
 	{
 	case 'q':
+	case 'Q':
 		++p;
 		if (rubyParsePercent_q(&p, vstr))
 		{
@@ -670,6 +678,25 @@ extern bool rubyParseModuleName (const unsigned char **cp, vString* vstr)
 	return (parseIdentifier (cp, *cp + cp_length, vstr, K_MODULE) == K_MODULE);
 }
 
+static bool parsePercentDefault (const unsigned char** cp, vString* vstr)
+{
+	/* Only match defaults after '=' or ':' so a modulo operator stays
+	 * an operator, even when its right operand starts with q. */
+	const char *signature = vStringValue (vstr);
+	size_t n = vStringLength (vstr);
+	while (n && isspace ((unsigned char) signature[n - 1]))
+		n--;
+	if (!n || !charIsIn (signature[n - 1], "=:"))
+		return false;
+
+	const unsigned char *p = *cp + 1;
+	if (!rubyParsePercentString (&p, NULL))
+		return false;
+	vStringNCatS (vstr, (const char *) *cp, p - *cp + 1);
+	*cp = p + 1;
+	return true;
+}
+
 static void parseSignature (const unsigned char** cp, vString* vstr)
 {
 	int depth = 1;
@@ -682,6 +709,8 @@ static void parseSignature (const unsigned char** cp, vString* vstr)
 		 */
 		while (! (depth == 0 || **cp == '\0'))
 		{
+			if (**cp == '%' && parsePercentDefault (cp, vstr))
+				continue;
 			if (**cp == '(' || **cp == ')')
 			{
 				depth += (**cp == '(')? 1: -1;
