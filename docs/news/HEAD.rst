@@ -187,6 +187,11 @@ Python:
     * Attach ``end`` fields to the classes and functions left open at the end
       of an input file whose last line has no newline.
 
+ObjectiveC:
+
+    * Record the ``signature`` field for C functions in Objective-C and
+      Objective-C++ files.
+
 Clojure:
 
     * Verify namespace when extracting tag.
