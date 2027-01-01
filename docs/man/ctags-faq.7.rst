@@ -348,6 +348,27 @@ on Windows, Universal Ctags only support file names represented in the current
 code page. If you still want to use Unicode file names on them, use Cygwin or
 MSYS2 version of Universal Ctags as a workaround.
 
+Why does recursive tagging skip a source directory named ``vendor.so``?
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. MEMO: from https://github.com/universal-ctags/ctags/issues/3076
+
+The built-in exclusion patterns include ``*.so`` and ``*.lib``. Exclusion
+patterns apply to directories as well as files, so ``-R`` skips a matching
+source directory and does not visit the files inside it. Use
+``ctags --options=NONE --list-excludes`` to see the built-in patterns.
+
+To include such a directory, clear the exclusions and pass the specific
+source subtree you intend to index. This example writes the tags to standard
+output:
+
+.. code-block:: sh
+
+	ctags --options=NONE --exclude= --links=no -R -o - src/vendor.so
+
+``--exclude=`` clears the entire exclusion list, not just the matching
+pattern. Add any exclusions you still need after that option.
+
 Why does zsh cause "zsh: no matches found" error?
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
