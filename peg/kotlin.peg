@@ -74,7 +74,7 @@ typeConstraint <- annotation* simpleIdentifier __* COLON __* type
 classMemberDeclarations <- (classMemberDeclaration semis?)*
 classMemberDeclaration <- secondaryConstructor / anonymousInitializer / companionObject / declaration
 anonymousInitializer <- INIT __* block
-companionObject <- modifiers? COMPANION __* (DATA __*)? OBJECT {PUSH_KIND(auxil, K_OBJECT);} <(__* simpleIdentifier)?> {makeKotlinTag(auxil, $1e-$1s != 0 ? $1 : "Companion", $1s, true);} (__* COLON __* delegationSpecifiers)? (__* classBody)? {POP_SCOPE(auxil);}
+companionObject <- modifiers? COMPANION __* (DATA __*)? OBJECT {PUSH_KIND(auxil, K_OBJECT);} (__* <simpleIdentifier> {makeKotlinTag(auxil, $1, $1s, true);} / <''> {makeKotlinTag(auxil, "Companion", $2s, true);}) (__* COLON __* delegationSpecifiers)? (__* classBody)? {POP_SCOPE(auxil);}
 functionValueParameters <- LPAREN __* (functionValueParameter (__* COMMA __* functionValueParameter)* (__* COMMA)?)? __* RPAREN
 functionValueParameter <- parameterModifiers? _* parameter (__* ASSIGNMENT __* expression)?
 functionDeclaration <- modifiers? _* FUN {PUSH_KIND(auxil, K_METHOD);} _* (__* typeParameters)? _* (__* receiverTypeAndDot)? __* <simpleIdentifier> {makeKotlinTag(auxil, $1, $1s, true);} __* functionValueParameters _* (__* COLON __* type)? _* (__* typeConstraints)? _* (__* functionBody)? {POP_SCOPE(auxil);}
