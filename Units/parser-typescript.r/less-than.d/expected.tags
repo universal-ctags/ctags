@@ -1,0 +1,35 @@
+foo	input.ts	/^const foo = () => {$/;"	constant
+bar	input.ts	/^const bar = () => {}$/;"	constant
+inBrackets	input.ts	/^function inBrackets(x: number, y: number) {$/;"	function
+x	input.ts	/^function inBrackets(x: number, y: number) {$/;"	parameter	function:inBrackets
+y	input.ts	/^function inBrackets(x: number, y: number) {$/;"	parameter	function:inBrackets
+list	input.ts	/^  const list = [x < y]$/;"	constant	function:inBrackets
+obj	input.ts	/^  const obj = { less: x < y }$/;"	constant	function:inBrackets
+i	input.ts	/^  let i = (x < y) ? 1 : 2$/;"	local	function:inBrackets
+j	input.ts	/^  for (let j = 0, n = 1; j < n; j++) {}$/;"	local	function:inBrackets
+n	input.ts	/^  for (let j = 0, n = 1; j < n; j++) {}$/;"	local	function:inBrackets
+small	input.ts	/^const small = x < 10$/;"	constant
+inc	input.ts	/^const inc = (v: number) => v + 1$/;"	constant
+check	input.ts	/^function check(n: number) {$/;"	function
+n	input.ts	/^function check(n: number) {$/;"	parameter	function:check
+inDefault	input.ts	/^function inDefault(a = x < y, cb = () => {}, c = 1) {$/;"	function
+a	input.ts	/^function inDefault(a = x < y, cb = () => {}, c = 1) {$/;"	parameter	function:inDefault
+cb	input.ts	/^function inDefault(a = x < y, cb = () => {}, c = 1) {$/;"	parameter	function:inDefault
+c	input.ts	/^function inDefault(a = x < y, cb = () => {}, c = 1) {$/;"	parameter	function:inDefault
+local	input.ts	/^  const local = 1$/;"	constant	function:inDefault
+Flags	input.ts	/^enum Flags {$/;"	enum
+A	input.ts	/^  A = 1 << 0,$/;"	enumerator	enum:Flags
+B	input.ts	/^  B = 1 << 1$/;"	enumerator	enum:Flags
+Range	input.ts	/^class Range {$/;"	class
+from	input.ts	/^  from = 0$/;"	property	class:Range
+to	input.ts	/^  to = 1$/;"	property	class:Range
+empty	input.ts	/^  empty = (this.from < this.to)$/;"	property	class:Range
+callbacks	input.ts	/^const callbacks = new Map<string, () => void>()$/;"	constant
+nested	input.ts	/^const nested = new Map<string, { f: (a: Array<[number, string]>) => void; n: number }>()$/;"	constant
+handler	input.ts	/^let handler: Array<(a: number[]) => { ok: boolean }> = []$/;"	variable
+Getter	input.ts	/^type Getter = Promise<() => string>$/;"	alias
+Choice	input.ts	/^class Choice<T='a', U extends () =>'b' = () =>'b'> {$/;"	class
+chosen	input.ts	/^  chosen = 1$/;"	property	class:Choice
+Last	input.ts	/^interface Last {$/;"	interface
+value	input.ts	/^  value: Map<string, (n: number) => void>$/;"	property	interface:Last
+end	input.ts	/^  end: number$/;"	property	interface:Last
