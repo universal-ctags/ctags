@@ -161,6 +161,11 @@ PHP:
       typed class constants of PHP 8.3, as in ``const string NAME = 'x';``.
       Only the first name of a list used to be tagged, and a typed constant
       was not tagged at all.
+    * Tag enums, as in ``enum Suit: string implements HasLabel {...}``, as
+      classes and put their constants and methods in the scope of the enum.
+      An enum used to produce no tag, and its members ended up at the file
+      or namespace level.  ``enum`` is still accepted as the name of a
+      function, a constant or a type.
 
 C#:
 

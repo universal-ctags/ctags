@@ -1,0 +1,14 @@
+App\\Enum	input.php	/^namespace App\\Enum;$/;"	n
+Suit	input.php	/^enum Suit: string implements HasLabel, \\JsonSerializable$/;"	c	namespace:App\\Enum
+Wild	input.php	/^    const Wild = self::Spades;$/;"	d	class:App\\Enum\\Suit
+fromChar	input.php	/^    public static function fromChar(string $c): self$/;"	f	class:App\\Enum\\Suit	typeref:class:Suit
+label	input.php	/^    public function label(): string$/;"	f	class:App\\Enum\\Suit	typeref:unknown:string
+Status	input.php	/^enum Status$/;"	c	namespace:App\\Enum
+isOn	input.php	/^    public function isOn(): bool$/;"	f	class:App\\Enum\\Status	typeref:unknown:bool
+Holder	input.php	/^final class Holder$/;"	c	namespace:App\\Enum
+kind	input.php	/^    public Enum $kind;$/;"	v	class:App\\Enum\\Holder	typeref:unknown:Enum
+enum	input.php	/^    public function enum(Enum $e): Enum$/;"	f	class:App\\Enum\\Holder	typeref:unknown:Enum
+enum	input.php	/^function enum()$/;"	f	namespace:App\\Enum
+x	input.php	/^$x = enum();$/;"	v	namespace:App\\Enum
+y	input.php	/^$y = Status::enum;$/;"	v	namespace:App\\Enum
+After	input.php	/^class After {}$/;"	c	namespace:App\\Enum

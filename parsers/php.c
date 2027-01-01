@@ -1285,9 +1285,13 @@ static void skipOverParens (tokenInfo *token)
  * if @name is not NULL, parses an anonymous class with name @name
  * 	new class {}
  * 	new class(1, 2) {}
- * 	new class(1, 2) extends Foo implements iFoo, iBar {} */
+ * 	new class(1, 2) extends Foo implements iFoo, iBar {}
+ *
+ * if @isEnum is true, parses an enum, which is tagged as a class
+ * 	enum Foo {}
+ * 	enum Foo: string implements iFoo {} */
 static bool parseClassOrIface (tokenInfo *const token, const phpKind kind,
-                                  const tokenInfo *name)
+                                  const tokenInfo *name, const bool isEnum)
 {
 	bool readNext = true;
 	implType impl = CurrentStatement.impl;
@@ -1310,6 +1314,14 @@ static bool parseClassOrIface (tokenInfo *const token, const phpKind kind,
 		copyToken (nameFree, token, true);
 
 		readToken (token);
+
+		/* the backing type of an enum, as in "enum Foo: string" */
+		if (isEnum && token->type == TOKEN_COLON)
+		{
+			readToken (token);
+			if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
+				readToken (token);
+		}
 	}
 
 	inheritance = vStringNew ();
@@ -1347,6 +1359,16 @@ static bool parseClassOrIface (tokenInfo *const token, const phpKind kind,
 			}
 			readToken (token);
 		}
+	}
+
+	/* "enum" is not a reserved word, so only believe it when a body follows */
+	if (isEnum && token->type != TOKEN_OPEN_CURLY)
+	{
+		if (nameFree)
+			deleteToken (nameFree);
+		vStringDelete (parent);
+		vStringDelete (inheritance);
+		return false;
 	}
 
 	makeClassOrIfaceTag (kind, name, inheritance, impl);
@@ -1936,13 +1958,13 @@ static void enterScope (tokenInfo *const parentToken,
 							copyToken (name, token, true);
 							anonGenerate (name->string, "AnonymousClass", K_CLASS);
 							name->anonymous = true;
-							readNext = parseClassOrIface (token, K_CLASS, name);
+							readNext = parseClassOrIface (token, K_CLASS, name, false);
 							deleteToken (name);
 						}
 						break;
 
-					case KEYWORD_class:		readNext = parseClassOrIface (token, K_CLASS, NULL);		break;
-					case KEYWORD_interface:	readNext = parseClassOrIface (token, K_INTERFACE, NULL);	break;
+					case KEYWORD_class:		readNext = parseClassOrIface (token, K_CLASS, NULL, false);	break;
+					case KEYWORD_interface:	readNext = parseClassOrIface (token, K_INTERFACE, NULL, false);	break;
 					case KEYWORD_trait:		readNext = parseTrait (token);								break;
 					case KEYWORD_function:	readNext = parseFunction (token, NULL);						break;
 					case KEYWORD_const:		readNext = parseConstant (token);							break;
@@ -1976,8 +1998,22 @@ static void enterScope (tokenInfo *const parentToken,
 				readNext = true;
 				break;
 			case TOKEN_IDENTIFIER:
-				vStringCat (typeName, token->string);
-				readNext = true;
+				/* enum is a soft keyword: "enum Foo {" declares one,
+				 * but it is also a valid name for a type or a function */
+				if (strcasecmp (vStringValue (token->string), "enum") == 0)
+				{
+					vString *word = vStringNewCopy (token->string);
+
+					readNext = parseClassOrIface (token, K_CLASS, NULL, true);
+					if (! readNext)
+						vStringCat (typeName, word); /* not an enum after all */
+					vStringDelete (word);
+				}
+				else
+				{
+					vStringCat (typeName, token->string);
+					readNext = true;
+				}
 				break;
 			case TOKEN_VARIABLE:
 				readNext = parseVariable (token,
