@@ -1,0 +1,4 @@
+path	input.rs	/^fn path() -> String {$/;"	f
+quoted	input.rs	/^fn quoted() {$/;"	f
+AFTER	input.rs	/^const AFTER: &str = "a\\\\";$/;"	C
+last	input.rs	/^fn last() {}$/;"	f

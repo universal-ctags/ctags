@@ -274,7 +274,7 @@ static void scanIdentifier (lexerState *lexer)
 	} while(lexer->cur_c != EOF && isIdentifierContinue(lexer->cur_c));
 }
 
-/* Double-quoted strings, we only care about the \" escape. These
+/* Double-quoted strings, we only care about the \" and \\ escapes. These
  * last past the end of the line, so be careful not too store too much
  * of them (see MAX_STRING_LENGTH). The only place we look at their
  * contents is in the function definitions, and there the valid strings are
@@ -285,7 +285,8 @@ static void scanString (lexerState *lexer)
 	advanceAndStoreChar(lexer);
 	while (lexer->cur_c != EOF && lexer->cur_c != '"')
 	{
-		if (lexer->cur_c == '\\' && lexer->next_c == '"')
+		if (lexer->cur_c == '\\'
+			&& (lexer->next_c == '"' || lexer->next_c == '\\'))
 			advanceAndStoreChar(lexer);
 		advanceAndStoreChar(lexer);
 	}
