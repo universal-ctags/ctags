@@ -1,0 +1,14 @@
+n	input.cpp	/^namespace n {$/;"	namespace	file:
+C	input.cpp	/^    struct C { static int member; };$/;"	struct	scope:namespace:n	file:
+member	input.cpp	/^    struct C { static int member; };$/;"	member	scope:struct:n::C	typeref:typename:int	file:
+inner	input.cpp	/^    namespace inner { extern int other; }$/;"	namespace	scope:namespace:n	file:
+n	input.cpp	/^namespace n { namespace second { extern int x; } }$/;"	namespace	file:
+second	input.cpp	/^namespace n { namespace second { extern int x; } }$/;"	namespace	scope:namespace:n	file:
+x	input.cpp	/^int n::second::x;$/;"	variable	scope:namespace:n::second	typeref:typename:int
+value	input.cpp	/^int n::value;$/;"	variable	scope:namespace:n	typeref:typename:int
+member	input.cpp	/^int n::C::member;$/;"	member	scope:class:n::C	typeref:typename:int
+other	input.cpp	/^int n::inner::other;$/;"	variable	scope:namespace:n::inner	typeref:typename:int
+Outer	input.cpp	/^struct Outer { struct inner { static int member; }; };$/;"	struct	file:
+inner	input.cpp	/^struct Outer { struct inner { static int member; }; };$/;"	struct	scope:struct:Outer	file:
+member	input.cpp	/^struct Outer { struct inner { static int member; }; };$/;"	member	scope:struct:Outer::inner	typeref:typename:int	file:
+member	input.cpp	/^int Outer::inner::member;$/;"	member	scope:class:Outer::inner	typeref:typename:int

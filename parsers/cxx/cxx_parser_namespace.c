@@ -254,8 +254,16 @@ bool cxxParserParseNamespace(void)
 
 				vString * pszProperties = uProperties ? cxxTagSetProperties(uProperties) : NULL;
 
+				// Reopened namespaces emit separate tags but share one symbol table.
+				int iNamespace = anyKindEntryInScope(cxxScopeGetDefTag(),
+						vStringValue(t->pszWord), CXXTagCPPKindNAMESPACE, true);
 				int iCorkQueueIndexFQ;
 				int iCorkQueueIndex = cxxTagCommit(&iCorkQueueIndexFQ);
+				if(iNamespace == CORK_NIL)
+					iNamespace = iCorkQueueIndex;
+				else if(iCorkQueueIndex != CORK_NIL)
+					unregisterEntry(iCorkQueueIndex);
+				cxxTagUseTokenAsPartOfDefTag(iNamespace, t);
 				if(iScopeCount < MAX_NESTED_NAMESPACES)
 				{
 					aCorkQueueIndices[iScopeCount].leafnm = iCorkQueueIndex;
