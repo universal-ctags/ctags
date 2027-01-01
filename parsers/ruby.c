@@ -99,6 +99,7 @@ struct blockData {
 	stringList *mixin;
 	rubySubparser *subparser;
 	int subparserCorkIndex;
+	bool singletonClass;		/* made for "class << obj" */
 };
 
 struct hereDoc {
@@ -568,13 +569,9 @@ static rubyKind parseIdentifier (
 	 */
 	bool had_sep = false;
 	const char* also_ok;
-	if (kind == K_METHOD)
+	if (kind == K_METHOD || kind == K_SINGLETON)
 	{
 		also_ok = ".?!=";
-	}
-	else if (kind == K_SINGLETON)
-	{
-		also_ok = "?!=";
 	}
 	else
 	{
@@ -635,7 +632,7 @@ static rubyKind parseIdentifier (
 		}
 		++*cp;
 
-		if (kind == K_METHOD)
+		if (kind == K_METHOD || kind == K_SINGLETON)
 		{
 			/* Recognize singleton methods. */
 			if (last_char == '.')
@@ -760,6 +757,9 @@ static int readAndEmitTagFull (const unsigned char** cp, const unsigned char *en
 			* For now, we don't create any.
 			*/
 			enterUnnamedScope ();
+			struct blockData *bdata =
+				nestingLevelGetUserData (nestingLevelsGetCurrent (nesting));
+			bdata->singletonClass = true;
 		}
 		else
 		{
@@ -1099,6 +1099,14 @@ static int readAndEmitDef (const unsigned char **cp, const unsigned char *end)
 	rubyKind kind = K_METHOD;
 	NestingLevel *nl = nestingLevelsGetCurrent (nesting);
 	tagEntryInfo *e_scope  = getEntryOfNestingLevel (nl);
+
+	/* Ignore the scopes made for "if", "begin", "do", ... */
+	for (int i = 1; e_scope && e_scope->placeholder
+			 && !((struct blockData *)nestingLevelGetUserData (nl))->singletonClass; i++)
+	{
+		nl = nestingLevelsGetNthParent (nesting, i);
+		e_scope = getEntryOfNestingLevel (nl);
+	}
 
 	/* if the def is inside an unnamed scope at the class level, assume
 	 * it's from a singleton from a construct like this:

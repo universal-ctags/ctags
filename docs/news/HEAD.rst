@@ -293,6 +293,8 @@ Ruby:
     * Skip the bodies of here documents (#454).
       Text like ``def`` or ``class`` in a here document was tagged, and
       ``end`` or ``if`` in it broke the scopes of the tags after it.
+    * Don't tag methods defined in blocks like ``if`` or ``begin`` in a class as
+      singleton methods. ``def self.foo`` there was tagged as ``self``.
     * Add ``heredoc``/``h`` kind (disabled by default) with ``endmarker``
       role and ``end`` field for extracting here-document markers.
 
