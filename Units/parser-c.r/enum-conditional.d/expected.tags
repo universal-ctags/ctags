@@ -1,0 +1,13 @@
+Command	input.c	/^typedef enum Command {$/;"	g	file:
+START	input.c	/^	START,$/;"	e	enum:Command	file:
+A	input.c	/^	A,$/;"	e	enum:Command	file:
+B	input.c	/^	B,$/;"	e	enum:Command	file:
+C	input.c	/^	C,$/;"	e	enum:Command	file:
+END	input.c	/^	END,$/;"	e	enum:Command	file:
+CommandId	input.c	/^} CommandId;$/;"	t	typeref:enum:Command	file:
+Mode	input.c	/^enum Mode {$/;"	g	file:
+QUICK	input.c	/^	QUICK,$/;"	e	enum:Mode	file:
+SLOW	input.c	/^	SLOW,$/;"	e	enum:Mode	file:
+DEFAULT	input.c	/^	DEFAULT$/;"	e	enum:Mode	file:
+X	input.c	/^enum X {$/;"	g	file:
+SHARED	input.c	/^	SHARED$/;"	e	enum:X	file:

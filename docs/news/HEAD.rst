@@ -301,6 +301,8 @@ CPreProcessor/C/C++/CUDA:
     * Handle the C23 and C++23 ``#elifdef`` and ``#elifndef`` directives as
       ``#elif``.  Definitions in such a branch after ``#if 0`` were missing
       from the tags file.
+    * Tag comma-terminated enumerators in ``#elif`` and ``#else`` branches
+      when the conditional starts between enumerators (#3766).
 
 Make:
 
