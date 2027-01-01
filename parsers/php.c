@@ -80,6 +80,7 @@ enum {
 	KEYWORD_private,
 	KEYWORD_protected,
 	KEYWORD_public,
+	KEYWORD_readonly,
 	KEYWORD_require,
 	KEYWORD_require_once,
 	KEYWORD_return,
@@ -92,7 +93,8 @@ enum {
 	KEYWORD_var,
 	KEYWORD_while,
 	KEYWORD_xor,
-	KEYWORD_yield
+	KEYWORD_yield,
+	COUNT_KEYWORD
 };
 typedef int keywordId; /* to allow KEYWORD_NONE */
 
@@ -199,6 +201,7 @@ static const keywordTable PhpKeywordTable[] = {
 	{ "private",		KEYWORD_private			},
 	{ "protected",		KEYWORD_protected		},
 	{ "public",			KEYWORD_public			},
+	{ "readonly",		KEYWORD_readonly		},
 	{ "require",		KEYWORD_require			},
 	{ "require_once",	KEYWORD_require_once	},
 	{ "return",			KEYWORD_return			},
@@ -212,6 +215,13 @@ static const keywordTable PhpKeywordTable[] = {
 	{ "while",			KEYWORD_while			},
 	{ "xor",			KEYWORD_xor				},
 	{ "yield",			KEYWORD_yield			}
+};
+
+/* Soft (context-sensitive) keywords keep TOKEN_IDENTIFIER as token->type so
+ * existing identifier paths (e.g., pre-PHP 8.1 class names) keep working,
+ * while preserving their keyword ID in token->keyword for O(1) checks. */
+static const bool softKeywordTable [COUNT_KEYWORD] = {
+	[KEYWORD_readonly] = true,
 };
 
 
@@ -238,6 +248,7 @@ typedef enum eTokenType {
 	TOKEN_AMPERSAND,
 	TOKEN_BACKSLASH,
 	TOKEN_QMARK,
+	TOKEN_PIPE,
 } tokenType;
 
 #ifdef DEBUG
@@ -265,6 +276,7 @@ static const char *tokenTypes[] = {
 	E(AMPERSAND),
 	E(BACKSLASH),
 	E(QMARK),
+	E(PIPE),
 #undef E
 };
 #endif
@@ -1027,6 +1039,7 @@ getNextChar:
 		case '[': token->type = TOKEN_OPEN_SQUARE;			break;
 		case ']': token->type = TOKEN_CLOSE_SQUARE;			break;
 		case '&': token->type = TOKEN_AMPERSAND;			break;
+		case '|': token->type = TOKEN_PIPE;					break;
 		case '\\': token->type = TOKEN_BACKSLASH;			break;
 
 		case ':':
@@ -1206,7 +1219,8 @@ getNextChar:
 				else
 					token->keyword = KEYWORD_NONE;
 
-				if (token->keyword == KEYWORD_NONE)
+				if (token->keyword == KEYWORD_NONE
+					|| softKeywordTable [token->keyword])
 					token->type = TOKEN_IDENTIFIER;
 				else
 					token->type = TOKEN_KEYWORD;
@@ -1234,8 +1248,15 @@ getNextChar:
 static void readQualifiedName (tokenInfo *const token, vString *name,
                                tokenInfo *const lastToken)
 {
-	while (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_BACKSLASH)
+	tokenType last = TOKEN_UNDEFINED;
+
+	while (token->type == TOKEN_BACKSLASH ||
+		   (token->type == TOKEN_IDENTIFIER &&
+			(last == TOKEN_BACKSLASH || last == TOKEN_UNDEFINED)) ||
+		   /* keywords are fine after a backslash, as in Foo\Default\Bar */
+		   (token->type == TOKEN_KEYWORD && last == TOKEN_BACKSLASH))
 	{
+		last = token->type;
 		if (name)
 		{
 			if (token->type == TOKEN_BACKSLASH)
@@ -1247,6 +1268,75 @@ static void readQualifiedName (tokenInfo *const token, vString *name,
 			copyToken (lastToken, token, true);
 		readToken (token);
 	}
+}
+
+/* reads a type declaration:
+ * 	int
+ * 	?Foo\Bar
+ * 	int|string|null
+ * 	Foo&Bar
+ * 	(Foo&Bar)|null
+ * 	static
+ * @token is left on the first token after the type. */
+static void readType (tokenInfo *const token, vString *const type)
+{
+	int depth = 0;
+
+	if (token->type == TOKEN_QMARK)
+	{
+		vStringPut (type, '?');
+		readToken (token);
+	}
+
+	while (true)
+	{
+		for (; token->type == TOKEN_OPEN_PAREN; depth++)
+		{
+			vStringPut (type, '(');
+			readToken (token);
+		}
+
+		/* the types that are keywords, and namespace\Foo */
+		if (token->type == TOKEN_KEYWORD &&
+			(token->keyword == KEYWORD_static ||
+			 token->keyword == KEYWORD_callable ||
+			 token->keyword == KEYWORD_namespace))
+		{
+			vStringCat (type, token->string);
+			readToken (token);
+		}
+		readQualifiedName (token, type, NULL);
+
+		for (; token->type == TOKEN_CLOSE_PAREN && depth > 0; depth--)
+		{
+			vStringPut (type, ')');
+			readToken (token);
+		}
+
+		if (token->type == TOKEN_PIPE)
+			vStringPut (type, '|');
+		else if (token->type == TOKEN_AMPERSAND)
+			vStringPut (type, '&');
+		else
+			break;
+		readToken (token);
+	}
+
+	if (depth > 0) /* it isn't a type */
+		vStringClear (type);
+}
+
+static bool isSoftKeyword (const tokenInfo *const token)
+{
+	return (token->type == TOKEN_IDENTIFIER
+			&& token->keyword != KEYWORD_NONE);
+}
+
+static bool isInClassBody (const tokenInfo *const token)
+{
+	return (token->parentKind == K_CLASS ||
+			token->parentKind == K_INTERFACE ||
+			token->parentKind == K_TRAIT);
 }
 
 static void enterScope (tokenInfo *const parentToken,
@@ -1403,6 +1493,7 @@ static bool parseTrait (tokenInfo *const token)
  * 	function &myfunc($foo, $bar) {}
  * 	function myfunc($foo, $bar) : type {}
  * 	function myfunc($foo, $bar) : ?type {}
+ * 	function myfunc($foo, $bar) : typeA|(typeB&typeC) {}
  *
  * if @name is not NULL, parses an anonymous function with name @name
  * 	$foo = function($foo, $bar) {}
@@ -1466,6 +1557,7 @@ static bool parseFunction (tokenInfo *const token, const tokenInfo *name)
 				case TOKEN_PERIOD:			vStringPut (arglist, '.');		break;
 				case TOKEN_SEMICOLON:		vStringPut (arglist, ';');		break;
 				case TOKEN_BACKSLASH:		vStringPut (arglist, '\\');		break;
+				case TOKEN_PIPE:			vStringPut (arglist, '|');		break;
 				case TOKEN_STRING:
 				{
 					vStringPut (arglist, '\'');
@@ -1474,6 +1566,7 @@ static bool parseFunction (tokenInfo *const token, const tokenInfo *name)
 					break;
 				}
 
+				case TOKEN_QMARK:
 				case TOKEN_IDENTIFIER:
 				case TOKEN_KEYWORD:
 				case TOKEN_VARIABLE:
@@ -1487,14 +1580,24 @@ static bool parseFunction (tokenInfo *const token, const tokenInfo *name)
 						case '[':
 						case '.':
 						case '\\':
+						case '?':
+						case '|':
 							/* no need for a space between those and the identifier */
 							break;
+
+						case '&':
+							/* Foo&Bar, but Foo& $bar */
+							if (token->type != TOKEN_VARIABLE)
+								break;
+							/* fall through */
 
 						default:
 							vStringPut (arglist, ' ');
 							break;
 					}
-					if (token->type == TOKEN_VARIABLE)
+					if (token->type == TOKEN_QMARK)
+						vStringPut (arglist, '?');
+					else if (token->type == TOKEN_VARIABLE)
 						vStringPut (arglist, '$');
 					vStringCat (arglist, token->string);
 					break;
@@ -1520,19 +1623,12 @@ static bool parseFunction (tokenInfo *const token, const tokenInfo *name)
 	if ((getInputLanguage () == Lang_php && token->type == TOKEN_COLON) ||
 	    (getInputLanguage () == Lang_zephir && token->type == TOKEN_OPERATOR))
 	{
-		if (arglist)
-			rtype = vStringNew ();
+		rtype = vStringNew ();
 
 		readToken (token);
-		if (token->type == TOKEN_QMARK)
-		{
-			if (rtype)
-				vStringPut (rtype, '?');
-			readToken (token);
-		}
-		readQualifiedName (token, rtype, NULL);
+		readType (token, rtype);
 
-		if (rtype && vStringIsEmpty (rtype))
+		if (vStringIsEmpty (rtype))
 		{
 			vStringDelete (rtype);
 			rtype = NULL;
@@ -1728,7 +1824,8 @@ static bool parseUse (tokenInfo *const token)
 			readToken (token);
 		}
 
-		if (nameToken->type == TOKEN_IDENTIFIER && PhpKinds[K_ALIAS].enabled)
+		if ((nameToken->type == TOKEN_IDENTIFIER || nameToken->type == TOKEN_KEYWORD) &&
+			PhpKinds[K_ALIAS].enabled)
 		{
 			tagEntryInfo entry;
 
@@ -1786,7 +1883,7 @@ static bool parseVariable (tokenInfo *const token, vString * typeName)
 		}
 		else
 		{
-			makeSimplePhpTag (name, kind, access);
+			makeTypedPhpTag (name, kind, access, typeName);
 			readNext = false;
 		}
 	}
@@ -1797,9 +1894,7 @@ static bool parseVariable (tokenInfo *const token, vString * typeName)
 		 * 		protected $foo;
 		 * 	}
 		 * but don't get fooled by stuff like $foo = $bar; */
-		if (token->parentKind == K_CLASS ||
-		    token->parentKind == K_INTERFACE ||
-		    token->parentKind == K_TRAIT)
+		if (isInClassBody (token))
 			makeTypedPhpTag (name, K_VARIABLE, access, typeName);
 	}
 	else
@@ -1821,13 +1916,24 @@ static bool parseNamespace (tokenInfo *const token)
 {
 	tokenInfo *nsToken = newToken ();
 
-	vStringClear (CurrentNamesapce);
 	copyToken (nsToken, token, false);
+	readToken (token);
 
-	do
+	/* not a declaration, but a relative name or the name of an argument:
+	 * 	namespace\foo ();
+	 * 	foo (namespace: $bar); */
+	if (token->type == TOKEN_BACKSLASH || token->type == TOKEN_COLON)
 	{
-		readToken (token);
-		if (token->type == TOKEN_IDENTIFIER)
+		deleteToken (nsToken);
+		return false;
+	}
+
+	vStringClear (CurrentNamesapce);
+	while (token->type != TOKEN_EOF &&
+		   token->type != TOKEN_SEMICOLON &&
+		   token->type != TOKEN_OPEN_CURLY)
+	{
+		if (token->type == TOKEN_IDENTIFIER || token->type == TOKEN_KEYWORD)
 		{
 			if (vStringLength (CurrentNamesapce) > 0)
 			{
@@ -1839,10 +1945,8 @@ static bool parseNamespace (tokenInfo *const token)
 			}
 			vStringCat (CurrentNamesapce, token->string);
 		}
+		readToken (token);
 	}
-	while (token->type != TOKEN_EOF &&
-		   token->type != TOKEN_SEMICOLON &&
-		   token->type != TOKEN_OPEN_CURLY);
 
 	if (vStringLength (CurrentNamesapce) > 0)
 		makeNamespacePhpTag (nsToken, CurrentNamesapce);
@@ -1915,6 +2019,10 @@ static void enterScope (tokenInfo *const parentToken,
 	{
 		bool readNext = true;
 
+		/* only the name of the property can follow its type */
+		if (token->type != TOKEN_VARIABLE)
+			vStringClear (typeName);
+
 		switch (token->type)
 		{
 			case TOKEN_OPEN_CURLY:
@@ -1971,13 +2079,15 @@ static void enterScope (tokenInfo *const parentToken,
 				break;
 
 			case TOKEN_QMARK:
-				vStringClear (typeName);
-				vStringPut (typeName, '?');
-				readNext = true;
-				break;
 			case TOKEN_IDENTIFIER:
-				vStringCat (typeName, token->string);
-				readNext = true;
+			case TOKEN_BACKSLASH:
+			case TOKEN_OPEN_PAREN:
+				if (isInClassBody (token)
+					&& ! (isSoftKeyword (token) && token->keyword == KEYWORD_readonly))
+				{
+					readType (token, typeName);
+					readNext = false;
+				}
 				break;
 			case TOKEN_VARIABLE:
 				readNext = parseVariable (token,

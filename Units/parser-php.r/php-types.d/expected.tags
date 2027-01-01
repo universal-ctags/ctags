@@ -1,0 +1,33 @@
+App	input.php	/^namespace App;$/;"	n
+Builder	input.php	/^interface Builder$/;"	i	namespace:App
+build	input.php	/^    public function build(int|string $id): static;$/;"	f	interface:App\\Builder	typeref:unknown:static	signature:(int|string $id)
+find	input.php	/^    public function find(int $id): self|null;$/;"	f	interface:App\\Builder	typeref:unknown:self|null	signature:(int $id)
+Query	input.php	/^abstract class Query implements Builder$/;"	c	namespace:App
+FLAGS	input.php	/^    const FLAGS = \\JSON_ERROR_NONE | \\JSON_THROW_ON_ERROR;$/;"	d	class:App\\Query
+untyped	input.php	/^    public $untyped;$/;"	v	class:App\\Query
+id	input.php	/^    public int|string $id;$/;"	v	class:App\\Query	typeref:unknown:int|string
+owner	input.php	/^    public null|Model\\User $owner = null;$/;"	v	class:App\\Query	typeref:unknown:null|Model\\User
+rows	input.php	/^    public (\\Countable&\\Traversable)|null $rows = null;$/;"	v	class:App\\Query	typeref:unknown:(\\Countable&\\Traversable)|null
+user	input.php	/^    protected ?Model\\User $user = null;$/;"	v	class:App\\Query	typeref:unknown:?Model\\User
+result	input.php	/^    protected \\Countable&\\Traversable $result;$/;"	v	class:App\\Query	typeref:unknown:\\Countable&\\Traversable
+total	input.php	/^    private static int|float $total = 0;$/;"	v	class:App\\Query	typeref:unknown:int|float
+next	input.php	/^    public self $next;$/;"	v	class:App\\Query	typeref:class:Query
+name	input.php	/^    public readonly string $name;$/;"	v	class:App\\Query	typeref:unknown:string
+alias	input.php	/^    public readonly ?string $alias;$/;"	v	class:App\\Query	typeref:unknown:?string
+callback	input.php	/^    private readonly \\Closure $callback;$/;"	v	class:App\\Query	typeref:unknown:\\Closure
+build	input.php	/^    public function build(int|string $id): static$/;"	f	class:App\\Query	typeref:unknown:static	signature:(int|string $id)
+built	input.php	/^        $built = clone $this;$/;"	l	function:App\\Query::build
+find	input.php	/^    public function find(int $id): self|null$/;"	f	class:App\\Query	typeref:unknown:self|null	signature:(int $id)
+found	input.php	/^        $found = $id ? $this : null;$/;"	l	function:App\\Query::find
+both	input.php	/^    public function both(\\Countable&\\Traversable $a, (\\Countable&\\Traversable)|null $b, ?int/;"	f	class:App\\Query	typeref:unknown:\\Countable&\\Traversable	signature:(\\Countable&\\Traversable $a, (\\Countable&\\Traversable)|null $b, ?int& $count = null)
+both	input.php	/^        $both = $a;$/;"	l	function:App\\Query::both
+maybe	input.php	/^    public function maybe(): (\\Countable&\\Traversable)|null$/;"	f	class:App\\Query	typeref:unknown:(\\Countable&\\Traversable)|null	signature:()
+maybe	input.php	/^        $maybe = null;$/;"	l	function:App\\Query::maybe
+handler	input.php	/^    public function handler(): callable$/;"	f	class:App\\Query	typeref:unknown:callable	signature:()
+handler	input.php	/^        $handler = function (int|float $x): static|null {$/;"	f	function:App\\Query::handler	typeref:unknown:static|null	signature:(int|float $x)
+inner	input.php	/^            $inner = $x;$/;"	l	function:App\\Query::handler::handler
+relative	input.php	/^    public function relative(namespace\\Model $m): namespace\\Model$/;"	f	class:App\\Query	typeref:unknown:namespace\\Model	signature:(namespace\\Model $m)
+relative	input.php	/^        $relative = $m;$/;"	l	function:App\\Query::relative
+last	input.php	/^    abstract protected function last(): ?static;$/;"	f	class:App\\Query	typeref:unknown:?static	signature:()
+after	input.php	/^function after(int|false $x): int|false$/;"	f	namespace:App	typeref:unknown:int|false	signature:(int|false $x)
+local	input.php	/^    $local = $x;$/;"	l	function:App\\after
