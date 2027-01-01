@@ -210,6 +210,14 @@ static bool isIdentifierContinue (int c)
 	return (isAscii(c) && (isalnum(c) || c == '_')) || !isAscii(c);
 }
 
+/* Tells r#type from r#"string"#, when the lexer is at r# */
+static bool isRawIdentifier (void)
+{
+	int c = getcFromInputFile();
+	ungetcToInputFile(c);
+	return c != EOF && isIdentifierStart(c);
+}
+
 static void scanWhitespace (lexerState *lexer)
 {
 	while (isWhitespace(lexer->cur_c))
@@ -404,6 +412,13 @@ static int advanceToken0 (lexerState *lexer, bool skip_whitspace)
 		{
 			scanString(lexer);
 			return lexer->cur_token = TOKEN_STRING;
+		}
+		else if (lexer->cur_c == 'r' && lexer->next_c == '#' && isRawIdentifier())
+		{
+			/* r# only marks the identifier. It is not a part of the name. */
+			advanceNChar(lexer, 2);
+			scanIdentifier(lexer);
+			return lexer->cur_token = TOKEN_IDENT;
 		}
 		else if (lexer->cur_c == 'r' && (lexer->next_c == '#' || lexer->next_c == '"'))
 		{
