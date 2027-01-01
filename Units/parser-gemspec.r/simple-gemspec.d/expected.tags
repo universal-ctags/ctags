@@ -18,3 +18,5 @@ katello/version	input-0.gemspec	/^require "katello\/version"$/;"	L	roles:require
 katello	input-0.gemspec	/^  gem.name        = "katello"$/;"	g	roles:def
 rails	input-0.gemspec	/^  gem.add_dependency "rails"$/;"	g	roles:runtimeDep
 G1	input-1.gemspec	/^  gem.name        = %q!G1!$/;"	g	roles:def
+rack	input-1.gemspec	/^  gem.add_dependency %Q<rack>$/;"	g	roles:runtimeDep
+minitest	input-1.gemspec	/^  gem.add_development_dependency %Q{minitest}$/;"	g	roles:develDep
