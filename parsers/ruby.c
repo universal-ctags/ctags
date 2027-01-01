@@ -326,7 +326,8 @@ static bool parseRubyOperator (vString* name, const unsigned char** cp,
 /*
 * Emits a tag for the given 'name' of kind 'kind' at the current nesting.
 */
-static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName)
+static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool clearName,
+							bool qualified)
 {
 	tagEntryInfo tag;
 	vString* scope;
@@ -355,7 +356,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 		parent_kind =  parent->kindIndex;
 
 	qualified_name = vStringValue (name);
-	unqualified_name = strrchr (qualified_name, SCOPE_SEPARATOR);
+	unqualified_name = qualified ? strrchr (qualified_name, SCOPE_SEPARATOR) : NULL;
 	if (unqualified_name && unqualified_name[1])
 	{
 		if (unqualified_name > qualified_name)
@@ -375,7 +376,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 
 	/* Don't fill the scope field for a tag entry representing
 	 * a global variable. */
-	if (unqualified_name[0] != '$'
+	if ((!qualified || unqualified_name[0] != '$')
 		&& vStringLength (scope) > 0) {
 		Assert (0 <= parent_kind &&
 				(size_t) parent_kind < (ARRAY_SIZE (RubyKinds)));
@@ -405,7 +406,7 @@ static int emitRubyTagFull (vString* name, rubyKind kind, bool pushLevel, bool c
 
 static int emitRubyTag (vString* name, rubyKind kind)
 {
-	return emitRubyTagFull (name, kind, kind != K_CONST, true);
+	return emitRubyTagFull (name, kind, kind != K_CONST, true, true);
 }
 
 /* Tests whether 'ch' is a character in 'list'. */
@@ -588,15 +589,6 @@ static rubyKind parseIdentifier (
 		return K_UNDEFINED;
 	}
 
-	/* Check for operators such as "def []=(key, val)". */
-	if (kind == K_METHOD || kind == K_SINGLETON)
-	{
-		if (parseRubyOperator (name, cp, end))
-		{
-			return kind;
-		}
-	}
-
 	/* Copy the identifier into 'name'. */
 	if (**cp == ':')
 	{
@@ -615,6 +607,15 @@ static rubyKind parseIdentifier (
 		}
 		/* May be symbol like :name. Skip the first character. */
 		++*cp;
+	}
+
+	/* Check for operators such as "def []=(key, val)". */
+	if (kind == K_METHOD || kind == K_SINGLETON)
+	{
+		if (parseRubyOperator (name, cp, end))
+		{
+			return kind;
+		}
 	}
 
 	while (**cp != 0 && (**cp == ':' || isIdentChar (**cp) || charIsIn (**cp, also_ok)))
@@ -762,7 +763,7 @@ static int readAndEmitTagFull (const unsigned char** cp, const unsigned char *en
 		}
 		else
 		{
-			r = emitRubyTagFull (name, actual_kind, pushLevel, clearName);
+			r = emitRubyTagFull (name, actual_kind, pushLevel, clearName, true);
 		}
 		vStringDelete (name);
 	}
@@ -935,11 +936,11 @@ static void emitRubyAccessorTags (vString *a, bool reader, bool writer)
 		return;
 
 	if (reader)
-		emitRubyTagFull (a, K_ACCESSOR, false, !writer);
+		emitRubyTagFull (a, K_ACCESSOR, false, !writer, true);
 	if (writer)
 	{
 		vStringPut (a, '=');
-		emitRubyTagFull (a, K_ACCESSOR, false, true);
+		emitRubyTagFull (a, K_ACCESSOR, false, true, true);
 	}
 }
 
@@ -1038,7 +1039,7 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 	{
 		bool pushLevel = false;
 		skipWhitespace (cp);
-		if (kind == K_METHOD
+		if ((kind == K_METHOD || kind == K_SINGLETON)
 			&& (**cp == ')'
 				 || strncmp((const char *)*cp, "do", 2) == 0)) {
 			if (**cp == ')')
@@ -1046,10 +1047,10 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 			pushLevel = true;
 		}
 
-		r = emitRubyTagFull (a, kind, pushLevel, false);
+		r = emitRubyTagFull (a, kind, pushLevel, false, kind != K_SINGLETON);
 
 		/* If the name doesn't make a scope, fill the end: field of the tag. */
-		if (kind == K_METHOD && !pushLevel)
+		if ((kind == K_METHOD || kind == K_SINGLETON) && !pushLevel)
 		{
 			tagEntryInfo *e = getEntryInCorkQueue (r);
 			if (e)
@@ -1059,6 +1060,13 @@ static int readMethodAndEmitTags (const unsigned char **cp, const unsigned char 
 
 	vStringDelete (a);
 	return r;
+}
+
+static bool readDefinedMethod (const unsigned char **cp, const unsigned char *end, rubyKind kind)
+{
+	int r = readMethodAndEmitTags (cp, end, kind);
+	NestingLevel *nl = nestingLevelsGetCurrent (nesting);
+	return nl && r == nl->corkIndex;
 }
 
 static int readStringAndEmitTag (const unsigned char **cp, rubyKind kind, int role)
@@ -1425,7 +1433,7 @@ static void findRubyTags (void)
 
 			if (expect_separator)
 			{
-				r = emitRubyTagFull(vStringLength (leftSide) > 0? leftSide: NULL, kind, true, false);
+				r = emitRubyTagFull(vStringLength (leftSide) > 0? leftSide: NULL, kind, true, false, true);
 				vStringClear (leftSide);
 			}
 			else
@@ -1511,22 +1519,17 @@ static void findRubyTags (void)
 				vStringPut (alias, '$');
 				if (K_METHOD == parseIdentifier (&cp, lend, alias, K_METHOD)
 					&& vStringLength (alias) > 0)
-					emitRubyTagFull (alias, K_ALIAS, false, false);
+					emitRubyTagFull (alias, K_ALIAS, false, false, true);
 				vStringDelete (alias);
 			}
 		}
 		else if (canMatchKeywordWithAssign (&cp, lend, "alias_method"))
 			readMethodAndEmitTags (&cp, lend, K_ALIAS);
 		else if (canMatchKeywordWithAssign (&cp, lend, "define_method"))
-		{
-			int r = readMethodAndEmitTags (&cp, lend, K_METHOD);
-			/* "define_method(m)" makes a scope.
-			 * In that case, we know we will see '{' or 'do' soon.
-			 */
-			NestingLevel *nl = nestingLevelsGetCurrent (nesting);
-			if (nl && r == nl->corkIndex)
-				expect_separator = true;
-		}
+			expect_separator |= readDefinedMethod (&cp, lend, K_METHOD);
+		else if (canMatchKeywordWithAssign (&cp, lend, "define_singleton_method")
+				 || canMatchKeywordWithAssign (&cp, lend, "self.define_singleton_method"))
+			expect_separator |= readDefinedMethod (&cp, lend, K_SINGLETON);
 		else if ((canMatchKeywordWithAssign (&cp, lend, "private")
 				  || canMatchKeywordWithAssign (&cp, lend, "protected")
 				  || canMatchKeywordWithAssign (&cp, lend, "public")
@@ -1632,7 +1635,7 @@ static void findRubyTags (void)
 							 * "do" nor "{" is expected; a scope was not
 							 * pushed.
 							 */
-							|| ((e_scope->kindIndex == K_METHOD) &&
+							|| ((e_scope->kindIndex == K_METHOD || e_scope->kindIndex == K_SINGLETON) &&
 								!e_scope->placeholder)))
 				/* Class.new() ... was found but "do" or `{' is not
 				 * found at the end; no block is made. Let's
