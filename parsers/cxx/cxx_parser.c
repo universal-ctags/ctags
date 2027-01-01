@@ -973,10 +973,13 @@ bool cxxParserParseEnum(void)
 
 	vString * pScopeName = cxxScopeGetFullNameAsString();
 
-	// Special kind of block
+	// A conditional crossing the opening brace must still choose one branch.
+	cppPushExternalParserBlock();
 	for(;;)
 	{
 		cxxTokenChainClear(g_cxx.pTokenChain);
+		// After '{' or a top-level comma, no enumerator is in progress.
+		cppEndStatement();
 
 		if(!cxxParserParseUpToOneOf(
 				CXXTokenTypeComma | CXXTokenTypeClosingBracket | CXXTokenTypeEOF,
@@ -984,6 +987,7 @@ bool cxxParserParseEnum(void)
 			))
 		{
 			CXX_DEBUG_LEAVE_TEXT("Failed to parse enum contents");
+			cppPopExternalParserBlock();
 			if(pScopeName)
 				vStringDelete(pScopeName);
 			return false;
@@ -1014,6 +1018,7 @@ bool cxxParserParseEnum(void)
 			))
 			break;
 	}
+	cppPopExternalParserBlock();
 
 	if(iCorkQueueIndex > CORK_NIL)
 	{
