@@ -2881,7 +2881,7 @@ op_counttomark (OptVM *vm, EsObject *name)
 /*
  * Arithmetic Operators
  */
-#define INTEGER_BINOP(OP)									\
+#define INTEGER_BINOP(OP, CHECK)							\
 	EsObject *n0obj = ptrArrayLast (vm->ostack);			\
 	if (!es_integer_p (n0obj))								\
 		return OPT_ERR_TYPECHECK;							\
@@ -2891,6 +2891,9 @@ op_counttomark (OptVM *vm, EsObject *name)
 	if (!es_integer_p (n1obj))								\
 		return OPT_ERR_TYPECHECK;							\
 	int n1 = es_integer_get (n1obj);						\
+															\
+	if (CHECK)												\
+		return OPT_ERR_RANGECHECK;							\
 															\
 	EsObject *r = es_integer_new (n1 OP n0);				\
 	if (es_error_p (r))										\
@@ -2903,31 +2906,33 @@ op_counttomark (OptVM *vm, EsObject *name)
 static EsObject*
 op_add (OptVM *vm, EsObject *name)
 {
-	INTEGER_BINOP(+);
+	INTEGER_BINOP(+, false);
 }
 
 static EsObject*
 op_idiv (OptVM *vm, EsObject *name)
 {
-	INTEGER_BINOP(/);
+	/* Dividing by zero, or INT_MIN by -1, traps (SIGFPE). */
+	INTEGER_BINOP(/, n0 == 0 || (n1 == INT_MIN && n0 == -1));
 }
 
 static EsObject*
 op_mod (OptVM *vm, EsObject *name)
 {
-	INTEGER_BINOP(%);
+	/* Dividing by zero, or INT_MIN by -1, traps (SIGFPE). */
+	INTEGER_BINOP(%, n0 == 0 || (n1 == INT_MIN && n0 == -1));
 }
 
 static EsObject*
 op_mul (OptVM *vm, EsObject *name)
 {
-	INTEGER_BINOP(*);
+	INTEGER_BINOP(*, false);
 }
 
 static EsObject*
 op_sub (OptVM *vm, EsObject *name)
 {
-	INTEGER_BINOP(-);
+	INTEGER_BINOP(-, false);
 }
 
 static EsObject*

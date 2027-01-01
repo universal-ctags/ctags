@@ -19,6 +19,9 @@ Critical bug fixes
   parsing errors).
 * fixes an out-of-bounds read when ``--_xformat`` contains an
   unterminated ``%{...}`` field name.
+* fixes a crash (SIGFPE) in the ``idiv`` and ``mod`` operators of
+  optscript when the divisor is 0, or when the dividend is the smallest
+  integer and the divisor is -1. These cases now raise ``/rangecheck``.
 * fixes undefined behavior in the ``bitshift`` operator of optscript
   when the shift count is 32 or more, or -32 or less, or when the
   shifted integer is negative. Following PostScript, ``bitshift`` now
