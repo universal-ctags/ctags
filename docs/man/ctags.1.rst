@@ -163,6 +163,20 @@ Input/Output File Options
 	allowing patterns which match a given file name irrespective of its
 	path, or match only a specific path.
 
+	The complete path is based on the input path supplied to ctags.
+	It is not necessarily an absolute path. For example, on Unix,
+	from a directory containing ``dir1``, both of the following commands
+	exclude ``dir1/dir2/common`` without excluding ``dir1/dir3/common``:
+
+	.. code-block:: console
+
+		$ ctags --options=NONE --exclude=dir1/dir2/common -R -f - .
+		$ ctags --options=NONE --exclude="$PWD/dir1/dir2/common" -R -f - "$PWD"
+
+	The first command walks a relative input path, and the second uses an
+	absolute input path. In contrast, ``--exclude=common`` matches the base name
+	of both directories.
+
 	If appropriate support is available
 	from the runtime library of your C compiler, then pattern may
 	contain the usual shell wildcards (not regular expressions) common on
@@ -173,6 +187,10 @@ Input/Output File Options
 	examining the output of the ``--list-features`` option, which will include
 	``wildcards`` in the compiled feature list; otherwise, pattern is matched
 	against file names using a simple textual comparison.
+
+	Using a leading wildcard to match both relative and absolute paths can
+	exclude unintended directories: for example, ``*dir1/dir2/common`` also
+	matches ``xdir1/dir2/common``.
 
 	If *<pattern>* begins with the character '``@``', then the rest of the string
 	is interpreted as a file name from which to read exclusion patterns,

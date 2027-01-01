@@ -1,0 +1,9 @@
+# relative
+b	dir1/dir3/common/f2.c	/^int b(void) {}$/;"	f	typeref:typename:int
+c	xdir1/dir2/common/f3.c	/^int c(void) {}$/;"	f	typeref:typename:int
+# absolute
+b	<ABS>/dir1/dir3/common/f2.c	/^int b(void) {}$/;"	f	typeref:typename:int
+c	<ABS>/xdir1/dir2/common/f3.c	/^int c(void) {}$/;"	f	typeref:typename:int
+# basename
+# leading-wildcard
+b	dir1/dir3/common/f2.c	/^int b(void) {}$/;"	f	typeref:typename:int
