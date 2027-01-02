@@ -1848,6 +1848,8 @@ static void deleteNameToken (void *data)
  * Returns false if the item can't be a target. */
 static bool readAssignmentTarget (tokenInfo *const token, ptrArray *const names)
 {
+	if (token->type == '*')
+		readToken (token);
 	if (token->type != TOKEN_IDENTIFIER)
 		return false;
 
@@ -1929,10 +1931,11 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 			collectorInit (&type, 0, 0);
 		}
 
-		if (token->type == ',')
-			readToken (token);
-		else
+		if (token->type != ',')
 			break;
+		readToken (token);
+		if (token->type == '*')
+			readToken (token);
 	}
 	collectorFini (&type);
 
