@@ -1836,23 +1836,27 @@ static void parseSimpleNamespace (tokenInfo *const token, int namespaceIndex)
 	TRACE_LEAVE();
 }
 
+static void deleteNameToken (void *data)
+{
+	/* NULL stands for a name that is not tagged */
+	if (data)
+		deleteToken (data);
+}
+
 static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 {
 	TRACE_ENTER();
 	/* In order to support proper tag type for lambdas in multiple
 	 * assignations, we first collect all the names, and then try and map
 	 * an assignation to it */
-	tokenInfo *nameTokens[8] = { NULL };
-	vString   *nameTypes [ARRAY_SIZE (nameTokens)] = { NULL };
-	unsigned int nameCount = 0;
+	ptrArray *nameTokens = ptrArrayNew (deleteNameToken);
+	ptrArray *nameTypes = ptrArrayNew ((ptrArrayDeleteFunc)vStringDelete);
 	collector type;
 	collectorInit (&type, 0, 0);
 
 	/* first, collect variable name tokens */
-	while (token->type == TOKEN_IDENTIFIER &&
-	       nameCount < ARRAY_SIZE (nameTokens))
+	while (token->type == TOKEN_IDENTIFIER)
 	{
-		unsigned int i;
 		tokenInfo *name = newToken ();
 		copyToken (name, token);
 
@@ -1873,17 +1877,18 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 			       token->type == '.');
 		}
 
-		i = nameCount++;
-		nameTokens[i] = name;
+		ptrArrayAdd (nameTokens, name);
 
 		/* (parse and) skip annotations.  we need not to be too permissive because we
 		 * aren't yet sure we're actually parsing a variable. */
 		if (token->type == ':' && skipVariableTypeAnnotation (token, &type))
 			readToken (token);
 
-		if (!collectorIsEmpty (&type))
+		if (collectorIsEmpty (&type))
+			ptrArrayAdd (nameTypes, NULL);
+		else
 		{
-			nameTypes[i] = collectorFiniSteal (&type);
+			ptrArrayAdd (nameTypes, collectorFiniSteal (&type));
 			collectorInit (&type, 0, 0);
 		}
 
@@ -1899,12 +1904,13 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 	if (token->type == '=')
 	{
 		TRACE_PRINT("operator: =");
+		const unsigned int nameCount = ptrArrayCount (nameTokens);
 		unsigned int i = 0;
 
 		do
 		{
-			const tokenInfo *const nameToken = nameTokens[i];
-			vString **type = &(nameTypes[i++]);
+			const tokenInfo *const nameToken = ptrArrayItem (nameTokens, i);
+			const vString *const type = ptrArrayItem (nameTypes, i++);
 
 			readToken (token);
 
@@ -1916,7 +1922,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 				tokenInfo *anon  = NULL;
 				collector arglist;
 				collectorInit (&arglist, 0, 0);
-				if (*type)
+				if (type)
 				{
 					anon = newToken ();
 					copyToken (anon, token);
@@ -1925,7 +1931,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 				collectorPut (&arglist, '(');
 				skipLambdaArglist (token, &arglist);
 				collectorPut (&arglist, ')');
-				if (*type)
+				if (type)
 				{
 					/* How to handle lambda assigned to a variable
 					 * --------------------------------------------
@@ -1978,8 +1984,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 					if (ve)
 					{
 						ve->extensionFields.typeRef [0] = eStrdup ("typename");
-						ve->extensionFields.typeRef [1] = vStringDeleteUnwrap (*type);
-						*type = NULL;
+						ve->extensionFields.typeRef [1] = vStringStrdup (type);
 						vString *nameref = vStringNewInit (PythonKinds [PYTHON_FUNCTION_KIND].name);
 						vStringPut (nameref, ':');
 						vStringCat (nameref, anon->string);
@@ -2005,11 +2010,10 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 				if (isAtSN)
 					parseSimpleNamespace(token, index);
 				tagEntryInfo *e = getEntryInCorkQueue (index);
-				if (e && *type)
+				if (e && type)
 				{
 					e->extensionFields.typeRef [0] = eStrdup ("typename");
-					e->extensionFields.typeRef [1] = vStringDeleteUnwrap (*type);
-					*type = NULL;
+					e->extensionFields.typeRef [1] = vStringStrdup (type);
 				}
 			}
 
@@ -2028,17 +2032,14 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 		 * This handles cases like `a, b, c = (c, d, e)` -- or worse */
 		for (; i < nameCount; i++)
 		{
-			if (nameTokens[i])
-				makeSimplePythonTag (nameTokens[i], kind);
+			const tokenInfo *const nameToken = ptrArrayItem (nameTokens, i);
+			if (nameToken)
+				makeSimplePythonTag (nameToken, kind);
 		}
 	}
 
-	while (nameCount > 0)
-	{
-		if (nameTokens[--nameCount])
-			deleteToken (nameTokens[nameCount]);
-		vStringDelete (nameTypes[nameCount]); /* NULL is acceptable. */
-	}
+	ptrArrayDelete (nameTokens);
+	ptrArrayDelete (nameTypes);
 
 	TRACE_LEAVE_TEXT("return false");
 	return false;
