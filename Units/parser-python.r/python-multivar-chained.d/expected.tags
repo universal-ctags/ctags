@@ -1,0 +1,37 @@
+A0	input.py	/^A0 = A1 = A2 = None$/;"	variable
+A1	input.py	/^A0 = A1 = A2 = None$/;"	variable
+A2	input.py	/^A0 = A1 = A2 = None$/;"	variable
+B0	input.py	/^B0 = B1, B2 = B3 = 1, 2$/;"	variable
+B1	input.py	/^B0 = B1, B2 = B3 = 1, 2$/;"	variable
+B2	input.py	/^B0 = B1, B2 = B3 = 1, 2$/;"	variable
+B3	input.py	/^B0 = B1, B2 = B3 = 1, 2$/;"	variable
+C0	input.py	/^C0, C1 = C2 = (1, 2)$/;"	variable
+C1	input.py	/^C0, C1 = C2 = (1, 2)$/;"	variable
+C2	input.py	/^C0, C1 = C2 = (1, 2)$/;"	variable
+D0	input.py	/^D0 = D1 = lambda x, y=1: x + y$/;"	variable
+D1	input.py	/^D0 = D1 = lambda x, y=1: x + y$/;"	function
+E0	input.py	/^E0 = E1 = E2 = \\$/;"	variable
+E1	input.py	/^E0 = E1 = E2 = \\$/;"	variable
+E2	input.py	/^E0 = E1 = E2 = \\$/;"	variable
+E3	input.py	/^    E3 = 1$/;"	variable
+Shape	input.py	/^class Shape:$/;"	class
+area	input.py	/^    def area(self):$/;"	member	scope:class:Shape
+size	input.py	/^    size = surface = area$/;"	variable	scope:class:Shape
+surface	input.py	/^    size = surface = area$/;"	variable	scope:class:Shape
+factor	input.py	/^    size.unit = size.factors[0] = size.get("a", b=1).c = factor = 1$/;"	variable	scope:class:Shape
+copy	input.py	/^    copy = size; other = another = size$/;"	variable	scope:class:Shape
+other	input.py	/^    copy = size; other = another = size$/;"	variable	scope:class:Shape
+another	input.py	/^    copy = size; other = another = size$/;"	variable	scope:class:Shape
+x0	input.py	/^x0 = y0 == z0$/;"	variable
+x1	input.py	/^x1 = y1 <= z1$/;"	variable
+x2	input.py	/^x2 = y2 if y1 else lambda y3=1, y4=2: y3 + y4$/;"	variable
+x3	input.py	/^x3 = y5(y6=1, y7=2)$/;"	variable
+x4	input.py	/^x4 = y8, y9$/;"	variable
+x5	input.py	/^x5 = [y10$/;"	variable
+x6	input.py	/^x6 = y11 if y12 else y13$/;"	variable
+x7	input.py	/^x7 = 0.$/;"	variable
+x8	input.py	/^x8 = 0., 1.$/;"	variable
+x9	input.py	/^x9 = 0$/;"	variable
+f	input.py	/^def f():$/;"	function
+a	input.py	/^    a = b = 1$/;"	local	scope:function:f	file:
+b	input.py	/^    a = b = 1$/;"	local	scope:function:f	file:

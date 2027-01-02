@@ -1,0 +1,13 @@
+a	input.py	/^a, *b = 1, 2, 3$/;"	variable
+b	input.py	/^a, *b = 1, 2, 3$/;"	variable
+c	input.py	/^c, *d, e = 1, 2, 3$/;"	variable
+d	input.py	/^c, *d, e = 1, 2, 3$/;"	variable
+e	input.py	/^c, *d, e = 1, 2, 3$/;"	variable
+f	input.py	/^f = g, *h = 1, 2$/;"	variable
+g	input.py	/^f = g, *h = 1, 2$/;"	variable
+h	input.py	/^f = g, *h = 1, 2$/;"	variable
+i	input.py	/^i = *j, k = 1, 2$/;"	variable
+j	input.py	/^i = *j, k = 1, 2$/;"	variable
+k	input.py	/^i = *j, k = 1, 2$/;"	variable
+l	input.py	/^l = m * n$/;"	variable
+o	input.py	/^o = p, *q$/;"	variable
