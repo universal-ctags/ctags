@@ -769,6 +769,8 @@ static tokenInfo * parseReceiver (tokenInfo *const token, int *corkIndex)
 			nest_level++;
 		else if (isType (token, TOKEN_CLOSE_PAREN))
 			nest_level--;
+		else if (isType (token, TOKEN_OPEN_SQUARE))
+			skipToMatchedNoRead (token, NULL);
 	}
 
 	if (nest_level > 0 && receiver_type_token)
@@ -958,7 +960,7 @@ static void parseFunctionOrMethod (tokenInfo *const token, const int scope)
 	// Body         = Block.
 	//
 	// MethodDecl   = "func" Receiver MethodName Signature [ Body ] .
-	// Receiver     = "(" [ identifier ] [ "*" ] BaseTypeName ")" .
+	// Receiver     = "(" [ identifier ] [ "*" ] BaseTypeName [ TypeArgs ] ")" .
 	// BaseTypeName = identifier .
 
 	// Pick up receiver type.

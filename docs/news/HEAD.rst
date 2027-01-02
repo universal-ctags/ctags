@@ -221,6 +221,9 @@ QemuHX:
 Go:
 
     * Add ``receiver`` field to ``func`` kind tags.
+    * Fix a bug where methods on generic types (such as ``func (p *Pair[K, V]) Swap()``)
+      used the last type argument instead of the base type name for the method's
+      scope and the receiver's ``typeref`` field.
     * Fix a bug in ``type ( ... )`` declarations: the types after an alias were
       tagged as aliases, without their members and methods.
     * Fix a bug where the parser lost track of the end of a value in a

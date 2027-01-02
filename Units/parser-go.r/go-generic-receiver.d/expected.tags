@@ -1,0 +1,12 @@
+x	input.go	/^package x$/;"	p
+Pair	input.go	/^type Pair[K comparable, V any] struct {$/;"	s	package:x
+Key	input.go	/^	Key K$/;"	m	struct:x.Pair	typeref:typename:K
+Val	input.go	/^	Val V$/;"	m	struct:x.Pair	typeref:typename:V
+p	input.go	/^func (p *Pair[K, V]) Swap() (V, K) {$/;"	R	func:x.Pair.Swap	typeref:typename:Pair
+Swap	input.go	/^func (p *Pair[K, V]) Swap() (V, K) {$/;"	f	struct:x.Pair	typeref:typename:(V, K)	signature:()	receiver:p
+p	input.go	/^func (p Pair[K, V]) First() K {$/;"	R	func:x.Pair.First	typeref:typename:Pair
+First	input.go	/^func (p Pair[K, V]) First() K {$/;"	f	struct:x.Pair	typeref:typename:K	signature:()	receiver:p
+b	input.go	/^func (b *Box[T]) Get() T {$/;"	R	func:x.Box.Get	typeref:typename:Box
+Get	input.go	/^func (b *Box[T]) Get() T {$/;"	f	unknown:x.Box	typeref:typename:T	signature:()	receiver:b
+Box	input.go	/^type Box[T any] struct {$/;"	s	package:x
+v	input.go	/^	v T$/;"	m	struct:x.Box	typeref:typename:T
