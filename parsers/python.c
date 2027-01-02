@@ -1843,6 +1843,43 @@ static void deleteNameToken (void *data)
 		deleteToken (data);
 }
 
+/* Reads an item that can be a target of an assignment, like `a' or `a.b[0]'.
+ * Only a plain name is added to names; NULL is added for the others.
+ * Returns false if the item can't be a target. */
+static bool readAssignmentTarget (tokenInfo *const token, ptrArray *const names)
+{
+	if (token->type != TOKEN_IDENTIFIER)
+		return false;
+
+	tokenInfo *name = newToken ();
+	copyToken (name, token);
+	readToken (token);
+
+	while (token->type == '.' || token->type == '[' || token->type == '(')
+	{
+		if (name)
+			deleteToken (name);
+		name = NULL;
+
+		if (token->type == '.')
+		{
+			readToken (token);
+			/* `1.' is tokenized as `1' and `.' */
+			if (token->type != TOKEN_IDENTIFIER)
+				break;
+		}
+		else
+		{
+			while (TokenContinuationDepth > 0 && token->type != TOKEN_EOF)
+				readToken (token);
+		}
+		readToken (token);
+	}
+
+	ptrArrayAdd (names, name);
+	return token->type == ',' || token->type == '=';
+}
+
 static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 {
 	TRACE_ENTER();
@@ -1900,17 +1937,23 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 	collectorFini (&type);
 
 	/* then, if it's a proper assignation, try and map assignations so that
-	 * we catch lambdas and alike */
-	if (token->type == '=')
+	 * we catch lambdas and alike.  In `a = b = 1', what comes after the first
+	 * `=' is not a value but the next targets: collect them for the next turn. */
+	while (token->type == '=')
 	{
 		TRACE_PRINT("operator: =");
 		const unsigned int nameCount = ptrArrayCount (nameTokens);
 		unsigned int i = 0;
+		ptrArray *nextTokens = ptrArrayNew (deleteNameToken);
+		bool atTarget = true;
 
 		do
 		{
-			const tokenInfo *const nameToken = ptrArrayItem (nameTokens, i);
-			const vString *const type = ptrArrayItem (nameTypes, i++);
+			const tokenInfo *const nameToken = i < nameCount
+				? ptrArrayItem (nameTokens, i) : NULL;
+			const vString *const type = i < ptrArrayCount (nameTypes)
+				? ptrArrayItem (nameTypes, i) : NULL;
+			i++;
 
 			readToken (token);
 
@@ -2017,8 +2060,11 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 				}
 			}
 
+			atTarget = atTarget && readAssignmentTarget (token, nextTokens);
+
 			/* skip until next initializer */
-			while ((TokenContinuationDepth > 0 || token->type != ',') &&
+			while (! atTarget &&
+			       (TokenContinuationDepth > 0 || token->type != ',') &&
 			       token->type != TOKEN_EOF &&
 			       token->type != ';' &&
 			       token->type != TOKEN_INDENT)
@@ -2026,7 +2072,7 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 				readToken (token);
 			}
 		}
-		while (token->type == ',' && i < nameCount);
+		while (token->type == ',' && (atTarget || i < nameCount));
 
 		/* if we got leftover to initialize, just make variables out of them.
 		 * This handles cases like `a, b, c = (c, d, e)` -- or worse */
@@ -2036,6 +2082,13 @@ static bool parseVariable (tokenInfo *const token, const pythonKind kind)
 			if (nameToken)
 				makeSimplePythonTag (nameToken, kind);
 		}
+
+		ptrArrayDelete (nameTokens);
+		nameTokens = nextTokens;
+		ptrArrayClear (nameTypes);
+
+		if (! atTarget)
+			break;
 	}
 
 	ptrArrayDelete (nameTokens);
