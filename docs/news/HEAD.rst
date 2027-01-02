@@ -188,6 +188,9 @@ Python:
       string could be missing from the tags file.
     * Attach ``end`` fields to the classes and functions left open at the end
       of an input file whose last line has no newline.
+    * Keep the backslashes of string literals in the ``signature`` field and
+      the other fields filled from the source.  ``sep="\t"`` was recorded
+      as ``sep="t"``.
 
 Clojure:
 

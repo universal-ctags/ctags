@@ -432,7 +432,10 @@ static bool readString (vString *const string, const int delimiter)
 			escaped--;
 		}
 		else if (c == '\\')
+		{
+			vStringPut (string, c);
 			escaped++;
+		}
 		else if (c == delimiter || c == '\n' || c == '\r')
 		{
 			if (c != delimiter)
@@ -462,8 +465,7 @@ static bool readTripleString (vString *const string, const int delimiter)
 		{
 			for (; n > 0; n--)
 				vStringPut (string, delimiter);
-			if (c != '\\' || escaped)
-				vStringPut (string, c);
+			vStringPut (string, c);
 			n = 0;
 		}
 
@@ -653,6 +655,7 @@ static bool readFString (vString *const string, const int delimiter,
 
 		if (c == '\\')
 		{
+			vStringPut (string, c);
 			c = getcFromInputFile ();
 			if (c == '{' || c == '}' || c == EOF)
 				ungetcToInputFile (c); /* a backslash does not escape braces */
